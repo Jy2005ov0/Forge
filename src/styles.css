@@ -4579,3 +4579,17 @@ html[data-text="xlarge"] body {
 [data-look="volt"] .stat-label {
   letter-spacing: 0.01em;
 }
+
+/* Volt on small phones (iPhone SE, Galaxy S9+): a little less padding so calendars and labels fit. */
+@media (max-width: 380px) {
+  [data-look="volt"] .card,
+  [data-look="volt"] .tile {
+    padding: 14px;
+  }
+  [data-look="volt"] .heat-title {
+    font-size: 1.125rem;
+  }
+}
+[data-look="volt"] .heat-title {
+  overflow-wrap: anywhere;
+}

@@ -910,19 +910,32 @@ test("Finger swipes (real touch) turn the page at natural angles on every tab, e
   const { width, height } = page.viewportSize()!;
   const names = ["Today", "Food", "Train", "Plan", "Profile"];
   const at = async () => (await current(page)).split("\n")[0].replace(/Workout in progress/, "").trim();
+  // A height near mid-screen with no sideways-scrolling row (chips, tabs) under the finger.
+  const clearY = (i: number) =>
+    page.evaluate(
+      ({ first, w, h }) => {
+        for (const f of [first, 0.56, 0.62, 0.68, 0.44, 0.38]) {
+          const y = h * f;
+          const row = [0.2, 0.5, 0.8].some((x) => document.elementFromPoint(w * x, y)?.closest(".chips, .segmented, .chip-wrap, [role=tablist]"));
+          if (!row) return y;
+        }
+        return h * first;
+      },
+      { first: 0.5 + 0.06 * (i % 3), w: width, h: height },
+    );
   // Thumb swipes are rarely flat: 0°, ~20°, ~35° and ~40°, up and down.
   const slopes = [0, 0.36, -0.7, 0.84];
   let k = 0;
   for (let i = 0; i < names.length - 1; i++) {
     expect(await at()).toBe(names[i]);
-    // Mid-screen, clear of the chip rows near the top (those scroll sideways first).
-    const y = height * (0.5 + 0.06 * (i % 3));
+    // Mid-screen, clear of chip rows (those scroll sideways first).
+    const y = await clearY(i);
     const dx = width * 0.6;
     await fingerSwipe(page, [width * 0.8, y], [width * 0.2, y + dx * slopes[k++ % slopes.length]]);
     expect(await at(), `swipe left from ${names[i]}`).toBe(names[i + 1]);
   }
   for (let i = names.length - 1; i > 0; i--) {
-    const y = height * (0.5 + 0.06 * (i % 3));
+    const y = await clearY(i);
     const dx = width * 0.6;
     await fingerSwipe(page, [width * 0.2, y], [width * 0.8, y + dx * slopes[k++ % slopes.length]]);
     expect(await at(), `swipe right from ${names[i]}`).toBe(names[i - 1]);

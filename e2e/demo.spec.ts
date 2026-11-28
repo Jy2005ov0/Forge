@@ -44,10 +44,10 @@ async function caption(page: Page, title: string, sub = "") {
         el = document.createElement("div");
         el.id = "demo-cap";
         el.style.cssText =
-          "position:fixed;left:12px;right:12px;top:10px;z-index:2147483647;pointer-events:none;padding:10px 14px;border-radius:16px;background:rgba(14,14,16,.88);color:#fff;font:600 15px/1.25 system-ui;box-shadow:0 6px 24px rgba(0,0,0,.35);transition:opacity .3s;border:1px solid rgba(255,122,66,.55)";
+          "position:fixed;left:12px;right:12px;top:10px;z-index:2147483647;pointer-events:none;padding:10px 14px;border-radius:16px;background:rgba(14,14,16,.88);color:#fff;font:600 15px/1.25 system-ui;box-shadow:0 6px 24px rgba(0,0,0,.35);transition:opacity .3s;border:1px solid rgba(198,255,61,.45)";
         document.body.appendChild(el);
       }
-      el.innerHTML = `<div style="font:800 12px/1 system-ui;letter-spacing:.12em;color:#ff7a42;text-transform:uppercase;margin-bottom:4px">${t}</div><div>${s}</div>`;
+      el.innerHTML = `<div style="font:800 12px/1 system-ui;letter-spacing:.12em;color:#c6ff3d;text-transform:uppercase;margin-bottom:4px">${t}</div><div>${s}</div>`;
       el.style.opacity = "1";
     },
     [title, sub],
@@ -60,8 +60,8 @@ async function card(page: Page, big: string, small: string) {
       const el = document.createElement("div");
       el.id = "demo-card";
       el.style.cssText =
-        "position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(circle at 50% 85%,rgba(255,90,31,.45),transparent 60%),linear-gradient(135deg,#232327,#0a0a0b);color:#fff;text-align:center;padding:30px";
-      el.innerHTML = `<img src="/icon.svg" style="width:120px;height:120px;border-radius:28px"><div style="font:800 54px/1 'Barlow Condensed',system-ui;letter-spacing:.04em">${b}</div><div style="font:500 18px/1.4 system-ui;color:rgba(255,255,255,.8);max-width:300px">${s}</div>`;
+        "position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(circle at 50% 80%,rgba(198,255,61,.28),transparent 60%),linear-gradient(135deg,#1b2342,#05070d);color:#fff;text-align:center;padding:30px";
+      el.innerHTML = `<img src="/icon.svg" style="width:120px;height:120px;border-radius:28px"><div style="font:700 44px/1 Unbounded,system-ui;letter-spacing:-.02em">${b}</div><div style="font:500 18px/1.4 system-ui;color:rgba(255,255,255,.8);max-width:300px">${s}</div>`;
       document.body.appendChild(el);
     },
     [big, small],

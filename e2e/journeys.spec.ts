@@ -634,7 +634,7 @@ test("Appearance: phone setting, light or dark, chosen with symbols only", async
   const bg = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
 
   // Follows the phone by default (dark here).
-  expect(await bg()).toBe("rgb(11, 11, 13)");
+  expect(await bg()).toBe("rgb(7, 10, 18)");
   await tab(page, "Profile");
   const control = page.getByRole("tablist", { name: "Appearance" });
   await expect(control.getByRole("tab", { name: "Match phone setting" })).toHaveAttribute("aria-selected", "true");
@@ -642,20 +642,20 @@ test("Appearance: phone setting, light or dark, chosen with symbols only", async
   expect((await control.innerText()).trim()).toBe("");
 
   await control.getByRole("tab", { name: "Light" }).click();
-  await expect.poll(bg).toBe("rgb(244, 242, 239)");
+  await expect.poll(bg).toBe("rgb(238, 241, 248)");
   await page.reload();
-  await expect.poll(bg).toBe("rgb(244, 242, 239)"); // remembered
+  await expect.poll(bg).toBe("rgb(238, 241, 248)"); // remembered
 
   await page.emulateMedia({ colorScheme: "light" });
   await tab(page, "Profile");
   await page.getByRole("tablist", { name: "Appearance" }).getByRole("tab", { name: "Dark" }).click();
-  await expect.poll(bg).toBe("rgb(11, 11, 13)");
-  await expect(page.locator('meta[name="theme-color"]').first()).toHaveAttribute("content", "#000000");
+  await expect.poll(bg).toBe("rgb(7, 10, 18)");
+  await expect(page.locator('meta[name="theme-color"]').first()).toHaveAttribute("content", "#070a12");
 
   await page.getByRole("tablist", { name: "Appearance" }).getByRole("tab", { name: "Match phone setting" }).click();
-  await expect.poll(bg).toBe("rgb(244, 242, 239)");
+  await expect.poll(bg).toBe("rgb(238, 241, 248)");
   await page.emulateMedia({ colorScheme: "dark" });
-  await expect.poll(bg).toBe("rgb(11, 11, 13)"); // switches live with the phone
+  await expect.poll(bg).toBe("rgb(7, 10, 18)"); // switches live with the phone
   await expectNoHorizontalScroll(page);
 });
 

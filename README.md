@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/icon.svg" width="128" height="128" alt="Forge app icon: an ember flame with an F"></p>
+<p align="center"><img src="assets/icon.svg" width="128" height="128" alt="Forge app icon: a lime lightning bolt on dark navy"></p>
 
 # Forge — Training & Calories
 
@@ -16,6 +16,7 @@
 - **Runs:** kilometre splits, a voice coach, run history and best 1/5/10 km times.
 - **Lifting profile:** workouts, hours, kg lifted, week streak, a year of training days and your best lifts.
 - **Android home-screen widget:** calories left, eaten, burned and protein.
+- **Two looks:** Volt (calm lime on ink, the default) and Ember (orange on charcoal), in light and dark.
 
 Plus everything from Forge: calorie counting by search (21,000+ foods), voice or barcode, meal ideas, plans, cycle tracking, run tracking on a street map, family members on one phone, Ramadan fasting and more (see [Features](#features)).
 
@@ -27,22 +28,9 @@ Runs on **iOS and Android** three ways:
 
 ### Forge's own screens
 
-<table><tr>
-<td align="center" width="200"><img src="docs/screenshots/forge/heat.png" width="190" alt="Muscle heat"><br><sub>Muscle heat</sub></td>
-<td align="center" width="200"><img src="docs/screenshots/forge/smart.png" width="190" alt="Smart workout"><br><sub>Smart workout</sub></td>
-<td align="center" width="200"><img src="docs/screenshots/forge/logger.png" width="190" alt="Set types and RPE"><br><sub>Set types and RPE</sub></td>
-<td align="center" width="200"><img src="docs/screenshots/forge/programs.png" width="190" alt="Program library"><br><sub>Program library</sub></td>
-</tr><tr>
-<td align="center" width="200"><img src="docs/screenshots/forge/program-today.png" width="190" alt="A program's next workout"><br><sub>A program's next workout</sub></td>
-<td align="center" width="200"><img src="docs/screenshots/forge/block.png" width="190" alt="Training block"><br><sub>Training block</sub></td>
-<td align="center" width="200"><img src="docs/screenshots/forge/timer.png" width="190" alt="Interval timer"><br><sub>Interval timer</sub></td>
-<td align="center" width="200"><img src="docs/screenshots/forge/runs.png" width="190" alt="Runs and best times"><br><sub>Runs and best times</sub></td>
-</tr><tr>
-<td align="center" width="200"><img src="docs/screenshots/forge/splits.png" width="190" alt="Kilometre splits"><br><sub>Kilometre splits</sub></td>
-<td align="center" width="200"><img src="docs/screenshots/forge/year.png" width="190" alt="Your year in training"><br><sub>Your year in training</sub></td>
-<td align="center" width="200"><img src="docs/screenshots/forge/weekly-sets.png" width="190" alt="Sets this week"><br><sub>Sets this week</sub></td>
-<td align="center" width="200"><img src="docs/screenshots/forge/today.png" width="190" alt="Today in Forge"><br><sub>Today in Forge</sub></td>
-</tr></table>
+The Volt look (lime on ink). Profile → Look switches to Ember (orange on charcoal). A 2½-minute tour of every feature: [docs/demo/forge-intro.mp4](docs/demo/forge-intro.mp4).
+
+<table><tr><td align="center" width="200"><img src="docs/screenshots/forge/today.png" width="190" alt="Today"><br><sub>Today</sub></td><td align="center" width="200"><img src="docs/screenshots/forge/heat.png" width="190" alt="Muscle heat"><br><sub>Muscle heat</sub></td><td align="center" width="200"><img src="docs/screenshots/forge/train.png" width="190" alt="Train"><br><sub>Train</sub></td><td align="center" width="200"><img src="docs/screenshots/forge/train2.png" width="190" alt="Smart workout, timer and tools"><br><sub>Smart workout, timer and tools</sub></td></tr><tr><td align="center" width="200"><img src="docs/screenshots/forge/food.png" width="190" alt="Food"><br><sub>Food</sub></td><td align="center" width="200"><img src="docs/screenshots/forge/plan.png" width="190" alt="Plan: programs and blocks"><br><sub>Plan: programs and blocks</sub></td><td align="center" width="200"><img src="docs/screenshots/forge/profile.png" width="190" alt="Profile and the look picker"><br><sub>Profile and the look picker</sub></td><td align="center" width="200"><img src="docs/screenshots/forge/today2.png" width="190" alt="Today, further down"><br><sub>Today, further down</sub></td></tr><tr><td align="center" width="200"><img src="docs/screenshots/forge/today-light.png" width="190" alt="Light mode"><br><sub>Light mode</sub></td><td align="center" width="200"><img src="docs/screenshots/forge/plan-light.png" width="190" alt="Plan in light mode"><br><sub>Plan in light mode</sub></td></tr></table>
 
 ## Install
 
