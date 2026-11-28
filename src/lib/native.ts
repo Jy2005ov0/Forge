@@ -1,3 +1,4 @@
+import { startWidgetSync } from "./widget";
 import { LocalNotifications, type LocalNotificationSchema } from "@capacitor/local-notifications";
 import { Directory, Filesystem } from "@capacitor/filesystem";
 import { Share } from "@capacitor/share";
@@ -245,6 +246,7 @@ export function startNativeServices() {
     if (e.actionId === "clock-out") clockOutFromNotification();
   }).catch(() => {});
 
+  startWidgetSync();
   let prev = getState();
   syncWorkoutNotification(prev);
   syncLiveActivity(prev);

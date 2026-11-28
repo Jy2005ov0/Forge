@@ -1,3 +1,4 @@
+import { LiftingProfileCard } from "../components/LiftingProfile";
 import { CalorieTargetEditor } from "../components/CalorieTarget";
 import { useRef, useState } from "react";
 import { BadgesRow } from "../components/Badges";
@@ -430,6 +431,8 @@ export function ProfileScreen({ openSheet }: { openSheet: (k: SheetKind) => void
         />
       </div>
       <p className="subtitle">{t("Your numbers drive every target and plan in the app.")}</p>
+
+      <LiftingProfileCard />
 
       <div className="section-header">{t("People")}</div>
       <PeopleList />

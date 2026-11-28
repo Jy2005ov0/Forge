@@ -302,3 +302,29 @@ if (snap.status === "running") {
   lastMoveAt = Date.now();
   ticker = setInterval(tick, 1000);
 }
+
+/**
+ * Time for each full kilometre, in seconds of moving time (pauses don't count), worked out where
+ * the route crosses each kilometre.
+ */
+export function splits(segments: Pt[][]): number[] {
+  const out: number[] = [];
+  let dist = 0;
+  let time = 0;
+  let lastMark = 0;
+  for (const seg of segments)
+    for (let i = 1; i < seg.length; i++) {
+      const d = haversine([seg[i - 1][0], seg[i - 1][1]], [seg[i][0], seg[i][1]]);
+      const dt = (seg[i][2] - seg[i - 1][2]) / 1000;
+      while (d > 0 && dist + d >= (out.length + 1) * 1000) {
+        const part = ((out.length + 1) * 1000 - dist) / d;
+        const at = time + dt * part;
+        out.push(Math.round(at - lastMark));
+        lastMark = at;
+        if (out.length > 1000) return out;
+      }
+      dist += d;
+      time += dt;
+    }
+  return out;
+}

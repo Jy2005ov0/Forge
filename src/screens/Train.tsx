@@ -9,6 +9,7 @@ import { BlockFeedbackSheet, ProgramTodayCard } from "../components/Programs";
 import { advance, programById } from "../lib/programs";
 import { blockOver, blockWeek, isDeload } from "../lib/block";
 import { SmartWorkoutCard, WeeklySetsCard } from "../components/ForgeTrain";
+import { IntervalTile } from "../components/IntervalTimer";
 import { ExerciseThumb } from "../components/ExercisePicture";
 import { workoutCard } from "../lib/export";
 import { scheduleRestEnd, shareFile } from "../lib/native";
@@ -494,6 +495,7 @@ export function Train() {
 
       <div className="tiles" style={{ marginTop: 12 }}>
         <SmartWorkoutCard onStart={(title, list) => clockIn(title, withSuggested(list))} />
+        <IntervalTile />
         <button className="tile" data-tour="log-activity" onClick={() => setLibrary("log")}>
           <div className="icon-tile" style={{ background: "var(--orange)" }}>
             <Flame size={18} />

@@ -2,6 +2,7 @@ package com.caloriesdetector.app;
 
 import android.Manifest;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
@@ -70,5 +71,26 @@ public class WNativePlugin extends Plugin {
             res.put("permission", true);
             call.resolve(res);
         }, 4000);
+    }
+
+    /** Save today's numbers for the home-screen widget and redraw it. */
+    @PluginMethod
+    public void updateWidget(PluginCall call) {
+        SharedPreferences.Editor e = getContext().getSharedPreferences(CalorieWidgetProvider.PREFS, Context.MODE_PRIVATE).edit();
+        e.putString("date", call.getString("date", ""));
+        e.putInt("target", call.getInt("target", 0));
+        e.putInt("eaten", call.getInt("eaten", 0));
+        e.putInt("burned", call.getInt("burned", 0));
+        e.putInt("left", call.getInt("left", 0));
+        e.putInt("protein", call.getInt("protein", 0));
+        e.putInt("proteinTarget", call.getInt("proteinTarget", 0));
+        e.putString("labelLeft", call.getString("labelLeft", "kcal left"));
+        e.putString("labelOver", call.getString("labelOver", "kcal over"));
+        e.putString("labelEaten", call.getString("labelEaten", "Eaten"));
+        e.putString("labelBurned", call.getString("labelBurned", "Burned"));
+        e.putString("labelProtein", call.getString("labelProtein", "Protein"));
+        e.apply();
+        CalorieWidgetProvider.refreshAll(getContext());
+        call.resolve();
     }
 }

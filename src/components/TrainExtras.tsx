@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
-import { ChevronRight, Dumbbell, Link2, MapPin, Pause, Play, Plus, Square, Trash2 } from "lucide-react";
-import { t, useLanguage } from "../i18n";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ChevronRight, Dumbbell, History, Link2, MapPin, Pause, Play, Plus, Square, Trash2 } from "lucide-react";
+import { locale, t, useLanguage } from "../i18n";
 import { exName, useExerciseNames } from "../i18n/exercises";
 import { EXERCISE_BY_NAME } from "../data/exercises";
 import { exerciseHistory, liftedExercises, oneRepMax, platesFor, roundToPlate, trainingDays, warmupSets, weightForReps } from "../lib/lifting";
@@ -8,7 +8,9 @@ import { formatDuration } from "../lib/fitness";
 import { round } from "../lib/nutrition";
 import { addDays } from "../lib/progress";
 import { formatPace, pace, runKcal, simplify } from "../lib/run";
-import { discard as discardRun, distance as runDistance, endPreview, finish as finishRun, paceNow, pause as pauseRun, preview, seconds as runSeconds, setAutoPause, setMode as setRunMode, signal, start as startRun, useRun } from "../lib/runTracking";
+import { discard as discardRun, distance as runDistance, endPreview, finish as finishRun, paceNow, pause as pauseRun, preview, seconds as runSeconds, setAutoPause, setMode as setRunMode, signal, splits, start as startRun, useRun } from "../lib/runTracking";
+import { speak, unlockSound } from "../lib/sound";
+import { RunHistorySheet, Splits } from "./RunHistory";
 import { RunMap } from "./RunMap";
 import { actions, todayKey, uid, useStore, useTodayKey } from "../lib/store";
 import type { Exercise, Routine, RoutineItem, SessionExercise } from "../lib/types";
@@ -382,6 +384,33 @@ export function RunTracker({ open, onClose }: { open: boolean; onClose: () => vo
   const kcal = runKcal(distance, seconds, weightKg);
   const gps = signal(run, now);
   const current = paceNow(run, now);
+  const liveSplits = useMemo(() => splits(run.segments), [run.segments]);
+  const [history, setHistory] = useState(false);
+  const [voice, setVoice] = useState(() => {
+    try {
+      return localStorage.getItem("forge:voice-coach") !== "off";
+    } catch {
+      return true;
+    }
+  });
+  const setVoiceOn = (on: boolean) => {
+    setVoice(on);
+    try {
+      localStorage.setItem("forge:voice-coach", on ? "on" : "off");
+    } catch {
+      /* the setting just isn't remembered */
+    }
+  };
+  // Voice coach: at each new kilometre, the distance, total time and that kilometre's pace.
+  const spoken = useRef(liveSplits.length);
+  useEffect(() => {
+    if (status === "idle") spoken.current = 0;
+    if (!voice || status === "idle" || liveSplits.length <= spoken.current) return;
+    spoken.current = liveSplits.length;
+    const last = liveSplits[liveSplits.length - 1];
+    const words = (s: number) => t("{m} minutes {s} seconds", { m: Math.floor(s / 60), s: Math.round(s % 60) });
+    speak(t("{km} kilometres. Time {time}. Last kilometre {pace}.", { km: liveSplits.length, time: words(seconds), pace: words(last) }), locale());
+  }, [liveSplits.length, voice, status]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // While the sheet is open before starting, show where you are and how good the GPS is.
   useEffect(() => {
@@ -391,6 +420,7 @@ export function RunTracker({ open, onClose }: { open: boolean; onClose: () => vo
   }, [open]);
 
   const begin = async () => {
+    unlockSound();
     if (await startRun()) haptic("success");
   };
   const finish = async () => {
@@ -415,6 +445,8 @@ export function RunTracker({ open, onClose }: { open: boolean; onClose: () => vo
       exercises: [{ id: uid(), exerciseId: ex?.id ?? "gps", name: ex?.name ?? (r.mode === "walk" ? "Walking" : "Running"), kind: "cardio", met: ex?.met ?? 8, minutes }],
       kcal: kcalDone,
       distanceM: Math.round(total),
+      splits: splits(r.segments),
+      movingS: secs,
       route: simplify(r.segments.flat().map((p) => [p[0], p[1]] as [number, number])),
     });
     haptic("success");
@@ -510,7 +542,15 @@ export function RunTracker({ open, onClose }: { open: boolean; onClose: () => vo
           {t("Discard")}
         </button>
       )}
+      {liveSplits.length > 0 && <Splits splits={liveSplits} />}
       <div className="group" style={{ marginTop: 16 }}>
+        <div className="field">
+          <label>
+            {t("Voice coach")}
+            <span className="field-sub">{t("Says your time and pace at every kilometre")}</span>
+          </label>
+          <Switch checked={voice} onChange={setVoiceOn} label={t("Voice coach")} />
+        </div>
         <div className="field">
           <label>
             {t("Auto-pause")}
@@ -520,6 +560,12 @@ export function RunTracker({ open, onClose }: { open: boolean; onClose: () => vo
         </div>
       </div>
       <p className="footnote">{t("Keeps tracking with the screen locked or the phone in your pocket. The map needs internet; your route records without it and stays on this phone.")}</p>
+      {status === "idle" && (
+        <button className="btn secondary" style={{ marginTop: 4 }} onClick={() => setHistory(true)} data-testid="run-history">
+          <History size={17} /> {t("Your runs and best times")}
+        </button>
+      )}
+      <RunHistorySheet open={history} onClose={() => setHistory(false)} />
     </Sheet>
   );
 }

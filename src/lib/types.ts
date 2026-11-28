@@ -314,6 +314,9 @@ export interface WorkoutSession {
   planDay?: string;
   /** Runs and walks tracked with GPS: distance in metres and the route as [lat, lng] points. */
   distanceM?: number;
+  /** Seconds for each full kilometre of a run or walk, and its moving time (pauses left out). */
+  splits?: number[];
+  movingS?: number;
   route?: [number, number][];
 }
 
