@@ -256,8 +256,16 @@ test("Forge intro video", async ({ page, context }) => {
   await scrollBy(page, 250);
   await pause(page, 2600);
   await caption(page, "Three languages", "English, Bahasa Melayu and 中文, everywhere in the app");
-  await scrollBy(page, 2400, 10);
-  await pause(page, 2000);
+  const nav = (i: number) => page.getByRole("navigation").getByRole("button").nth(i);
+  for (const lang of ["Bahasa Melayu", "中文"]) {
+    await page.getByRole("button", { name: lang }).or(page.getByRole("radio", { name: lang })).or(page.getByRole("tab", { name: lang })).filter({ visible: true }).first().click();
+    await nav(0).click();
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await pause(page, 2400);
+    await nav(4).click();
+  }
+  await page.getByRole("button", { name: "English" }).or(page.getByRole("radio", { name: "English" })).or(page.getByRole("tab", { name: "English" })).filter({ visible: true }).first().click();
+  await pause(page, 800);
   await page.evaluate(() => window.scrollTo(0, 0));
 
   // ── Help ──
