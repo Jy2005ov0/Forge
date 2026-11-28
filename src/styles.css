@@ -1162,7 +1162,7 @@ button.row:active,
 
 .set-grid {
   display: grid;
-  grid-template-columns: 32px 1fr 1fr 44px;
+  grid-template-columns: 34px 1fr 1fr 52px 40px;
   align-items: center;
   gap: 8px;
   font-variant-numeric: tabular-nums;
@@ -3877,4 +3877,108 @@ html[data-text="xlarge"] body {
 }
 .forge-hero .row-sub {
   color: rgba(255, 255, 255, 0.85);
+}
+
+/* ── Set types and effort ── */
+.set-type {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 0;
+  background: var(--bg-fill);
+  color: var(--label-2);
+  font: inherit;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.set-type.set-warmup {
+  background: color-mix(in srgb, var(--bh-warm) 30%, transparent);
+  color: var(--orange-ink);
+}
+.set-type.set-drop {
+  background: color-mix(in srgb, var(--indigo) 25%, transparent);
+  color: var(--indigo);
+}
+.set-type.set-failure {
+  background: color-mix(in srgb, var(--red) 22%, transparent);
+  color: var(--red);
+}
+.rpe-select {
+  width: 100%;
+  height: 36px;
+  border-radius: 10px;
+  border: 0;
+  background: var(--bg-fill);
+  color: var(--label-2);
+  font: inherit;
+  font-size: 0.9375rem;
+  text-align: center;
+  text-align-last: center;
+  appearance: none;
+  -webkit-appearance: none;
+  padding: 0 4px;
+}
+.rpe-select.on {
+  color: var(--blue);
+  font-weight: 700;
+}
+
+/* ── Smart workout and weekly sets ── */
+.smart-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 18px 0 8px;
+}
+.vol-list {
+  display: grid;
+  gap: 7px;
+  margin-top: 12px;
+}
+.vol-row {
+  display: grid;
+  grid-template-columns: minmax(84px, 34%) 1fr 30px;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.875rem;
+}
+.vol-name {
+  color: var(--label-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vol-track {
+  position: relative;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--bg-fill);
+  overflow: hidden;
+}
+.vol-range {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: color-mix(in srgb, var(--green) 22%, transparent);
+}
+.vol-fill {
+  position: absolute;
+  left: 0;
+  top: 2px;
+  bottom: 2px;
+  border-radius: 3px;
+}
+.vol-low {
+  background: var(--bh-warm);
+}
+.vol-good {
+  background: var(--green);
+}
+.vol-high {
+  background: var(--bh-max);
+}
+.vol-num {
+  text-align: right;
+  font-weight: 700;
 }

@@ -5,6 +5,7 @@ import { locale, t, useLanguage } from "../i18n";
 import { exName, useExerciseNames } from "../i18n/exercises";
 import { CycleTrainingCard } from "../components/CycleCare";
 import { MuscleHeatCard } from "../components/BodyHeat";
+import { SmartWorkoutCard, WeeklySetsCard } from "../components/ForgeTrain";
 import { ExerciseThumb } from "../components/ExercisePicture";
 import { workoutCard } from "../lib/export";
 import { scheduleRestEnd, shareFile } from "../lib/native";
@@ -238,11 +239,13 @@ export function Train() {
                     <span className="head">{t("Set")}</span>
                     <span className="head">kg</span>
                     <span className="head">{t("Reps")}</span>
+                    <span className="head" title={t("Effort: 10 = nothing left, 8 = two reps left")}>RPE</span>
                     <span />
                     {(ex.sets ?? []).map((set, i) => (
                       <SetRow
                         key={i}
                         index={i}
+                        number={(ex.sets ?? []).slice(0, i + 1).filter((x) => !x.warmup && x.kind !== "drop").length}
                         set={set}
                         onChange={(next) => {
                           // Check for a record against what was done before this set is saved.
@@ -258,7 +261,7 @@ export function Train() {
                             const nextInGroup = !!ex.group && active.exercises[idx + 1]?.group === ex.group;
                             if (nextInGroup) {
                               showToast(t("Superset: on to {name}", { name: exName(active.exercises[idx + 1].name) }));
-                            } else if (!next.warmup) {
+                            } else if (!next.warmup && ex.sets?.[i + 1]?.kind !== "drop") {
                               const secs = ex.restSec ?? 90;
                               setRest({ endsAt: Date.now() + secs * 1000, total: secs });
                             }
@@ -417,6 +420,13 @@ export function Train() {
       return next ? { ...e, sets: e.sets?.map((x) => ({ ...x, weightKg: kg(next.weightKg) })) } : share === 1 ? e : { ...e, sets: e.sets?.map((x) => ({ ...x, weightKg: x.weightKg ? kg(x.weightKg) : x.weightKg })) };
     });
 
+  // Any workout Forge builds starts each lift at the weight progressive overload suggests.
+  const withSuggested = (list: SessionExercise[]) =>
+    list.map((e) => {
+      const next = suggestNext(lastPerformance(sessions, e.exerciseId), e.targetReps, e.exerciseId);
+      return next ? { ...e, sets: e.sets?.map((x) => ({ ...x, weightKg: next.weightKg })) } : e;
+    });
+
   return (
     <div className="screen">
       <h1 className="large-title" style={{ marginTop: 14 }}>
@@ -466,7 +476,10 @@ export function Train() {
         </div>
       )}
 
+      <WeeklySetsCard />
+
       <div className="tiles" style={{ marginTop: 12 }}>
+        <SmartWorkoutCard onStart={(title, list) => clockIn(title, withSuggested(list))} />
         <button className="tile" data-tour="log-activity" onClick={() => setLibrary("log")}>
           <div className="icon-tile" style={{ background: "var(--orange)" }}>
             <Flame size={18} />
@@ -633,23 +646,63 @@ function LiftHistory({ exerciseId, targetReps, sessionId }: { exerciseId: string
   );
 }
 
+type SetType = "work" | "warmup" | "drop" | "failure";
+const SET_TYPES: SetType[] = ["work", "warmup", "drop", "failure"];
+const typeOf = (s: SetEntry): SetType => (s.warmup ? "warmup" : (s.kind ?? "work"));
+const withType = (s: SetEntry, type: SetType): SetEntry => {
+  const { warmup: _w, kind: _k, ...rest } = s;
+  return type === "warmup" ? { ...rest, warmup: true } : type === "work" ? rest : { ...rest, kind: type };
+};
+const TYPE_NAME: Record<SetType, string> = { work: "Working set", warmup: "Warm-up set", drop: "Drop set", failure: "Set to failure" };
+const RPES = [6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10];
+
 function SetRow({
   index,
+  number,
   set,
   onChange,
 }: {
   index: number;
+  /** Its number among the working sets (warm-ups and drop sets aren't counted). */
+  number: number;
   set: SetEntry;
   onChange: (s: SetEntry) => void;
 }) {
   useLanguage();
+  const type = typeOf(set);
+  const badge = type === "warmup" ? "W" : type === "drop" ? "D" : type === "failure" ? "F" : String(number);
   return (
     <>
-      <span className="muted" style={{ fontWeight: 600 }} title={set.warmup ? t("Warm-up set") : undefined}>
-        {set.warmup ? "W" : index + 1}
-      </span>
+      <button
+        className={`set-type set-${type}`}
+        data-testid="set-type"
+        aria-label={t("Set {n}: {type}. Tap to change", { n: index + 1, type: t(TYPE_NAME[type]) })}
+        title={t(TYPE_NAME[type])}
+        onClick={() => {
+          haptic("light");
+          onChange(withType(set, SET_TYPES[(SET_TYPES.indexOf(type) + 1) % SET_TYPES.length]));
+        }}
+      >
+        {badge}
+      </button>
       <NumberInput className="num-input" style={{ width: "100%" }} value={set.weightKg} max={1000} emptyValue={0} placeholder="0" aria-label={t("Set {n} weight", { n: index + 1 })} onChange={(v) => onChange({ ...set, weightKg: v })} />
       <NumberInput className="num-input" style={{ width: "100%" }} integer value={set.reps} max={1000} emptyValue={0} placeholder="0" aria-label={t("Set {n} reps", { n: index + 1 })} onChange={(v) => onChange({ ...set, reps: v })} />
+      <select
+        className={`rpe-select${set.rpe ? " on" : ""}`}
+        value={set.rpe ?? ""}
+        aria-label={t("Set {n} effort (RPE)", { n: index + 1 })}
+        onChange={(e) => {
+          const { rpe: _r, ...rest } = set;
+          onChange(e.target.value ? { ...rest, rpe: Number(e.target.value) } : rest);
+        }}
+      >
+        <option value="">–</option>
+        {RPES.map((r) => (
+          <option key={r} value={r}>
+            {r}
+          </option>
+        ))}
+      </select>
       <button
         className={`check ${set.done ? "on" : ""}`}
         aria-label={set.done ? t("Mark set not done") : t("Mark set done")}

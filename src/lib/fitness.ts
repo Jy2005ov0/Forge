@@ -290,7 +290,7 @@ export interface TrainingPlan {
   principles: string[];
 }
 
-function scheme(goal: Goal, exp: Experience, compound: boolean) {
+export function scheme(goal: Goal, exp: Experience, compound: boolean) {
   const base = exp === "beginner" ? 3 : exp === "advanced" ? 4 : 3;
   if (goal === "gain") {
     return compound

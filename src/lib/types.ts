@@ -274,6 +274,10 @@ export interface SetEntry {
   done: boolean;
   /** A warm-up set: lighter, not a working set. */
   warmup?: boolean;
+  /** A drop set (straight after the last one, lighter, no rest) or a set taken to failure. */
+  kind?: "drop" | "failure";
+  /** How hard it felt: RPE 6 (easy) to 10 (nothing left). */
+  rpe?: number;
 }
 
 export interface SessionExercise {
