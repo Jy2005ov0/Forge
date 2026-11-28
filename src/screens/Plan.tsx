@@ -91,7 +91,7 @@ function TrainingPlan({ go }: { go: (t: Tab) => void }) {
       go("train");
       return;
     }
-    actions.clockIn(d.title, sessionFromPlan(d));
+    actions.clockIn(d.title, sessionFromPlan(d), { planDay: d.template });
     haptic("success");
     go("train");
   };

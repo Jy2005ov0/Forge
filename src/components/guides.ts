@@ -135,12 +135,16 @@ const FOOD: Step[] = [
 ];
 
 const TRAIN: Step[] = [
+  { tab: "train", targets: ["muscle-heat"], title: "Muscle heat", body: "Muscles you trained glow hot and cool down over two or three days as they recover. Tap it to see each muscle and when it's ready again." },
   { tab: "train", targets: ["clock-in", "clock-out"], title: "Clock in", body: "Start a workout with a live timer and calories. Log each set's weight and reps; a rest timer starts after each set, and new personal records are celebrated." },
   { tab: "train", targets: ["css:[data-testid=cycle-training]"], optional: true, women: true, title: "Training with your cycle", body: "A tip for where you are in your cycle, and a lighter (80%) start on heavy days around your period." },
   { tab: "train", targets: ["todays-plan"], title: "Today's plan", body: "Your planned session for today. Clock in to start it with the weights progressive overload suggests from last time." },
+  { tab: "train", targets: ["css:[data-testid=weekly-sets-card]"], title: "Sets this week", body: "Hard sets per muscle in the last 7 days, against the range most people grow on. Short of sets? Train that muscle next." },
   { tab: "train", targets: ["log-activity"], title: "Log an activity", body: "Futsal, swimming, badminton and 6,000+ more: pick one, enter how long, and the calories are added to your day." },
+  { tab: "train", targets: ["smart-workout"], title: "Smart workout", body: "Tell it how many minutes you have and Forge builds a workout from muscles that are recovered and still need sets this week." },
+  { tab: "train", targets: ["interval-timer"], title: "Interval timer", body: "Tabata, HIIT and EMOM with a big countdown, beeps for the last seconds and spoken cues. It saves as a workout when you finish." },
   { tab: "train", targets: ["tile:Exercise library"], title: "Exercise library", body: "Every exercise with pictures of the start and end position, form cues and the muscles it works. You can create your own." },
-  { tab: "train", targets: ["tile:Track a run"], title: "Track a run or walk", body: "A street map with your route, distance, pace and calories. It keeps tracking with the screen locked, and auto-pause stops the clock when you stand still." },
+  { tab: "train", targets: ["tile:Track a run"], title: "Track a run or walk", body: "A street map with your route, distance, pace and calories, a time for every kilometre and a voice coach. It keeps tracking with the screen locked; your past runs and best times are a tap away." },
   { tab: "train", targets: ["tile:Gym tools"], title: "Gym tools", body: "Which plates to load, your 1-rep max, and warm-up sets for any weight." },
   { tab: "train", targets: ["header:My routines"], title: "Your routines", body: "Save your own workouts, with supersets, and start them in one tap." },
   { tab: "train", targets: ["header:This week"], title: "Calendar and progress", body: "The days you trained, and charts of each lift's strength over time." },
@@ -150,12 +154,15 @@ const TRAIN: Step[] = [
 
 const PLAN: Step[] = [
   { tab: "plan", targets: ["plan-tabs"], title: "Training, nutrition and meals", body: "Training is your weekly workout plan, Nutrition your daily targets and what to eat, and Meal planner lets you plan the week's meals with a grocery list." },
+  { tab: "plan", targets: ["programs"], title: "Programs", body: "StrongLifts 5×5, 5/3/1, GZCLP, PHUL and more. Pick one and Forge sets every weight and moves them on after each workout." },
+  { tab: "plan", targets: ["block"], title: "Training blocks", body: "4 to 6 weeks of adding a set each week, then a lighter deload week. Three quick questions after each workout tune your sets." },
   { tab: "plan", targets: ["split"], title: "Choose your split", body: "Full body, upper/lower, push/pull/legs and more, with how many days a week you train." },
   { tab: "plan", targets: ["css:[data-testid=plan-day]"], title: "Your week", body: "Tap a day to see its exercises; tap an exercise to see how it's done. Press and hold a day or an exercise to drag it into your own order, or swipe an exercise left to take it out." },
   { tab: "plan", targets: ["header:How to progress"], optional: true, title: "How to progress", body: "When to add weight or reps, so you keep getting stronger." },
 ];
 
 const PROFILE: Step[] = [
+  { tab: "profile", targets: ["css:[data-testid=lifting-profile]"], title: "Your training", body: "Workouts, hours, kilograms lifted and your week streak. Tap it for a year of training days and your best lifts." },
   { tab: "profile", targets: ["header:People"], title: "Family on one phone", body: "Add everyone who uses Forge on this phone. Each person has their own food, workouts, weight and cycle; switch here or by swiping your photo down on Today." },
   { tab: "profile", targets: ["field-weight"], title: "About you", body: "Keep your weight up to date. Your targets and plan adjust automatically." },
   { tab: "profile", targets: ["header:Goal"], title: "Your goal", body: "Lose fat, maintain or build muscle. It changes your calorie target, protein and training plan." },

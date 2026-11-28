@@ -155,6 +155,11 @@ html {
   text-size-adjust: 100%;
 }
 
+/* Anything scrolled into view (focus, links) stops clear of the tab bar at the bottom. */
+html {
+  scroll-padding-bottom: calc(var(--tabbar-h) + 12px);
+}
+
 body {
   margin: 0;
   background: var(--bg);
