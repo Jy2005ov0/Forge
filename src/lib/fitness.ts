@@ -2,6 +2,7 @@ import { EXERCISE_BY_NAME } from "../data/exercises";
 import { MUSCLE_GROUPS, allowed, exerciseByName, poolFor, type Equipment, type MuscleGroup } from "../data/exercisePools";
 import { t } from "../i18n";
 import { inOrder } from "./order";
+import { blockOver, blockSets, blockWeek, type BlockState } from "./block";
 import { getState } from "./store";
 import type { Experience, Goal, Profile, SessionExercise, WorkoutSession } from "./types";
 
@@ -315,6 +316,8 @@ export interface PlanOptions {
   custom?: CustomDay[];
   /** Days and exercises the person put in their own order: key → original positions in the new order. */
   order?: Record<string, number[]>;
+  /** A training block running: this week's extra sets (and the deload). */
+  block?: { week: number; weeks: number; adjust: Record<string, number> };
 }
 
 /** Where the order of a plan's days is kept: per split and number of days. */
@@ -372,9 +375,15 @@ function daySlots(tpl: DayTemplate, where: Equipment, count: number): Slot[] {
 }
 
 /** The plan for the person using the app now, with their equipment, swaps and own split. */
-export function planFor(s: { profile: Profile; split: SplitId; planSwaps?: Record<string, string>; customSplit?: string[][]; planOrder?: Record<string, number[]> }): TrainingPlan {
-  return buildPlan(s.profile, s.split, { equipment: s.profile.equipment, swaps: s.planSwaps, custom: s.customSplit as CustomDay[] | undefined, order: s.planOrder });
+export function planFor(s: { profile: Profile; split: SplitId; planSwaps?: Record<string, string>; customSplit?: string[][]; planOrder?: Record<string, number[]>; block?: BlockState | null }, today = localToday()): TrainingPlan {
+  const block = s.block && !blockOver(s.block, today) && blockWeek(s.block, today) >= 1 ? { week: blockWeek(s.block, today), weeks: s.block.weeks, adjust: s.block.adjust } : undefined;
+  return buildPlan(s.profile, s.split, { equipment: s.profile.equipment, swaps: s.planSwaps, custom: s.customSplit as CustomDay[] | undefined, order: s.planOrder, block });
 }
+
+const localToday = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
 
 export function buildPlan(p: Pick<Profile, "goal" | "experience" | "trainingDays">, split: SplitId, opts: PlanOptions = {}): TrainingPlan {
   const days = Math.min(6, Math.max(2, p.trainingDays));
@@ -399,7 +408,9 @@ export function buildPlan(p: Pick<Profile, "goal" | "experience" | "trainingDays
       const name = swapped && exerciseByName(swapped) ? swapped : slot.name;
       const ex = EXERCISE_BY_NAME.get(name);
       const compound = swapped ? (ex?.muscles?.length ?? 0) >= 3 || slot.compound : slot.compound;
-      return { name, group: slot.group, swapKey: `${key}#${pos}`, ...scheme(p.goal, p.experience, compound), tip: ex?.tip, muscles: ex?.muscles };
+      const base = scheme(p.goal, p.experience, compound);
+      const sets = opts.block ? blockSets(base.sets, opts.block.week, opts.block.weeks, opts.block.adjust[key] ?? 0) : base.sets;
+      return { name, group: slot.group, swapKey: `${key}#${pos}`, ...base, sets, tip: ex?.tip, muscles: ex?.muscles };
     });
     // Exercises taken out of the day (never the last one).
     const out = new Set(all.filter((e) => opts.swaps?.[e.swapKey] === REMOVED).map((e) => e.swapKey));

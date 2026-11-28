@@ -295,6 +295,8 @@ export interface SessionExercise {
   restSec?: number;
   /** Superset group letter from a routine: exercises sharing it are done back to back. */
   group?: string;
+  /** From a program: the lift's key there, for moving its weight on afterwards. */
+  prog?: string;
 }
 
 export interface WorkoutSession {
@@ -307,6 +309,9 @@ export interface WorkoutSession {
   endedAt?: number;
   exercises: SessionExercise[];
   kcal: number;
+  /** A program workout (its id), or a plan day (its template), so finishing it can move them on. */
+  program?: string;
+  planDay?: string;
   /** Runs and walks tracked with GPS: distance in metres and the route as [lat, lng] points. */
   distanceM?: number;
   route?: [number, number][];

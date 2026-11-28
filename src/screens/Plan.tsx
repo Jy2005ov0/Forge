@@ -17,6 +17,7 @@ import { FoodIcon, MealIcon, mealOfName } from "../components/FoodIcon";
 import { dislikeLabel } from "../lib/allergens";
 import { REMOVED, SPLITS, WEEKDAYS, dayOrderKey, exerciseOrderKey, planFor, sessionFromPlan, type PlannedDay, type PlannedExercise } from "../lib/fitness";
 import { CustomSplitEditor, EquipmentPicker, SwapSheet } from "../components/PlanTools";
+import { ProgramsSection } from "../components/Programs";
 import { bmr, round, suggestedKcal, targets, tdee } from "../lib/nutrition";
 import { actions, todayKey, useStore, useTodayKey, weekdayOf } from "../lib/store";
 import type { Food, MealType } from "../lib/types";
@@ -63,7 +64,8 @@ function TrainingPlan({ go }: { go: (t: Tab) => void }) {
   const myExercises = useStore((s) => s.customExercises);
   const customSplit = useStore((s) => s.customSplit);
   const planOrder = useStore((s) => s.planOrder);
-  const plan = useMemo(() => planFor({ profile, split, planSwaps, customSplit, planOrder }), [profile, split, planSwaps, customSplit, planOrder, lang, myExercises]);
+  const block = useStore((s) => s.block);
+  const plan = useMemo(() => planFor({ profile, split, planSwaps, customSplit, planOrder, block }), [profile, split, planSwaps, customSplit, planOrder, block, lang, myExercises]);
   const [swapping, setSwapping] = useState<PlannedExercise | null>(null);
   const [viewing, setViewing] = useState<PlannedExercise | null>(null);
   const dayKey = dayOrderKey(plan.split, plan.days.length);
@@ -96,6 +98,7 @@ function TrainingPlan({ go }: { go: (t: Tab) => void }) {
 
   return (
     <>
+      <ProgramsSection />
       <div className="section-header">{tr("Split")}</div>
       <div className="chips" data-tour="split">
         {SPLITS.map((s) => (

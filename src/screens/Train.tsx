@@ -5,6 +5,9 @@ import { locale, t, useLanguage } from "../i18n";
 import { exName, useExerciseNames } from "../i18n/exercises";
 import { CycleTrainingCard } from "../components/CycleCare";
 import { MuscleHeatCard } from "../components/BodyHeat";
+import { BlockFeedbackSheet, ProgramTodayCard } from "../components/Programs";
+import { advance, programById } from "../lib/programs";
+import { blockOver, blockWeek, isDeload } from "../lib/block";
 import { SmartWorkoutCard, WeeklySetsCard } from "../components/ForgeTrain";
 import { ExerciseThumb } from "../components/ExercisePicture";
 import { workoutCard } from "../lib/export";
@@ -93,6 +96,8 @@ export function Train() {
   // Kept outside the screen so the countdown survives switching tabs.
   const [rest, setRestState] = useState(() => (lastRest && lastRest.endsAt > Date.now() ? lastRest : null));
   const [justFinished, setJustFinished] = useState<WorkoutSession | null>(null);
+  const [feedbackDay, setFeedbackDay] = useState<{ template: string; title: string } | null>(null);
+  const program = useStore((s) => s.program);
   const [tool, setTool] = useState<{ kind: "gym" | "run" | "strength"; kg?: number } | null>(null);
   const setRest = useMemo(
     () => (r: { endsAt: number; total: number } | null) => {
@@ -108,16 +113,17 @@ export function Train() {
   const planSwaps = useStore((s) => s.planSwaps);
   const myExercises = useStore((s) => s.customExercises);
   const planOrder = useStore((s) => s.planOrder);
+  const block = useStore((s) => s.block);
   const customSplit = useStore((s) => s.customSplit);
-  const plan = useMemo(() => planFor({ profile, split, planSwaps, customSplit, planOrder }), [profile, split, planSwaps, customSplit, planOrder, lang, myExercises]);
+  const plan = useMemo(() => planFor({ profile, split, planSwaps, customSplit, planOrder, block }), [profile, split, planSwaps, customSplit, planOrder, block, lang, myExercises]);
   const weekday = weekdayOf(useTodayKey());
   const todaysPlan = plan.days.find((d) => d.weekday === weekday);
   const history = sessions.filter((s) => s.endedAt);
   const weekAgo = Date.now() - 7 * 86400000;
   const week = history.filter((s) => s.startedAt >= weekAgo);
 
-  const clockIn = (title: string, exercises: SessionExercise[] = []) => {
-    actions.clockIn(title, exercises);
+  const clockIn = (title: string, exercises: SessionExercise[] = [], extra: Pick<WorkoutSession, "program" | "planDay"> = {}) => {
+    actions.clockIn(title, exercises, extra);
     haptic("success");
     showToast(t("Clocked in at {time}", { time: new Date().toLocaleTimeString(locale(), { hour: "numeric", minute: "2-digit" }) }));
   };
@@ -380,6 +386,12 @@ export function Train() {
               setRest(null);
               const saved = getState().sessions.find((x) => x.id === active.id);
               if (saved) setJustFinished(saved);
+              // A program moves on to its next workout; a block asks how the day went.
+              const prog = getState().program;
+              const followed = prog && saved?.program === prog.id ? programById(prog.id) : undefined;
+              if (followed && prog && saved) actions.setProgram(advance(followed, prog, saved));
+              const b = getState().block;
+              if (saved?.planDay && b && !blockOver(b, todayKey()) && !isDeload(b, blockWeek(b, todayKey()))) setFeedbackDay({ template: saved.planDay, title: saved.title });
               showToast(t("Workout saved · {kcal} kcal", { kcal: round(kcal) }));
             }}
           >
@@ -448,9 +460,11 @@ export function Train() {
         </div>
       </motion.button>
 
-      <CycleTrainingCard onLighter={todaysPlan ? () => clockIn(todaysPlan.title, planned(todaysPlan, 0.8)) : undefined} />
+      <CycleTrainingCard onLighter={todaysPlan ? () => clockIn(todaysPlan.title, planned(todaysPlan, 0.8), { planDay: todaysPlan.template }) : undefined} />
 
-      {todaysPlan ? (
+      {program ? (
+        <ProgramTodayCard onStart={(title, list, id) => clockIn(title, list, { program: id })} />
+      ) : todaysPlan ? (
         <div className="card" style={{ marginTop: 12 }} data-tour="todays-plan">
           <div className="muted" style={{ fontSize: 13, textTransform: "uppercase", letterSpacing: "0.02em", fontWeight: 600 }}>
             {t("Today's plan")}
@@ -462,7 +476,7 @@ export function Train() {
           <div className="spacer" />
           <button
             className="btn"
-            onClick={() => clockIn(todaysPlan.title, planned(todaysPlan))}
+            onClick={() => clockIn(todaysPlan.title, planned(todaysPlan), { planDay: todaysPlan.template })}
           >
             <LogIn size={18} /> {t("Clock in & start {title}", { title: todaysPlan.title })}
           </button>
@@ -548,6 +562,7 @@ export function Train() {
       <WorkoutCalendar />
       <ProgressLinks onStrength={() => setTool({ kind: "strength" })} />
 
+      <BlockFeedbackSheet day={feedbackDay} onClose={() => setFeedbackDay(null)} />
       {justFinished && (
         <div className="card done-card" style={{ marginTop: 12 }}>
           <div className="row-main">

@@ -3982,3 +3982,73 @@ html[data-text="xlarge"] body {
   text-align: right;
   font-weight: 700;
 }
+
+/* ── Programs and training blocks ── */
+.forge-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.forge-pair-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 8px;
+  text-align: left;
+  margin: 0 !important;
+  width: 100%;
+}
+.program-facts {
+  margin: 12px 0 4px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.program-facts span {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--bg-fill);
+  color: var(--label-2);
+}
+.program-lifts {
+  display: grid;
+  gap: 4px;
+  margin-top: 8px;
+}
+.program-lift {
+  display: flex;
+  gap: 10px;
+  font-size: 0.9375rem;
+}
+.program-lift .muted {
+  flex: none;
+}
+.block-weeks {
+  display: flex;
+  gap: 6px;
+  margin: 4px 0 10px;
+}
+.block-week {
+  flex: 1;
+  text-align: center;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  padding: 8px 0;
+  border-radius: 10px;
+  background: var(--bg-fill);
+  color: var(--label-2);
+}
+.block-week.past {
+  background: color-mix(in srgb, var(--green) 25%, transparent);
+  color: var(--green-ink);
+}
+.block-week.now {
+  background: var(--accent-fill);
+  color: #fff;
+}
+.block-week.deload {
+  font-style: italic;
+}

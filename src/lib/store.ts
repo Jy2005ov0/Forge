@@ -1,5 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import type { SplitId } from "./fitness";
+import type { ProgramState } from "./programs";
+import type { BlockState } from "./block";
 import { readDurable, writeDurable } from "./platform";
 import type { Challenge, CustomMeal, DayStats, Exercise, Food, LogEntry, MealPrefs, Measurement, PeriodEntry, PlannedMeal, Profile, ProgressPhoto, Reminders, Routine, Supplement, WeightEntry, WorkoutSession } from "./types";
 
@@ -47,6 +49,10 @@ export interface AppState {
   customSplit: string[][];
   /** Plan days and exercises in the person's own order (see dayOrderKey / exerciseOrderKey in fitness). */
   planOrder: Record<string, number[]>;
+  /** A program being followed (StrongLifts, 5/3/1…): where they are and their weights. */
+  program: ProgramState | null;
+  /** A training block (mesocycle) running over the plan. */
+  block: BlockState | null;
   /** Preferences for the daily meal ideas. */
   mealPrefs: MealPrefs;
   /** Text size for easier reading (shared by everyone on the phone). */
@@ -168,6 +174,8 @@ const initial: AppState = {
   planSwaps: {},
   customSplit: [],
   planOrder: {},
+  program: null,
+  block: null,
   textSize: "normal",
   deleted: [],
   stamps: {},
@@ -372,8 +380,8 @@ export const actions = {
   deleteCustomMeal(id: string) {
     setState((s) => ({ customMeals: s.customMeals.filter((x) => x.id !== id), deleted: tombstone(s.deleted, id) }));
   },
-  clockIn(title: string, exercises: WorkoutSession["exercises"] = []) {
-    const s: WorkoutSession = { id: uid(), date: todayKey(), title, startedAt: Date.now(), exercises, kcal: 0 };
+  clockIn(title: string, exercises: WorkoutSession["exercises"] = [], extra: Pick<WorkoutSession, "program" | "planDay"> = {}) {
+    const s: WorkoutSession = { id: uid(), date: todayKey(), title, startedAt: Date.now(), exercises, kcal: 0, ...extra };
     setState((st) => ({ sessions: [s, ...st.sessions], activeSessionId: s.id }));
     return s.id;
   },
@@ -554,6 +562,14 @@ export const actions = {
   /** Put plan days or a day's exercises in this order (their original positions). */
   setPlanOrder(key: string, order: number[]) {
     setState((s) => ({ planOrder: { ...s.planOrder, [key]: order } }));
+  },
+  /** Follow a program from its starting state, or stop following one (null). */
+  setProgram(program: ProgramState | null) {
+    setState({ program });
+  },
+  /** Start a training block, change it (feedback) or end it (null). */
+  setBlock(block: BlockState | null) {
+    setState({ block });
   },
   /** Back to the suggested order for these days and their exercises. */
   resetPlanOrder(keys: string[]) {
