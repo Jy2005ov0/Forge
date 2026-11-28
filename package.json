@@ -16,7 +16,8 @@
     "test:e2e": "playwright test",
     "screenshots": "rm -rf docs/screenshots && SCREENSHOTS=1 playwright test e2e/screenshots.spec.ts --project='iPhone 14' --retries=0",
     "data:usda": "node scripts/import-usda.mjs",
-    "data:exercises": "node scripts/import-exercises.mjs"
+    "data:exercises": "node scripts/import-exercises.mjs",
+    "demo": "DEMO=1 playwright test e2e/demo.spec.ts --project='iPhone 14' --retries=0 && sh scripts/demo-video.sh"
   },
   "dependencies": {
     "@capacitor-community/background-geolocation": "^1.2.26",

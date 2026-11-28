@@ -376,7 +376,7 @@ async function restoreBackup(file?: File) {
 }
 
 function exportName(ext: string) {
-  return `W-${todayKey()}.${ext}`;
+  return `Forge-${todayKey()}.${ext}`;
 }
 
 export function ProfileScreen({ openSheet }: { openSheet: (k: SheetKind) => void }) {
@@ -391,7 +391,7 @@ export function ProfileScreen({ openSheet }: { openSheet: (k: SheetKind) => void
   const backUp = async () => {
     setExporting("backup");
     try {
-      await shareFile(exportName("json").replace("W-", "W-backup-"), new Blob([toBackup(getState())], { type: "application/json" }), t("Forge backup"));
+      await shareFile(exportName("json").replace("Forge-", "Forge-backup-"), new Blob([toBackup(getState())], { type: "application/json" }), t("Forge backup"));
     } catch (e) {
       if ((e as Error).name !== "AbortError") showToast(t("Couldn't export: {msg}", { msg: (e as Error).message }));
     } finally {

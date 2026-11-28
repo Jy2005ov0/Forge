@@ -18,7 +18,7 @@
 
   /* Blue and red double as text colours, so they use Apple's accessible variants. */
   /* Forge's ember accent ("--blue" is the app-wide accent token, kept for its many uses). */
-  --blue: #b83a0b;
+  --blue: #a8350a;
   --ember: #ff5a1f;
   --ember-2: #ffb020;
   --water: #4aa8f0;

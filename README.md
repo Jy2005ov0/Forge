@@ -1,16 +1,48 @@
-<p align="center"><img src="assets/icon.svg" width="128" height="128" alt="W app icon: a W lifting a barbell, with a flame"></p>
+<p align="center"><img src="assets/icon.svg" width="128" height="128" alt="Forge app icon: an ember flame with an F"></p>
 
-# W — Calories & Training
+# Forge — Training & Calories
 
-**W** is a calorie, training and fitness app. The logo is a **W** pressing a barbell overhead (training) with a flame at its heart (calories burned).
+**Forge** is a training-record app that also counts your calories. It takes everything from the best gym apps (the recovery map of Fitbod, the program library of Boostcamp, the training blocks of RP Hypertrophy, the fast logging of Strong and Hevy) and puts it next to a full calorie, food and health tracker, in English, Malay and Chinese.
 
-A mobile-first calorie and gym app with an Apple-style interface. It counts calories with a **search** (21,000+ foods, each with a picture), by **voice** or with a **barcode**, suggests **daily meal ideas** that learn what you like, tracks gym sessions with **clock in / clock out**, builds a **training split** (chest, back, arms, legs…) and a matching **meal plan**, and tells you whether a meal is **healthy and right for your goal**.
+**New in Forge**
+
+- **Muscle heat:** a front-and-back body coloured by how recently each muscle was worked and how far it has recovered, with hours until each is ready.
+- **Smart workout:** pick 20–75 minutes and a focus (or Auto) and Forge builds a session from recovered muscles still short of sets this week, with the equipment where you train.
+- **Programs:** StrongLifts 5×5, Starting Strength, GZCLP, 5/3/1 Boring But Big, PHUL and Reddit PPL. Forge sets every weight and moves it on after each workout.
+- **Training blocks:** 4–6 weeks adding a set a week, then a deload; pump, soreness and joint answers tune each day's sets.
+- **Set types and RPE:** warm-up, drop set and to-failure sets, and effort (RPE 6–10) for every set.
+- **Sets this week:** hard sets per muscle against the range most people grow on.
+- **Interval timer:** Tabata, HIIT and EMOM with a big countdown, beeps and spoken cues.
+- **Runs:** kilometre splits, a voice coach, run history and best 1/5/10 km times.
+- **Lifting profile:** workouts, hours, kg lifted, week streak, a year of training days and your best lifts.
+- **Android home-screen widget:** calories left, eaten, burned and protein.
+
+Plus everything from Forge: calorie counting by search (21,000+ foods), voice or barcode, meal ideas, plans, cycle tracking, run tracking on a street map, family members on one phone, Ramadan fasting and more (see [Features](#features)).
 
 Runs on **iOS and Android** three ways:
 
-- **Native apps** for the App Store and Google Play, built with [Capacitor](https://capacitorjs.com) (`ios/` and `android/`).
+- **Native apps**, built with [Capacitor](https://capacitorjs.com) (`ios/` and `android/`). Forge installs as its own app (`com.forgetraining.app`), so it sits next to W.
 - **Installable web app (PWA)**. In Safari tap Share → *Add to Home Screen*; in Chrome tap ⋮ → *Install app*. It works offline.
 - **Any mobile or desktop browser.**
+
+### Forge's own screens
+
+<table><tr>
+<td align="center" width="200"><img src="docs/screenshots/forge/heat.png" width="190" alt="Muscle heat"><br><sub>Muscle heat</sub></td>
+<td align="center" width="200"><img src="docs/screenshots/forge/smart.png" width="190" alt="Smart workout"><br><sub>Smart workout</sub></td>
+<td align="center" width="200"><img src="docs/screenshots/forge/logger.png" width="190" alt="Set types and RPE"><br><sub>Set types and RPE</sub></td>
+<td align="center" width="200"><img src="docs/screenshots/forge/programs.png" width="190" alt="Program library"><br><sub>Program library</sub></td>
+</tr><tr>
+<td align="center" width="200"><img src="docs/screenshots/forge/program-today.png" width="190" alt="A program's next workout"><br><sub>A program's next workout</sub></td>
+<td align="center" width="200"><img src="docs/screenshots/forge/block.png" width="190" alt="Training block"><br><sub>Training block</sub></td>
+<td align="center" width="200"><img src="docs/screenshots/forge/timer.png" width="190" alt="Interval timer"><br><sub>Interval timer</sub></td>
+<td align="center" width="200"><img src="docs/screenshots/forge/runs.png" width="190" alt="Runs and best times"><br><sub>Runs and best times</sub></td>
+</tr><tr>
+<td align="center" width="200"><img src="docs/screenshots/forge/splits.png" width="190" alt="Kilometre splits"><br><sub>Kilometre splits</sub></td>
+<td align="center" width="200"><img src="docs/screenshots/forge/year.png" width="190" alt="Your year in training"><br><sub>Your year in training</sub></td>
+<td align="center" width="200"><img src="docs/screenshots/forge/weekly-sets.png" width="190" alt="Sets this week"><br><sub>Sets this week</sub></td>
+<td align="center" width="200"><img src="docs/screenshots/forge/today.png" width="190" alt="Today in Forge"><br><sub>Today in Forge</sub></td>
+</tr></table>
 
 ## Install
 
@@ -20,11 +52,11 @@ The short version:
 
 | | Android | iPhone |
 |---|---|---|
-| **Get the file** | **[W.apk](https://github.com/Jy2005ov0/Calories-Detector/releases/latest/download/W.apk)** from the [latest release](https://github.com/Jy2005ov0/Calories-Detector/releases/latest) | **[W.ipa](https://github.com/Jy2005ov0/Calories-Detector/releases/latest/download/W.ipa)** from the [latest release](https://github.com/Jy2005ov0/Calories-Detector/releases/latest) |
-| **Install** | Open `W.apk` on the phone and allow **Install unknown apps** | **No Mac needed:** [Sideloadly](https://sideloadly.io) or [AltStore](https://altstore.io) on a Windows PC or Mac, with your Apple ID (or Xcode on a Mac). On Windows, iTunes and iCloud from Apple's website must be installed for the drivers, but they can't install the app by themselves. |
+| **Get the file** | **[Forge.apk](https://github.com/Jy2005ov0/Forge/releases/latest/download/Forge.apk)** from the [latest release](https://github.com/Jy2005ov0/Forge/releases/latest) | **[Forge.ipa](https://github.com/Jy2005ov0/Forge/releases/latest/download/Forge.ipa)** from the [latest release](https://github.com/Jy2005ov0/Forge/releases/latest) |
+| **Install** | Open `Forge.apk` on the phone and allow **Install unknown apps** | **No Mac needed:** [Sideloadly](https://sideloadly.io) or [AltStore](https://altstore.io) on a Windows PC or Mac, with your Apple ID (or Xcode on a Mac). On Windows, iTunes and iCloud from Apple's website must be installed for the drivers, but they can't install the app by themselves. |
 | **First time** | Allow notifications, and set **Battery → Unrestricted** so reminders and the workout timer keep working | Turn on **Developer Mode** and trust your Apple ID under **VPN & Device Management** |
 | **Keep it** | Nothing to do — it doesn't expire | **Renew every 7 days** with a free Apple ID (Sideloadly or AltStore can do it automatically over Wi-Fi). Your data stays. |
-| **Update** | Open the new `W.apk` → **Update** | Install the new `W.ipa` with the same Apple ID |
+| **Update** | Open the new `Forge.apk` → **Update** | Install the new `Forge.ipa` with the same Apple ID |
 | **Works** | Everything | Everything (the app doesn't use Apple Health, so a free Apple ID is enough) |
 
 No install at all: open the web app and use **Add to Home Screen** (Safari) or **Install app** (Chrome). See the [guide](docs/INSTALL.md#no-install-web-app-on-the-home-screen).
@@ -33,7 +65,7 @@ Building from source instead: `npm install`, then `npm run ios` (Xcode) or `npm 
 
 ### For maintainers: publishing a download
 
-CI builds the Android APK and the unsigned iPhone IPA and attaches both to a GitHub Release, as `W.apk` / `W.ipa` (so the links above always point at the newest) and as versioned copies. The APK is always signed with the same key ([android/keystore](android/keystore/README.md)), so updates install over older versions.
+CI builds the Android APK and the unsigned iPhone IPA and attaches both to a GitHub Release, as `Forge.apk` / `Forge.ipa` (so the links above always point at the newest) and as versioned copies. The APK is always signed with the same key ([android/keystore](android/keystore/README.md)), so updates install over older versions.
 
 - **From GitHub (no command line):** **Actions** → **Mobile apps** → **Run workflow**, type a version such as `v1.0.1` in *Publish a GitHub Release*, and run it.
 - **From git:**
@@ -42,7 +74,7 @@ CI builds the Android APK and the unsigned iPhone IPA and attaches both to a Git
   git push origin v1.0.1
   ```
 
-W needs no server: everything runs on the phone. Food search online and barcode lookups use the free, public [Open Food Facts](https://world.openfoodfacts.org) database.
+Forge needs no server: everything runs on the phone. Food search online and barcode lookups use the free, public [Open Food Facts](https://world.openfoodfacts.org) database.
 
 ## Screenshots
 
@@ -281,6 +313,16 @@ iPhone in light mode. The Android set, in dark mode, is below it. Regenerate bot
 | **Meal builder** | Combine any foods and quantities. See live totals, a health grade (A–E) and whether it fits your goal. Then log it or save it to reuse later. |
 | **Custom foods** | Copy any nutrition label into *My Foods*. |
 | **Health check** | Every food and meal gets a 0–100 score (protein and fibre per calorie versus sugar, saturated fat and sodium) plus a verdict against what you still have left today. |
+| **Muscle heat** | A front-and-back body on Train coloured by how hard each muscle worked recently: ember red just after, amber while it recovers, grey when it's ready (about 3 days for big muscles, 2 for small ones). Every muscle's recovery % and hours until it's ready. |
+| **Smart workout** | Pick 20, 30, 45, 60 or 75 minutes and Auto, full body, push, pull, legs, upper or lower. Forge picks recovered muscles that are still short of sets this week, uses what's there where you train (barbells and machines at a gym, dumbbells, or bodyweight at home), puts compound lifts first and starts each lift at the weight progressive overload suggests. Shuffle for another mix. |
+| **Programs** | StrongLifts 5×5, Starting Strength, GZCLP, 5/3/1 Boring But Big, PHUL and Reddit PPL. Starting weights are filled in from your records. Linear lifts go up 2.5 kg (5 kg for squats and deadlifts) after a workout where every set hit its reps, and drop 10% after three misses in a row; 5/3/1 waves over 4 weeks from a training max of 90% of your best single, which rises every cycle. While you follow one, Train shows its next workout with every weight set. |
+| **Training blocks** | 4, 5 or 6 weeks: one more set per lift each week (up to three), then a deload at half the sets. After each planned workout, three taps (pump, soreness, joints) add or remove a set for that day for the rest of the block. |
+| **Set types and RPE** | Tap a set's number to make it a warm-up (W), drop set (D) or set to failure (F); working sets are numbered on their own, and a set followed by a drop set skips the rest timer. Pick an effort (RPE 6–10) for any set. |
+| **Sets this week** | Hard sets per muscle in the last 7 days, against the ranges most lifters grow on (about 10–20 for big muscles), with helper muscles counting half. |
+| **Interval timer** | Tabata, HIIT 40/20 and 30/30, EMOM, or your own work, rest and rounds. A big countdown ring, beeps for the last 3 seconds, spoken cues, pause and skip; the screen stays on; saved as a HIIT workout. |
+| **Run splits, voice coach and history** | A time for every kilometre (moving time), a voice coach that reads out distance, time and the last kilometre's pace, and your runs with route sketches, splits and best 1, 5 and 10 km times. |
+| **Lifting profile** | On Profile: workouts, hours, kilograms lifted and your week streak; a year of training days; and your five best lifts with estimated 1-rep max. |
+| **Home-screen widget (Android)** | Calories left today, eaten, burned and protein, updated as you log. Tap it to open Forge. |
 | **Clock in / out** | A live timer and calorie counter for your gym session. Log sets (kg × reps), cardio minutes and volume. |
 | **Exercise database** | 6,231 entries. 1,375 hand-picked strength, stretching, plyometric, Olympic and strongman exercises with muscles, equipment and form cues — 763 of them from the public-domain [free-exercise-db](https://github.com/yuhonas/free-exercise-db) with step-by-step *How to do it* instructions — plus 4,292 variations of the main lifts (barbell, dumbbell, cable, machine, kettlebell, Smith machine, band or bodyweight; flat, incline or decline; wide, close, neutral or reverse grip; standing, seated or kneeling; one arm or leg at a time; paused, slow-tempo or 1½ reps), each named in English, Malay and Chinese, and 572 cardio, sport, class, dance, outdoor, water-sport, martial-art and everyday activities with MET values from the 2024 Compendium of Physical Activities. Not in the list? **Create your own exercise** (name, strength or cardio, main muscle, equipment or how hard it is, and a note): it gets calories like similar exercises, works with sets, rest timer, records and the Dynamic Island, shows up when swapping plan exercises for its muscle group, and can be renamed (past workouts follow) or deleted (past workouts stay). |
 | **Body check (BMI)** | Enter your height and weight to get your BMI (body mass index) on an Asia-Pacific gauge and your healthy weight range. You also get a recommended goal, training split and cardio, calorie and protein targets, and foods to eat and limit. *Use this plan* applies it in one tap. |
@@ -309,8 +351,8 @@ iPhone in light mode. The Android set, in dark mode, is below it. Regenerate bot
 | **Personal records & progressive overload** | Best lifts with estimated 1-rep max. Each exercise shows last time's sets and what to do today ("Hit 10 reps on every set — try 42.5 kg"), and plan workouts start pre-filled with that weight. A new record gets a toast. |
 | **Halal & allergen filters** | Pick allergies (peanuts, tree nuts, shellfish, fish, milk, egg, gluten, soy, sesame). Foods that usually contain them — or pork and alcohol on a halal diet, or meat on a vegetarian one — are hidden from search (one tap shows them), flagged with a warning, and left out of your meal plan. |
 | **Ramadan & 16:8 fasting** | Ramadan mode turns meals into Sahur, Iftar and Moreh, counts down to iftar or the end of sahur, uses a gentler 15% deficit, and builds a sample day around dates at iftar. 16:8 mode shows when your eating window opens and closes. |
-| **Cycle tracking** | For women, off until turned on in Profile. Tap the days of each period on a **period calendar** (past ones too); W learns your cycle and period length, shows the cycle day and phase on Today with a training and food tip for that phase (e.g. heavier lifts in the follicular phase, iron-rich food during your period, a little extra appetite and water weight in the luteal phase), predicts the next period, shows the predicted days on the calendar, and offers a one-tap *Started today* when it's due or late. **When a period is late**, *What to do* explains what it can mean and what to do, by how late it is (a few days, 5+ days, 2+ weeks, 3 months), points out anything in your own logs that can delay a period (eating well under your target, quick weight loss, hard training, a low BMI, fasting, irregular cycles), lists other common reasons, and says when to see a doctor straight away. Optional reminder two days before and on the day. Estimates only — not medical advice or contraception. |
-| **Flow and symptoms** | Log flow (spotting to heavy) and symptoms (cramps, headache, bloating, tender breasts, back pain, acne, tiredness, low mood, cravings, nausea) from the cycle card. Once a symptom comes at the same point in two or more cycles, W shows the pattern ("Headache: usually 2 days before your period") and gives a heads-up a day or two ahead. |
+| **Cycle tracking** | For women, off until turned on in Profile. Tap the days of each period on a **period calendar** (past ones too); Forge learns your cycle and period length, shows the cycle day and phase on Today with a training and food tip for that phase (e.g. heavier lifts in the follicular phase, iron-rich food during your period, a little extra appetite and water weight in the luteal phase), predicts the next period, shows the predicted days on the calendar, and offers a one-tap *Started today* when it's due or late. **When a period is late**, *What to do* explains what it can mean and what to do, by how late it is (a few days, 5+ days, 2+ weeks, 3 months), points out anything in your own logs that can delay a period (eating well under your target, quick weight loss, hard training, a low BMI, fasting, irregular cycles), lists other common reasons, and says when to see a doctor straight away. Optional reminder two days before and on the day. Estimates only — not medical advice or contraception. |
+| **Flow and symptoms** | Log flow (spotting to heavy) and symptoms (cramps, headache, bloating, tender breasts, back pain, acne, tiredness, low mood, cravings, nausea) from the cycle card. Once a symptom comes at the same point in two or more cycles, Forge shows the pattern ("Headache: usually 2 days before your period") and gives a heads-up a day or two ahead. |
 | **Food that helps** | Pick heavy flow or a symptom and a *Food that helps* card pops up, like the meal ideas: one food with its portion, calories and why it helps (iron-rich food with vitamin C for heavy flow, ginger and magnesium for cramps, plain food for nausea…), **Log it** in one tap or **Another idea** for the next one, 6–9 foods for each symptom. With several symptoms, the one just picked comes first and the others are a chip away. Each also says what to cut back on, and when to see a doctor instead (e.g. soaking through a pad every hour). Foods that clash with your diet or allergies are left out. |
 | **Cycle history and health check** | Average cycle length, range and whether it's regular, a bar for each recent cycle, your symptom patterns, and *Worth mentioning to a doctor* when cycles are often under 21 or over 35 days, vary by 8+ days, periods last over 7 days, flow is heavy for several days, there's bleeding between periods or no period for 90 days. Cycles, flow and symptoms are included in the PDF report and CSV export. |
 | **Fertile window** | Optional (Profile → Cycle): the estimated fertile days and likely ovulation on the calendar and the cycle card. Clearly an estimate, **not birth control**. |
@@ -344,7 +386,7 @@ The UI follows [emilkowalski/skills → apple-design](https://github.com/emilkow
 
 There are no accounts. On first launch you go from the short guide straight to creating your profile: name, sex, age, height, weight, an optional **profile picture** from the photo library, then goal, activity, experience and diet. Everything is stored on the phone (and in iOS/Android storage the OS doesn't clear) and works offline.
 
-- **Back up to a file** (Profile → Data) saves everyone's data — every family member's profile, photo, logs, workouts, weight and cycle — into one `W-backup-YYYY-MM-DD.json` file, shared or saved wherever you like.
+- **Back up to a file** (Profile → Data) saves everyone's data — every family member's profile, photo, logs, workouts, weight and cycle — into one `Forge-backup-YYYY-MM-DD.json` file, shared or saved wherever you like.
 - **Restore from a file** brings a backup back, from Profile or from the first setup page on a new phone ("Have a backup? Restore it"), so moving phones doesn't mean starting over.
 - **Export data (CSV)** and the **30-day report (PDF)** are for spreadsheets, a coach or a doctor.
 - **Delete all data** wipes the phone and starts profile setup again.
@@ -442,4 +484,4 @@ src/components/*         Sheet, segmented control, rings, food/meal sheets
 
 - Exercise photos and instructions: [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (public domain).
 - Sport and activity icons: [Material Symbols](https://fonts.google.com/icons) (Apache 2.0), [Tabler Icons](https://tabler.io/icons) (MIT), [Lucide](https://lucide.dev) (ISC) and [game-icons.net](https://game-icons.net) by Lorc, Delapouite and contributors (CC BY 3.0), via [react-icons](https://react-icons.github.io/react-icons/).
-- Gym movement pictograms are drawn for W.
+- Gym movement pictograms were drawn for W, the app Forge grew from.
