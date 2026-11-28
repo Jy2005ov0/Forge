@@ -127,7 +127,7 @@ export function FoodScreen({ openSheet }: { openSheet: (k: SheetKind) => void })
       <h1 className="large-title" style={{ marginTop: 14 }}>
         {t("Food")}
       </h1>
-      <p className="subtitle">{t("{foods} foods from {groups} cuisines and groups, plus millions of packaged products online.", { foods: (FOODS.length + world.length + usda.length).toLocaleString(locale()), groups: FOOD_CATEGORIES.length })}</p>
+      <p className="subtitle intro">{t("{foods} foods from {groups} cuisines and groups, plus millions of packaged products online.", { foods: (FOODS.length + world.length + usda.length).toLocaleString(locale()), groups: FOOD_CATEGORIES.length })}</p>
 
       <div className="search" data-tour="food-search">
         <Search size={17} />

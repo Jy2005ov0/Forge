@@ -198,6 +198,11 @@ export const FORGE: AreaDict = {
     "Training blocks": "Blok latihan",
     "4 to 6 weeks of adding a set each week, then a lighter deload week. Three quick questions after each workout tune your sets.": "4 hingga 6 minggu menambah satu set setiap minggu, kemudian minggu deload yang lebih ringan. Tiga soalan pantas selepas setiap senaman melaraskan set anda.",
     "Workouts, hours, kilograms lifted and your week streak. Tap it for a year of training days and your best lifts.": "Senaman, jam, kilogram diangkat dan minggu berturut anda. Ketik untuk setahun hari latihan dan angkatan terbaik anda.",
+    "Volt": "Volt",
+    "Lime on ink": "Hijau limau atas dakwat",
+    "Ember": "Bara",
+    "Orange on charcoal": "Jingga atas arang",
+    "Look": "Rupa",
   },
   zh: {
     "Worked recently: {list}": "最近练过:{list}",
@@ -394,5 +399,10 @@ export const FORGE: AreaDict = {
     "Training blocks": "训练周期",
     "4 to 6 weeks of adding a set each week, then a lighter deload week. Three quick questions after each workout tune your sets.": "4 到 6 周,每周每个动作加一组,最后是较轻的减量周。每次训练后三个小问题会调整你的组数。",
     "Workouts, hours, kilograms lifted and your week streak. Tap it for a year of training days and your best lifts.": "训练次数、小时数、举起的总重量和连续周数。点开查看一年的训练日和最佳成绩。",
+    "Volt": "电光",
+    "Lime on ink": "墨色配青柠绿",
+    "Ember": "余烬",
+    "Orange on charcoal": "炭黑配橙色",
+    "Look": "外观风格",
   },
 };

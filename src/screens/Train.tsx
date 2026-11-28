@@ -445,7 +445,7 @@ export function Train() {
       <h1 className="large-title" style={{ marginTop: 14 }}>
         {t("Train")}
       </h1>
-      <p className="subtitle">{t("Clock in when you start, clock out when you're done.")}</p>
+      <p className="subtitle intro">{t("Clock in when you start, clock out when you're done.")}</p>
 
       <MuscleHeatCard />
 

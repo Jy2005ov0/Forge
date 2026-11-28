@@ -13,7 +13,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="FORGE"
-        android:textColor="#FF7A42"
+        android:textColor="#C6FF3D"
         android:textSize="11sp"
         android:textStyle="bold" />
 

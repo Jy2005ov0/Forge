@@ -22,6 +22,8 @@ export interface AppState {
   introDone: boolean;
   /** Appearance: follow the phone, or always light / dark. */
   theme: "system" | "light" | "dark";
+  /** Forge's look: Volt (lime on ink) or Ember (orange on charcoal). */
+  look: "volt" | "ember";
   /** App language. */
   language: "en" | "ms" | "zh";
   /** Weigh-ins, oldest first. */
@@ -74,7 +76,7 @@ export interface AppState {
 }
 
 /** Settings shared by everyone on the phone; everything else is per person. */
-export const SHARED_KEYS = ["theme", "language", "introDone", "tourDone", "textSize"] as const;
+export const SHARED_KEYS = ["theme", "look", "language", "introDone", "tourDone", "textSize"] as const;
 const HOUSEHOLD_KEYS = ["personId", "people", "removedPeople", "returnTo"] as const;
 type SharedKey = (typeof SHARED_KEYS)[number] | (typeof HOUSEHOLD_KEYS)[number];
 export type PersonData = Omit<AppState, SharedKey>;
@@ -156,6 +158,7 @@ const initial: AppState = {
   tourDone: false,
   introDone: false,
   theme: "system",
+  look: "volt",
   language: "en",
   weights: [],
   periods: [],
@@ -634,6 +637,9 @@ export const actions = {
   },
   setTheme(theme: AppState["theme"]) {
     setState({ theme });
+  },
+  setLook(look: AppState["look"]) {
+    setState({ look });
   },
   finishIntro() {
     setState({ introDone: true });

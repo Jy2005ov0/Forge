@@ -12,7 +12,7 @@ import type { Food } from "./lib/types";
 import { HelpButton, HelpSheet, Tour, type Guide } from "./components/Tour";
 import { GUIDES } from "./components/guides";
 import { ToastHost } from "./components/ui";
-import { applyTheme, onBackButton } from "./lib/platform";
+import { applyLook, applyTheme, onBackButton } from "./lib/platform";
 import { actions, useStore } from "./lib/store";
 import { FoodScreen } from "./screens/FoodScreen";
 import { Plan } from "./screens/Plan";
@@ -42,15 +42,17 @@ export default function App() {
     else document.documentElement.dataset.text = textSize;
   }, [textSize]);
 
-  // Apply the appearance setting, and keep "System" in step if the phone switches mode.
+  const look = useStore((s) => s.look);
+  // Apply the look and the appearance setting, and keep "System" in step if the phone switches mode.
   useEffect(() => {
+    applyLook(look);
     applyTheme(theme);
     if (theme !== "system") return;
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
     const onChange = () => applyTheme("system");
     mq.addEventListener("change", onChange);
     return () => mq.removeEventListener("change", onChange);
-  }, [theme]);
+  }, [theme, look]);
 
   const live = useStore((s) => !!s.activeSessionId);
   const [tab, setTab] = useState<Tab>("today");

@@ -430,8 +430,9 @@ export function ProfileScreen({ openSheet }: { openSheet: (k: SheetKind) => void
           ]}
         />
       </div>
-      <p className="subtitle">{t("Your numbers drive every target and plan in the app.")}</p>
+      <p className="subtitle intro">{t("Your numbers drive every target and plan in the app.")}</p>
 
+      <LookPicker />
       <LiftingProfileCard />
 
       <div className="section-header">{t("People")}</div>
@@ -910,6 +911,32 @@ export function Onboarding() {
           {step === 0 ? t("Get started") : last ? t("Build my plan") : t("Continue")}
         </button>
       </div>
+    </div>
+  );
+}
+
+/** Forge's two looks, as swatches: Volt (lime on ink) and Ember (orange on charcoal). */
+function LookPicker() {
+  useLanguage();
+  const look = useStore((s) => s.look) ?? "volt";
+  const looks = [
+    { id: "volt" as const, name: t("Volt"), sub: t("Lime on ink"), colors: ["#070a12", "#121726", "#c6ff3d"] },
+    { id: "ember" as const, name: t("Ember"), sub: t("Orange on charcoal"), colors: ["#0b0b0d", "#18181b", "#ff5a1f"] },
+  ];
+  return (
+    <div className="look-picker" role="radiogroup" aria-label={t("Look")} data-testid="look-picker">
+      {looks.map((l) => (
+        <button key={l.id} role="radio" aria-checked={look === l.id} className={`look-card${look === l.id ? " on" : ""}`} onClick={() => actions.setLook(l.id)}>
+          <span className="look-swatch" aria-hidden style={{ background: `linear-gradient(135deg, ${l.colors[0]}, ${l.colors[1]})` }}>
+            <i style={{ background: l.colors[2] }} />
+            <i style={{ background: l.colors[2], opacity: 0.55 }} />
+          </span>
+          <span className="look-text">
+            <span className="row-title">{l.name}</span>
+            <span className="row-sub">{l.sub}</span>
+          </span>
+        </button>
+      ))}
     </div>
   );
 }

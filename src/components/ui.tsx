@@ -231,7 +231,7 @@ export function Ring({
   progress,
   size = 140,
   stroke = 14,
-  color = "var(--orange)",
+  color = "var(--ring, var(--orange))",
   over: overColor = "var(--red)",
   children,
 }: {
