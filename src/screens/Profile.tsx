@@ -430,7 +430,7 @@ export function ProfileScreen({ openSheet }: { openSheet: (k: SheetKind) => void
           ]}
         />
       </div>
-      <p className="subtitle intro">{t("Your numbers drive every target and plan in the app.")}</p>
+      <p className="subtitle screen-intro">{t("Your numbers drive every target and plan in the app.")}</p>
 
       <LookPicker />
       <LiftingProfileCard />

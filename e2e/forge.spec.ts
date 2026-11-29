@@ -231,3 +231,27 @@ test("Lifting profile: workouts, kg lifted and the week streak, a year of traini
   await close(page);
   expect(errors).toEqual([]);
 });
+
+test("Look: Ember and Volt both show every tab in full", async ({ page }) => {
+  const errors = await open(page);
+  // Something from the body of each tab (not just its title) must be on screen.
+  const checks: [string, () => ReturnType<Page["getByTestId"]>][] = [
+    ["Today", () => page.locator("[data-tour=summary]").filter({ visible: true })],
+    ["Food", () => page.getByLabel("Search foods").filter({ visible: true })],
+    ["Train", () => page.getByTestId("heat-card").filter({ visible: true })],
+    ["Plan", () => page.getByTestId("program-card").filter({ visible: true })],
+    ["Profile", () => page.getByTestId("lifting-profile").filter({ visible: true })],
+  ];
+  for (const look of ["Ember", "Volt"]) {
+    await tab(page, "Profile");
+    await page.getByRole("radio", { name: new RegExp(look) }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-look", look.toLowerCase());
+    for (const [name, el] of checks) {
+      await tab(page, name);
+      await page.evaluate(() => window.scrollTo(0, 0));
+      // Near the top straight away, without scrolling (a stretched line once pushed it far down).
+      await expect.poll(async () => (await el().first().boundingBox())?.y ?? 9999, { message: `${name} in ${look}` }).toBeLessThan(page.viewportSize()!.height * 0.55);
+    }
+  }
+  expect(errors).toEqual([]);
+});

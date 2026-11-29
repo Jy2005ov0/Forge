@@ -37,7 +37,7 @@ export function Plan({ go }: { go: (t: Tab) => void }) {
       <h1 className="large-title" style={{ marginTop: 14 }}>
         {tr("Plan")}
       </h1>
-      <p className="subtitle intro">{tr("Built from your profile and goal. Change your profile to update it.")}</p>
+      <p className="subtitle screen-intro">{tr("Built from your profile and goal. Change your profile to update it.")}</p>
       <div data-tour="plan-tabs">
         <Segmented
           value={view}

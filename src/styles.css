@@ -4514,7 +4514,7 @@ html[data-text="xlarge"] body {
 }
 
 /* ── Volt, calm: room to breathe, one accent, quiet icons ── */
-[data-look="volt"] .subtitle.intro {
+[data-look="volt"] .subtitle.screen-intro {
   display: none;
 }
 [data-look="volt"] .large-title {
