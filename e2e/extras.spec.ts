@@ -405,7 +405,8 @@ test("Meal ideas: swap, like, never again, log it, and preferences that change t
   const ideaKcal = Number((await card.getByTestId("idea-macros").innerText()).match(/^(\d+)/)![1]);
   await card.getByRole("button", { name: "Log it" }).click();
   await expect(page.getByRole("status").filter({ hasText: /Logged to/ })).toBeVisible();
-  await expect.poll(() => kcalLeft(page)).toBe(before - ideaKcal);
+  // The card shows the idea's total rounded once; the log adds each item's own rounding.
+  await expect.poll(async () => Math.abs((await kcalLeft(page)) - (before - ideaKcal))).toBeLessThanOrEqual(1);
 
   // Preferences: lower carb, Japanese, something new.
   await card.getByRole("button", { name: "Meal idea settings" }).click();
@@ -622,9 +623,9 @@ test("Plan: swipe an exercise I don't want out of the day, undo it, and put it b
   const row = (name: string) => rows.filter({ has: page.getByRole("button", { name: `How to do ${name}`, exact: true }) });
   // Swipe it left: it leaves the day, and Undo brings it straight back.
   await swipeLeft(page, row(gone));
-  expect(await names()).toEqual(before.filter((n) => n !== gone));
+  await expect.poll(names).toEqual(before.filter((n) => n !== gone));
   await page.getByRole("button", { name: "Undo" }).click();
-  expect(await names()).toEqual(before);
+  await expect.poll(names).toEqual(before);
 
   // A short drag isn't enough, and doesn't open the exercise either.
   const b = (await row(gone).boundingBox())!;
@@ -632,7 +633,7 @@ test("Plan: swipe an exercise I don't want out of the day, undo it, and put it b
   await page.mouse.down();
   await page.mouse.move(b.x + b.width - 100, b.y + 30, { steps: 4 });
   await page.mouse.up();
-  expect(await names()).toEqual(before);
+  await expect.poll(names).toEqual(before);
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
   // Remove it for good (Delete on the keyboard works too): it's listed under the day, still gone
@@ -645,9 +646,9 @@ test("Plan: swipe an exercise I don't want out of the day, undo it, and put it b
   await page.reload();
   await tab(page, "Plan");
   if (!(await day.getByRole("button", { expanded: true }).count())) await day.getByRole("button", { expanded: false }).first().click();
-  expect(await names()).toEqual(before.filter((n) => n !== gone));
+  await expect.poll(names).toEqual(before.filter((n) => n !== gone));
   await day.getByRole("button", { name: `Put back ${gone}` }).click();
-  expect(await names()).toEqual(before);
+  await expect.poll(names).toEqual(before);
   await expect(day.getByTestId("plan-removed")).toHaveCount(0);
 
   // A day always keeps at least one exercise.
@@ -655,9 +656,9 @@ test("Plan: swipe an exercise I don't want out of the day, undo it, and put it b
     await swipeLeft(page, row(n));
     await expect(row(n)).toHaveCount(0);
   }
-  expect(await names()).toEqual([before[0]]);
+  await expect.poll(names).toEqual([before[0]]);
   await swipeLeft(page, row(before[0]));
-  expect(await names()).toEqual([before[0]]);
+  await expect.poll(names).toEqual([before[0]]);
   expect(errors).toEqual([]);
 });
 
