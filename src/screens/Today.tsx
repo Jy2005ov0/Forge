@@ -11,6 +11,7 @@ import {
   Mic,
   MoonStar,
   NotebookPen,
+  Plus,
   Scale,
   Search,
   Trash2,
@@ -349,11 +350,11 @@ function LogRow({ e, onEdit }: { e: LogEntry; onEdit: () => void }) {
           <div className="row-title">{e.name}</div>
           <div className="row-sub">
             {e.note ? `${e.note} · ` : ""}
-            {round(e.grams)} g · P {round(e.nutrients.protein)} · C {round(e.nutrients.carbs)} · F {round(e.nutrients.fat)}
+            {round(e.grams)} g · {t("{p} g protein", { p: round(e.nutrients.protein) })}
           </div>
         </button>
         <span className="row-value">{round(e.nutrients.kcal)}</span>
-        <button className="icon-btn" aria-label={t("Remove {name}", { name: e.name })} onClick={() => deleteLogEntry(e)}>
+        <button className="icon-btn log-remove" aria-label={t("Remove {name}", { name: e.name })} onClick={() => deleteLogEntry(e)}>
           <Trash2 size={15} />
         </button>
       </motion.div>
@@ -600,46 +601,20 @@ export function Today({
       <PillCard today={today} />
       <CheckInCard today={today} />
 
-      <div className="tiles" style={{ marginTop: 12 }} data-tour="log-tiles">
-        <button className="tile" onClick={() => go("food")}>
-          <div className="icon-tile" style={{ background: "var(--orange)" }}>
-            <Search size={18} />
-          </div>
-          <div>
-            <div className="tile-title">{t("Search food")}</div>
-            <div className="tile-sub">{t("Type to look it up")}</div>
-          </div>
+      {/* Log food: one bar to search, with barcode, voice and quick add beside it. */}
+      <div className="log-bar" data-tour="log-tiles">
+        <button className="log-bar-search pressable" onClick={() => go("food")} aria-label={t("Search food")}>
+          <Search size={18} aria-hidden />
+          <span>{t("What did you eat?")}</span>
         </button>
-        <button
-          className="tile"
-          onClick={() => openSheet("barcode")}
-          data-tour="barcode"
-        >
-          <div className="icon-tile" style={{ background: "var(--purple)" }}>
-            <Barcode size={18} />
-          </div>
-          <div>
-            <div className="tile-title">{t("Scan barcode")}</div>
-            <div className="tile-sub">{t("Packaged food")}</div>
-          </div>
+        <button className="log-bar-btn pressable" onClick={() => openSheet("barcode")} aria-label={t("Scan barcode")} data-tour="barcode">
+          <Barcode size={19} />
         </button>
-        <button className="tile" onClick={() => setQuick("voice")}>
-          <div className="icon-tile" style={{ background: "var(--blue)" }}>
-            <Mic size={18} />
-          </div>
-          <div>
-            <div className="tile-title">{t("Say it")}</div>
-            <div className="tile-sub">{t("Speak or type a meal")}</div>
-          </div>
+        <button className="log-bar-btn pressable" onClick={() => setQuick("voice")} aria-label={t("Say it")}>
+          <Mic size={19} />
         </button>
-        <button className="tile" onClick={() => setQuick("add")}>
-          <div className="icon-tile" style={{ background: "var(--green)" }}>
-            <NotebookPen size={18} />
-          </div>
-          <div>
-            <div className="tile-title">{t("Quick add")}</div>
-            <div className="tile-sub">{t("Just the calories")}</div>
-          </div>
+        <button className="log-bar-btn pressable" onClick={() => setQuick("add")} aria-label={t("Quick add")}>
+          <NotebookPen size={19} />
         </button>
       </div>
 
@@ -737,49 +712,55 @@ export function Today({
         ))}
       </div>
 
-      {meals.map((m) => {
-        const list = entries.filter((e) => e.meal === m);
-        const kcal = list.reduce((a, e) => a + e.nutrients.kcal, 0);
-        return (
-          <div key={m}>
-            <div className="section-header">
-              <span className="meal-head">
-                <MealIcon meal={m} ramadan={profile.fasting === "ramadan"} />
-                {mealLabel(m)}
-                {list.length > 0 && ` · ${round(kcal)} kcal`}
-              </span>
-              <span style={{ display: "flex", gap: 14 }}>
-                {list.length === 0 &&
-                  log.some((e) => e.date === yesterday && e.meal === m) && (
-                    <button
-                      onClick={() => copyYesterday(m)}
-                      aria-label={t("Copy yesterday's {meal}", {
-                        meal: mealLabel(m),
-                      })}
-                    >
-                      {t("Copy yesterday")}
-                    </button>
-                  )}
-                <button
-                  onClick={() => go("food")}
-                  aria-label={t("Add to {meal}", { meal: mealLabel(m) })}
-                >
-                  {t("Add")}
-                </button>
-              </span>
-            </div>
-            <div className="group">
-              {list.length === 0 ? (
-                <div className="row muted" style={{ fontSize: 15 }}>
-                  {t("Nothing logged yet")}
-                </div>
-              ) : (
-                list.map((e) => <LogRow key={e.id} e={e} onEdit={() => setEditing(e)} />)
+      {/* The day's meals as one timeline: each meal's calories and share of the day, then its foods. */}
+      <div className="card meal-day" data-tour="meals">
+        {meals.map((m) => {
+          const list = entries.filter((e) => e.meal === m);
+          const kcal = list.reduce((a, e) => a + e.nutrients.kcal, 0);
+          const share = tg.kcal > 0 ? Math.min(1, kcal / tg.kcal) : 0;
+          return (
+            <section key={m} className={`meal-block${list.length ? "" : " no-food"}`}>
+              <div className="section-header meal-line">
+                <span className="meal-head">
+                  <span className="meal-dot" aria-hidden>
+                    <MealIcon meal={m} ramadan={profile.fasting === "ramadan"} />
+                  </span>
+                  <span className="meal-name">{mealLabel(m)}</span>
+                  {list.length > 0 && <span className="meal-kcal tabular">{` · ${round(kcal)} kcal`}</span>}
+                </span>
+                <span className="meal-actions">
+                  {list.length === 0 &&
+                    log.some((e) => e.date === yesterday && e.meal === m) && (
+                      <button
+                        onClick={() => copyYesterday(m)}
+                        aria-label={t("Copy yesterday's {meal}", {
+                          meal: mealLabel(m),
+                        })}
+                      >
+                        {t("Copy yesterday")}
+                      </button>
+                    )}
+                  <button className="meal-add" onClick={() => go("food")} aria-label={t("Add to {meal}", { meal: mealLabel(m) })}>
+                    <Plus size={15} aria-hidden /> {t("Add")}
+                  </button>
+                </span>
+              </div>
+              {list.length > 0 && (
+                <>
+                  <div className="meal-share" aria-hidden>
+                    <span style={{ width: `${share * 100}%` }} />
+                  </div>
+                  <div className="meal-items">
+                    {list.map((e) => (
+                      <LogRow key={e.id} e={e} onEdit={() => setEditing(e)} />
+                    ))}
+                  </div>
+                </>
               )}
-            </div>
-          </div>
-        );
-      })}
+            </section>
+          );
+        })}
+      </div>
 
       <div className="section-header">
         {t("Workouts")}

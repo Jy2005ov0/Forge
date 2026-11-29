@@ -203,6 +203,8 @@ export const FORGE: AreaDict = {
     "Ember": "Bara",
     "Orange on charcoal": "Jingga atas arang",
     "Look": "Rupa",
+    "What did you eat?": "Apa yang anda makan?",
+    "{p} g protein": "{p} g protein",
   },
   zh: {
     "Worked recently: {list}": "最近练过:{list}",
@@ -404,5 +406,7 @@ export const FORGE: AreaDict = {
     "Ember": "余烬",
     "Orange on charcoal": "炭黑配橙色",
     "Look": "外观风格",
+    "What did you eat?": "你吃了什么?",
+    "{p} g protein": "蛋白质 {p} 克",
   },
 };

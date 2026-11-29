@@ -4596,3 +4596,174 @@ html[data-text="xlarge"] body {
 [data-look="volt"] .heat-title {
   overflow-wrap: anywhere;
 }
+
+/* ── Today: log food bar ── */
+.log-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  gap: 8px;
+  margin-top: 16px;
+}
+.log-bar-search,
+.log-bar-btn {
+  height: 52px;
+  border-radius: 16px;
+  background: var(--bg-elev);
+  border: 1px solid var(--card-edge, transparent);
+  box-shadow: var(--shadow-card);
+  color: var(--label);
+}
+.log-bar-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px;
+  min-width: 0;
+  font: inherit;
+  font-size: 1rem;
+  text-align: left;
+}
+.log-bar-search span {
+  color: var(--label-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.log-bar-search svg {
+  flex: none;
+  color: var(--blue);
+}
+.log-bar-btn {
+  width: 46px;
+  display: grid;
+  place-items: center;
+}
+@media (max-width: 360px) {
+  .log-bar-btn {
+    width: 42px;
+  }
+  .log-bar-search {
+    padding: 0 12px;
+  }
+}
+
+/* ── Today: the day's meals as a timeline ── */
+.meal-day {
+  margin-top: 16px;
+  padding: 4px 16px !important;
+}
+.meal-block {
+  position: relative;
+  padding: 14px 0;
+}
+.meal-block + .meal-block {
+  border-top: 1px solid var(--separator);
+}
+/* The thread that joins one meal to the next. */
+.meal-block:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 15px;
+  top: 48px;
+  bottom: -14px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--separator);
+}
+.meal-block.no-food::after {
+  top: 46px;
+}
+.meal-day .section-header.meal-line {
+  margin: 0;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--label);
+  align-items: center;
+  gap: 8px;
+}
+.meal-line .meal-head {
+  gap: 10px;
+}
+.meal-dot {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--bg-fill);
+  position: relative;
+  z-index: 1;
+}
+.meal-block.no-food .meal-name {
+  color: var(--label-2);
+  font-weight: 500;
+}
+.meal-kcal {
+  color: var(--label-2);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.meal-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: none;
+}
+.meal-actions button {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--blue);
+}
+.meal-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--bg-fill);
+}
+.meal-share {
+  margin: 10px 0 2px 42px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--bg-fill);
+  overflow: hidden;
+}
+.meal-share span {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--ring, var(--orange));
+}
+.meal-items {
+  margin-left: 30px;
+}
+.meal-items .swipe-row .row {
+  padding-left: 12px;
+  background: var(--bg-elev);
+}
+
+.meal-items .row-title {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.meal-items .row-value {
+  font-weight: 600;
+}
+/* The bin stays for taps and screen readers, but quietly (swipe left also deletes). */
+.meal-items .log-remove {
+  background: transparent;
+  color: var(--label-3);
+  width: 32px;
+}
+.meal-add svg {
+  display: block;
+  flex: none;
+}
