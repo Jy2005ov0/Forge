@@ -240,3 +240,31 @@ describe("rest notification", () => {
     expect(m.body).toMatch(/^Next set at 10:32/);
   });
 });
+
+describe("evening nudge", () => {
+  it("says what's left today, with the person's first name", async () => {
+    const { eveningNudge } = await import("./native");
+    const { getState } = await import("./store");
+    const { t } = await import("../i18n");
+    const name = "Jien Loke";
+    const say = (w: string, _plain: string, v: Record<string, string | number> = {}) => t(w, { ...v, name: name.split(" ")[0] });
+    const morning = new Date(2026, 10, 30, 9, 0); // a Monday
+    const base = { ...getState(), profile: { ...DEFAULT_PROFILE, name }, sessions: [], log: [], days: [] };
+    const reminders = { ...getState().reminders, meals: true, water: false, gym: false, dinner: "19:00" };
+    // Nothing logged yet.
+    const none = eveningNudge({ ...base, reminders }, say, morning)!;
+    expect(none.title).toBe("How did today go?");
+    expect(none.at.getHours() * 60 + none.at.getMinutes()).toBe(20 * 60 + 30);
+    // Some food, protein short: how many grams to go.
+    const entry = { id: "e", date: "2026-11-30", meal: "lunch" as const, name: "Rice", grams: 200, nutrients: { ...ZERO, kcal: 300, protein: 10 }, source: "db" as const, createdAt: 0 };
+    const protein = eveningNudge({ ...base, reminders, log: [entry] }, say, morning)!;
+    expect(protein.title).toBe("You can still do it");
+    expect(protein.body).toMatch(/^\d+ g of protein and you'll hit today's goal, Jien\.$/);
+    // A late dinner is capped at 9:30 pm; after that time, nothing for today.
+    const late = eveningNudge({ ...base, reminders: { ...reminders, dinner: "21:00" } }, say, morning)!;
+    expect([late.at.getHours(), late.at.getMinutes()]).toEqual([21, 30]);
+    expect(eveningNudge({ ...base, reminders }, say, new Date(2026, 10, 30, 22, 0))).toBeNull();
+    // Reminders off: no nudge.
+    expect(eveningNudge(base, say, morning)).toBeNull();
+  });
+});

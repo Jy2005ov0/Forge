@@ -7,7 +7,8 @@ import { planFor, sessionFromPlan, sessionKcal } from "./fitness";
 import { isNative, platform } from "./platform";
 import { cycleOf, cycleStatus } from "./cycle";
 import { haidToday, pillDay, qadaOwed } from "./cycleCare";
-import { minutesOf } from "./progress";
+import { GLASS_ML, minutesOf, waterGoalMl } from "./progress";
+import { sum, targets } from "./nutrition";
 import { setLiveRest, syncLiveActivity } from "./liveActivity";
 import { actions, getState, subscribe, todayKey, weekdayOf, type AppState } from "./store";
 
@@ -16,11 +17,12 @@ import { actions, getState, subscribe, todayKey, weekdayOf, type AppState } from
 // Apple Watch or Wear OS watch the phone's notifications appear on the wrist with their
 // action buttons, so "Clock in" and "Clock out" work from the watch.
 
-const ID = { meal: 1000, water: 1100, gym: 1200, workout: 2000, rest: 3000, restStart: 3001, period: 4000, supplement: 5000, pill: 6000, qada: 6100 };
+const ID = { meal: 1000, nudge: 1050, water: 1100, gym: 1200, workout: 2000, rest: 3000, restStart: 3001, period: 4000, supplement: 5000, pill: 6000, qada: 6100 };
 const GYM_TYPE = "GYM_REMINDER";
 const WORKOUT_TYPE = "WORKOUT_RUNNING";
 
 let ready: Promise<boolean> | null = null;
+let nudgeTimer: ReturnType<typeof setTimeout> | undefined;
 
 /** Ask for notification permission once and register the action buttons. */
 export function notificationsReady(): Promise<boolean> {
@@ -65,28 +67,37 @@ function reminderSchedule(s: AppState): LocalNotificationSchema[] {
   const cycleNow = c.on ? cycleStatus(c, s.periods ?? [], todayKey()) : null;
   // A period day in Ramadan: no fast, so no sahur or iftar reminders until it ends.
   const haid = haidToday(p, cycleNow);
+  // Like the watch's activity nudges: a short headline (shown bold) and a line that uses the
+  // person's first name when they gave one.
+  const name = (p.name ?? "").trim().split(/\s+/)[0];
+  const say = (withName: string, plain: string, vars: Record<string, string | number> = {}) => (name ? t(withName, { ...vars, name }) : t(plain, vars));
   if (r.meals && !(p.fasting === "ramadan" && haid)) {
     if (p.fasting === "ramadan") {
-      daily(ID.meal, t("Sahur"), t("Sahur ends at {time}. Eat slow carbs and protein, and drink water.", { time: p.fastTimes.sahur }), hm(p.fastTimes.sahur, -45));
-      daily(ID.meal + 1, t("Iftar"), t("Break your fast with water and dates, then log your meal."), hm(p.fastTimes.iftar));
+      daily(ID.meal, t("Sahur ends at {time}", { time: p.fastTimes.sahur }), say("Slow carbs, protein and water will carry you through the fast, {name}.", "Slow carbs, protein and water will carry you through the fast."), hm(p.fastTimes.sahur, -45));
+      daily(ID.meal + 1, t("Time to break your fast"), say("Water and dates first, {name}, then log your meal.", "Water and dates first, then log your meal."), hm(p.fastTimes.iftar));
     } else {
-      daily(ID.meal, t("Breakfast"), t("Log your breakfast to stay on track."), hm(r.breakfast));
-      daily(ID.meal + 1, t("Lunch"), t("What's for lunch? Log it to stay on track."), hm(r.lunch));
-      daily(ID.meal + 2, t("Dinner"), t("Log your dinner and see what's left for today."), hm(r.dinner));
+      daily(ID.meal, say("Good morning, {name}", "Good morning"), t("Start the day right: log your breakfast."), hm(r.breakfast));
+      daily(ID.meal + 1, t("Lunch time"), say("What's on your plate, {name}? Log it in seconds.", "What's on your plate? Log it in seconds."), hm(r.lunch));
+      daily(ID.meal + 2, t("Dinner time"), t("Log your dinner and see how your day adds up."), hm(r.dinner));
     }
   }
   if (r.water) {
     // Every two hours while awake; during Ramadan only between iftar and sahur.
     const hours = p.fasting === "ramadan" ? [20, 21, 22, 23] : [9, 11, 13, 15, 17, 19, 21];
-    hours.forEach((h, i) => daily(ID.water + i, t("Drink water"), t("Time for a glass of water."), { hour: h, minute: 0 }));
+    const lines = [
+      say("A glass now keeps you on track, {name}.", "A glass now keeps you on track."),
+      t("Your body runs better hydrated. Have a glass."),
+      t("Quick break: a glass of water, then back to it."),
+    ];
+    hours.forEach((h, i) => daily(ID.water + i, t("Time for water"), lines[i % lines.length], { hour: h, minute: 0 }));
   }
   if (r.gym) {
     const plan = planFor(s);
     for (const d of plan.days) {
       list.push({
         id: ID.gym + d.weekday,
-        title: t("{title} today", { title: t(d.title) }),
-        body: t("Ready to train? Tap Clock in to start the timer."),
+        title: t("It's {title} day", { title: t(d.title) }),
+        body: say("Ready, {name}? Tap Clock in to start the timer.", "Ready? Tap Clock in to start the timer."),
         channelId: "reminders",
         actionTypeId: GYM_TYPE,
         extra: { kind: "gym" },
@@ -94,6 +105,10 @@ function reminderSchedule(s: AppState): LocalNotificationSchema[] {
       });
     }
   }
+  // Tonight's nudge, worked out from what's logged so far today: what's left of the workout, the
+  // protein or the water. It's rescheduled whenever something is logged, so it's never stale.
+  const nudge = eveningNudge(s, say);
+  if (nudge) list.push({ id: ID.nudge, ...nudge, channelId: "reminders", schedule: { at: nudge.at, allowWhileIdle: true } });
   // Supplements and medicines: one daily reminder per dose time (up to 20).
   s.supplements
     .filter((x) => x.remind)
@@ -144,10 +159,47 @@ function reminderSchedule(s: AppState): LocalNotificationSchema[] {
   return list;
 }
 
+/** "You can still do it": one evening notification about the goal that's closest to done. */
+export function eveningNudge(
+  s: AppState,
+  say: (withName: string, plain: string, vars?: Record<string, string | number>) => string,
+  now = new Date(),
+): { title: string; body: string; at: Date } | null {
+  const r = s.reminders;
+  const p = s.profile;
+  if (p.fasting === "ramadan" || !(r.meals || r.water || r.gym)) return null;
+  // An hour and a half after dinner, and no later than 9:30 pm.
+  const at = new Date(now);
+  const { hour, minute } = hm(r.dinner, 90);
+  at.setHours(hour, minute, 0, 0);
+  if (at.getHours() * 60 + at.getMinutes() > 21 * 60 + 30) at.setHours(21, 30, 0, 0);
+  if (at.getTime() <= now.getTime()) return null;
+  const today = todayKey(now);
+  if (r.gym && !s.sessions.some((x) => x.date === today)) {
+    const day = planFor(s).days.find((d) => d.weekday === weekdayOf(today));
+    if (day)
+      return { at, title: t("There's still time"), body: say("Today's {title} is waiting. Even 20 minutes counts, {name}.", "Today's {title} is waiting. Even 20 minutes counts.", { title: t(day.title) }) };
+  }
+  const entries = s.log.filter((e) => e.date === today);
+  if (r.meals && entries.length) {
+    const left = Math.round(targets(p).protein - sum(entries.map((e) => e.nutrients)).protein);
+    if (left >= 10) return { at, title: t("You can still do it"), body: say("{g} g of protein and you'll hit today's goal, {name}.", "{g} g of protein and you'll hit today's goal.", { g: left }) };
+  }
+  if (r.water) {
+    const glass = p.waterServingMl ?? GLASS_ML;
+    const ml = s.days.find((d) => d.id === today)?.waterMl ?? 0;
+    const glasses = Math.ceil((waterGoalMl(p) - ml) / glass);
+    if (glasses > 0 && glasses <= 4)
+      return { at, title: t("You can still do it"), body: say("{n} more glasses of water and you'll hit today's goal, {name}.", "{n} more glasses of water and you'll hit today's goal.", { n: glasses }) };
+  }
+  if (r.meals && !entries.length) return { at, title: t("How did today go?"), body: say("Log today's meals so your numbers add up, {name}.", "Log today's meals so your numbers add up.") };
+  return null;
+}
+
 const allReminderIds = () =>
   [...Array(3).keys()]
     .map((i) => ID.meal + i)
-    .concat([...Array(7).keys()].map((i) => ID.water + i), [...Array(7).keys()].map((i) => ID.gym + i), [ID.period, ID.period + 1], [...Array(20).keys()].map((i) => ID.supplement + i), [...Array(14).keys()].map((i) => ID.pill + i), [ID.qada, ID.qada + 1]);
+    .concat([ID.nudge], [...Array(7).keys()].map((i) => ID.water + i), [...Array(7).keys()].map((i) => ID.gym + i), [ID.period, ID.period + 1], [...Array(20).keys()].map((i) => ID.supplement + i), [...Array(14).keys()].map((i) => ID.pill + i), [ID.qada, ID.qada + 1]);
 
 /** Replace scheduled reminders with what the current settings call for. */
 export async function syncReminders(s: AppState = getState()) {
@@ -261,6 +313,11 @@ export function startNativeServices() {
     if (s.activeSessionId !== prev.activeSessionId) syncWorkoutNotification(s);
     if (s.activeSessionId !== prev.activeSessionId || s.sessions !== prev.sessions) syncLiveActivity(s);
     if (s.reminders !== prev.reminders || s.profile !== prev.profile || s.split !== prev.split || s.language !== prev.language || s.periods !== prev.periods || s.supplements !== prev.supplements || qadaOwed(s.days) !== qadaOwed(prev.days)) syncReminders(s);
+    // Logging food, water or a workout changes tonight's nudge: update it once things settle.
+    else if (s.log !== prev.log || s.days !== prev.days || s.sessions !== prev.sessions) {
+      clearTimeout(nudgeTimer);
+      nudgeTimer = setTimeout(() => syncReminders(), 3000);
+    }
     prev = s;
   });
 }
