@@ -4582,6 +4582,9 @@ html[data-text="xlarge"] body {
 
 /* Volt on small phones (iPhone SE, Galaxy S9+): a little less padding so calendars and labels fit. */
 @media (max-width: 380px) {
+  .macro-row {
+    gap: 10px;
+  }
   [data-look="volt"] .card,
   [data-look="volt"] .tile {
     padding: 14px;

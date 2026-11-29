@@ -593,7 +593,14 @@ test("Plan: press and hold to put shoulders before legs and exercises in my own 
 /** Drag a row to the left with a finger (the mouse here), as far as a delete swipe goes. */
 async function swipeLeft(page: Page, row: Locator) {
   await row.scrollIntoViewIfNeeded();
-  const box = (await row.boundingBox())!;
+  // Wait for the row to stop moving (the day card may still be opening).
+  let box = (await row.boundingBox())!;
+  for (let i = 0; i < 20; i++) {
+    await page.waitForTimeout(80);
+    const next = (await row.boundingBox())!;
+    if (Math.abs(next.y - box.y) < 0.5 && Math.abs(next.height - box.height) < 0.5) break;
+    box = next;
+  }
   const y = box.y + Math.min(40, box.height / 2);
   await page.mouse.move(box.x + box.width - 60, y);
   await page.mouse.down();

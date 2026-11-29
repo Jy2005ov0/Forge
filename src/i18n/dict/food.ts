@@ -140,7 +140,7 @@ export const FOOD: AreaDict = {
     "{name} (customised)": "{name} (diubah suai)",
     "Added {name} · {kcal} kcal": "{name} ditambah · {kcal} kcal",
     Protein: "Protein",
-    Carbs: "Karbohidrat",
+    Carbs: "Karbo",
     Fat: "Lemak",
     "What's in it": "Kandungan",
     Reset: "Set semula",

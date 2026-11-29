@@ -63,7 +63,7 @@ export const CORE: AreaDict = {
     "Less {x}": "Kurang {x}",
     "More {x}": "Lebih {x}",
     Protein: "Protein",
-    Carbs: "Karbohidrat",
+    Carbs: "Karbo",
     Fat: "Lemak",
     "Health score {score}/100": "Gred kesihatan {score}/100",
     "Based on protein, fibre, sugar, saturated fat and sodium per calorie": "Berdasarkan protein, serat, gula, lemak tepu dan natrium bagi setiap kalori",
