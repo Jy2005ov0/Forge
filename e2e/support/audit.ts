@@ -52,6 +52,7 @@ export function seedState() {
     days: [0, 1, 2, 3, 4, 5, 6].map((i) => ({ id: dayKey(i - 6), waterMl: 250 * (4 + i) })),
     reminders: { meals: true, water: true, gym: true, breakfast: "08:00", lunch: "12:30", dinner: "19:00", gymTime: "18:00" },
     language: "en",
+    look: process.env.LOOK === "ember" ? "ember" : "volt",
     deleted: [],
     stamps: {},
   };
