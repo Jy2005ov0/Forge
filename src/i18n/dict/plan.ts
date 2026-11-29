@@ -28,7 +28,7 @@ export const PLAN: AreaDict = {
     maintenance: "penyelenggaraan",
     "a 10% surplus for lean gains": "lebihan 10% untuk menambah otot",
     Protein: "Protein",
-    Carbs: "Karbohidrat",
+    Carbs: "Karbo",
     Fat: "Lemak",
     "{pct}% of calories": "{pct}% kalori",
     "Fibre ≥ {fiber} g · Sugar ≤ {sugar} g · Sodium ≤ 2,000 mg · Water ~{water} L":
