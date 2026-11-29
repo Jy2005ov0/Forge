@@ -4701,9 +4701,19 @@ html[data-text="xlarge"] body {
   color: var(--label-2);
   font-weight: 500;
 }
+/* Name and calories share a line, and the calories drop below on a narrow phone. */
+.meal-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+  min-width: 0;
+  line-height: 1.25;
+}
 .meal-kcal {
   color: var(--label-2);
   font-weight: 500;
+  font-size: 0.875rem;
   white-space: nowrap;
 }
 .meal-actions {
@@ -4756,6 +4766,23 @@ html[data-text="xlarge"] body {
 }
 .meal-items .row-value {
   font-weight: 600;
+}
+/* Small phones: the foods use the card's full width so their names have room. */
+@media (max-width: 380px) {
+  .meal-items {
+    margin-left: 0;
+  }
+  .meal-items .swipe-row .row {
+    padding-left: 0;
+    padding-right: 0;
+    gap: 10px;
+  }
+  .meal-items .icon-btn.log-remove {
+    width: 28px;
+  }
+  .meal-block:not(:last-child)::after {
+    display: none;
+  }
 }
 /* The bin stays for taps and screen readers, but quietly (swipe left also deletes). */
 .meal-items .log-remove {

@@ -725,8 +725,10 @@ export function Today({
                   <span className="meal-dot" aria-hidden>
                     <MealIcon meal={m} ramadan={profile.fasting === "ramadan"} />
                   </span>
-                  <span className="meal-name">{mealLabel(m)}</span>
-                  {list.length > 0 && <span className="meal-kcal tabular">{` · ${round(kcal)} kcal`}</span>}
+                  <span className="meal-text">
+                    <span className="meal-name">{mealLabel(m)}</span>
+                    {list.length > 0 && <span className="meal-kcal tabular">{`${round(kcal)} kcal`}</span>}
+                  </span>
                 </span>
                 <span className="meal-actions">
                   {list.length === 0 &&
