@@ -4575,6 +4575,33 @@ html[data-text="xlarge"] body {
   font-size: 1.375rem;
   color: var(--label-3);
 }
+/* Food's four tools: a 2×2 grid, so the food list still starts on screen on small phones. */
+[data-look="volt"] .tiles.four {
+  grid-template-columns: 1fr 1fr !important;
+}
+[data-look="volt"] .tiles.four > .tile {
+  gap: 10px;
+  padding: 12px 14px;
+  text-align: left;
+}
+[data-look="volt"] .tiles.four > .tile + .tile {
+  border-top: 0;
+}
+[data-look="volt"] .tiles.four > .tile:nth-child(n + 3) {
+  border-top: 1px solid var(--separator);
+}
+[data-look="volt"] .tiles.four > .tile:nth-child(odd) {
+  border-right: 1px solid var(--separator);
+}
+[data-look="volt"] .tiles.four > .tile::after {
+  content: none;
+}
+[data-look="volt"] .tiles.four .tile-title {
+  font-size: 0.9375rem;
+  line-height: 1.2;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 /* Quieter calorie card numbers. */
 [data-look="volt"] .stat-label {
   letter-spacing: 0.01em;

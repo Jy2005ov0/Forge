@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Share2, Sparkles, X } from "lucide-react";
 import { locale, t, useLanguage } from "../i18n";
 import { shareFile } from "../lib/native";
-import { recapWorthy, weekRecap, type WeekRecap } from "../lib/recap";
+import { recapEnd, recapWorthy, weekRecap, type WeekRecap } from "../lib/recap";
 import { CARDIO_GOAL } from "../lib/hrZones";
 import { useStore, useTodayKey } from "../lib/store";
 import { Sheet, showToast } from "./ui";
@@ -141,7 +141,7 @@ export function useWeekRecap() {
   const weights = useStore((s) => s.weights);
   const profile = useStore((s) => s.profile);
   const today = useTodayKey();
-  return useMemo(() => weekRecap({ sessions, log, days, weights, profile }, today), [sessions, log, days, weights, profile, today]);
+  return useMemo(() => weekRecap({ sessions, log, days, weights, profile }, recapEnd(today)), [sessions, log, days, weights, profile, today]);
 }
 
 /** The recap card as a picture, with Share. */
@@ -219,7 +219,9 @@ export function RecapBanner() {
           </span>
           <span className="row-main">
             <span className="row-title">{t("Your week is ready")}</span>
-            <span className="row-sub">{t("{w} workouts · {k} kcal burned. Tap to see and share.", { w: r.workouts, k: r.kcalBurned.toLocaleString(locale()) })}</span>
+            <span className="row-sub">
+              {t(r.workouts === 1 ? "1 workout · {k} kcal burned. Tap to see and share." : "{w} workouts · {k} kcal burned. Tap to see and share.", { w: r.workouts, k: r.kcalBurned.toLocaleString(locale()) })}
+            </span>
           </span>
         </button>
         <button

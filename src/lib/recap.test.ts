@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { weekRecap } from "./recap";
+import { recapEnd, weekRecap } from "./recap";
 import { DEFAULT_PROFILE } from "./store";
 import { ZERO } from "./nutrition";
 import type { WorkoutSession } from "./types";
@@ -48,5 +48,10 @@ describe("weekly recap", () => {
     expect(r.records).toEqual([]);
     expect(r.weightChange).toBeNull();
     expect(r.weightKg).toBeNull();
+  });
+  it("on a Monday the recap is the week that just ended, not today", () => {
+    expect(recapEnd("2026-12-07")).toBe("2026-12-06"); // Monday → Sunday
+    expect(recapEnd("2026-12-06")).toBe("2026-12-06"); // Sunday
+    expect(recapEnd("2026-12-01")).toBe("2026-12-01"); // Tuesday
   });
 });

@@ -4,6 +4,6 @@
     <string name="title_activity_main">Forge</string>
     <string name="package_name">com.caloriesdetector.app</string>
     <string name="custom_url_scheme">com.forgetraining.app</string>
-    <string name="plan_widget_description">Today's workout plan, with Start</string>
+    <string name="plan_widget_description">Today\'s workout plan, with Start</string>
     <string name="widget_description">Calories left today, eaten, burned and protein</string>
 </resources>

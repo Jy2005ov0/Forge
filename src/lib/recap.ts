@@ -61,5 +61,11 @@ export function weekRecap(s: Pick<AppState, "sessions" | "log" | "days" | "weigh
   };
 }
 
+/** The day a recap ends: on a Monday that's yesterday (the week just finished), otherwise today. */
+export function recapEnd(today: string): string {
+  const [y, m, d] = today.split("-").map(Number);
+  return new Date(y, m - 1, d).getDay() === 1 ? addDays(today, -1) : today;
+}
+
 /** Whether the week is worth a recap (something happened). */
 export const recapWorthy = (r: WeekRecap) => r.workouts > 0 || r.daysLogged >= 3;

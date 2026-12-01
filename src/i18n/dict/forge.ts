@@ -442,6 +442,7 @@ export const FORGE: AreaDict = {
     "Threshold": "Ambang",
     "Max": "Maksimum",
     "Resting": "Rehat",
+    "1 workout · {k} kcal burned. Tap to see and share.": "1 senaman · {k} kcal dibakar. Ketik untuk lihat dan kongsi.",
   },
   zh: {
     "Worked recently: {list}": "最近练过:{list}",
@@ -882,5 +883,6 @@ export const FORGE: AreaDict = {
     "Threshold": "阈值",
     "Max": "极限",
     "Resting": "静息",
+    "1 workout · {k} kcal burned. Tap to see and share.": "1 次训练 · 消耗 {k} 千卡。点击查看并分享。",
   },
 };
