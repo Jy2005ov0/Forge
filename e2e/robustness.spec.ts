@@ -282,6 +282,7 @@ for (const language of ["ms", "zh"] as const) {
     await sheet("Edit a logged food", () => page.locator(".log-edit").first().click());
     await tab(page, 1);
     await audit(page, "Food", issues);
+    await sheet("Cook a recipe", () => page.getByTestId("recipe-tile").click());
     await page.getByLabel(/.+/).filter({ visible: true }).first().fill("nasi");
     await audit(page, "Food · search", issues);
     await sheet("Food · item", () => page.locator(".row:visible").first().click());
@@ -301,9 +302,6 @@ for (const language of ["ms", "zh"] as const) {
     await audit(page, "Profile", issues);
     await sheet("Watch & band", () => page.getByTestId("devices-row").click());
     await sheet("Workout buddies", () => page.getByTestId("buddies-row").click());
-    await tab(page, 1);
-    await sheet("Cook a recipe", () => page.getByTestId("recipe-tile").click());
-    await tab(page, 4);
     for (const y of [900, 1800, 2700, 3600]) {
       await page.evaluate((top) => window.scrollTo(0, top), y);
       await audit(page, `Profile · ${y}px down`, issues);
