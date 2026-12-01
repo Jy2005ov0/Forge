@@ -138,5 +138,13 @@ test("Apple Health on an app installed with a free Apple ID: a clear note, not a
   await expect(sheet.getByTestId("health-blocked")).toContainText("installed with a free Apple ID");
   await expect(sheet.getByRole("switch", { name: /^Sync with/ })).not.toBeChecked();
   await expect(page.getByText(/entitlement/)).toHaveCount(0);
+  // The note stays, and pairing a band over Bluetooth is right there.
+  await sheet.getByRole("button", { name: /^Close$/ }).click();
+  await page.getByTestId("devices-row").click();
+  await expect(top(page).getByTestId("health-blocked")).toBeVisible();
+  if (process.env.SH) await page.screenshot({ path: `${process.env.SH}/health-blocked.png` });
+  await top(page).getByTestId("blocked-pair").click();
+  await expect(top(page).getByTestId("band-status")).toContainText("Xiaomi Smart Band 10");
+  await expect(top(page).getByTestId("blocked-pair")).toHaveCount(0);
   expect(errors).toEqual([]);
 });

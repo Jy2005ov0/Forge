@@ -350,6 +350,8 @@ export interface Devices {
   /** Apple Health (iPhone) or Health Connect (Android) is connected. */
   health: boolean;
   healthSyncAt?: number;
+  /** Apple Health refused this install (sideloaded with a free Apple ID). */
+  healthBlocked?: boolean;
   /** The heart-rate band or strap paired over Bluetooth. */
   band?: { id: string; name: string };
 }

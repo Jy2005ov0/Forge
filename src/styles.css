@@ -5180,3 +5180,13 @@ html[data-text="xlarge"] body {
   color: var(--orange);
   font-weight: 600;
 }
+.warn-box {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--orange) 12%, transparent);
+}
+.warn-box .warn-note {
+  color: var(--label);
+  font-weight: 500;
+}
