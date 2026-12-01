@@ -93,4 +93,22 @@ public class WNativePlugin extends Plugin {
         CalorieWidgetProvider.refreshAll(getContext());
         call.resolve();
     }
+
+    @PluginMethod
+    public void updatePlanWidget(PluginCall call) {
+        SharedPreferences.Editor e = getContext().getSharedPreferences(PlanWidgetProvider.PREFS, Context.MODE_PRIVATE).edit();
+        e.putString("date", call.getString("date", ""));
+        e.putString("kicker", call.getString("kicker", "TODAY"));
+        e.putString("title", call.getString("title", ""));
+        e.putString("sub", call.getString("sub", ""));
+        e.putString("items", call.getString("items", ""));
+        e.putBoolean("rest", Boolean.TRUE.equals(call.getBoolean("rest", false)));
+        e.putBoolean("done", Boolean.TRUE.equals(call.getBoolean("done", false)));
+        e.putString("labelStart", call.getString("labelStart", "Start"));
+        e.putString("labelDone", call.getString("labelDone", "Done"));
+        e.putString("labelOpen", call.getString("labelOpen", "Open Forge for today's plan"));
+        e.apply();
+        PlanWidgetProvider.refreshAll(getContext());
+        call.resolve();
+    }
 }

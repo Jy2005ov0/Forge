@@ -8,7 +8,8 @@ import { healthReport, round, scale, searchFoods, suitability, sum, targets } fr
 import { actions, todayKey, uid, useStore } from "../lib/store";
 import type { CustomMeal, Food, MealType } from "../lib/types";
 import { useTodayTotals } from "./FoodSheet";
-import { Empty, HealthCard, MacroBars, Segmented, Sheet, SuitabilityCard, haptic, showToast } from "./ui";
+import { Empty, HealthCard, MacroBars, Segmented, Sheet, Stepper, SuitabilityCard, haptic, showToast } from "./ui";
+import { recipeFood, recipeTotals } from "../lib/recipe";
 import { FoodIcon } from "./FoodIcon";
 
 type Item = CustomMeal["items"][number];
@@ -257,5 +258,116 @@ export function CustomFoodSheet({ open, onClose }: { open: boolean; onClose: () 
         ))}
       </div>
     </Sheet>
+  );
+}
+
+/** Cook a recipe: raw ingredients, portions and cooked weight, saved as a food to log by the portion. */
+export function RecipeBuilder({ open, onClose }: { open: boolean; onClose: () => void }) {
+  useLanguage();
+  const [name, setName] = useState("");
+  const [items, setItems] = useState<Item[]>([]);
+  const [portions, setPortions] = useState(4);
+  const [cooked, setCooked] = useState("");
+  const [picking, setPicking] = useState(false);
+  useEffect(() => {
+    if (open) {
+      setName("");
+      setItems([]);
+      setPortions(4);
+      setCooked("");
+    }
+  }, [open]);
+  const recipe = { name: name.trim() || t("My recipe"), items, portions, cookedG: Number(cooked) || undefined };
+  const r = recipeTotals(recipe);
+  const save = () => {
+    const food = recipeFood(recipe, `recipe-${uid()}`);
+    actions.addCustomFood(food);
+    haptic("success");
+    showToast(t("{name} saved to My Foods · {kcal} kcal a portion", { name: food.name, kcal: round(r.perPortion.kcal) }));
+    onClose();
+  };
+  return (
+    <>
+      <Sheet open={open} onClose={onClose} title={t("Cook a recipe")}>
+        <input className="text-input" placeholder={t("Recipe name (e.g. Mum's chicken curry)")} value={name} onChange={(e) => setName(e.target.value)} data-testid="recipe-name" />
+        <div className="card" style={{ marginTop: 12 }} data-testid="recipe-portion">
+          <div className="muted" style={{ fontSize: 13, fontWeight: 600 }}>
+            {t("One portion")}
+          </div>
+          <div style={{ display: "flex", alignItems: "baseline", gap: 6 }}>
+            <span className="big-number">{round(r.perPortion.kcal)}</span>
+            <span className="muted">kcal</span>
+            {items.length > 0 && <span className="muted" style={{ marginLeft: "auto" }}>{t("{g} g", { g: round(r.portionG) })}</span>}
+          </div>
+          <div className="spacer" />
+          <MacroBars n={r.perPortion} />
+        </div>
+
+        <div className="section-header">
+          {t("Ingredients (raw)")}
+          <button onClick={() => setPicking(true)}>{t("Add food")}</button>
+        </div>
+        <div className="group">
+          {items.length === 0 && <Empty icon={<UtensilsCrossed size={28} />}>{t("Add everything that goes in the pot, weighed raw.")}</Empty>}
+          {items.map((it, idx) => (
+            <div className="row" key={idx}>
+              <FoodIcon name={it.name} size={36} />
+              <div className="row-main">
+                <div className="row-title">{it.name}</div>
+                <div className="row-sub">{round(scale(it.per100, it.grams).kcal)} kcal</div>
+              </div>
+              <input
+                className="num-input"
+                inputMode="numeric"
+                value={it.grams}
+                aria-label={t("{name} grams", { name: it.name })}
+                onChange={(e) => {
+                  const g = Number(e.target.value.replace(/\D/g, "")) || 0;
+                  setItems((l) => l.map((x, j) => (j === idx ? { ...x, grams: g } : x)));
+                }}
+              />
+              <span className="muted" style={{ fontSize: 14 }}>
+                g
+              </span>
+              <button className="icon-btn" aria-label={t("Remove {name}", { name: it.name })} onClick={() => setItems((l) => l.filter((_, j) => j !== idx))}>
+                <Trash2 size={15} />
+              </button>
+            </div>
+          ))}
+          {items.length > 0 && (
+            <button className="row" onClick={() => setPicking(true)} style={{ color: "var(--blue)" }}>
+              <Plus size={18} /> {t("Add another food")}
+            </button>
+          )}
+        </div>
+
+        <div className="section-header">{t("Makes")}</div>
+        <div className="group">
+          <div className="field">
+            <label>{t("Portions")}</label>
+            <Stepper value={portions} min={1} max={40} onChange={setPortions} label={t("Portions")} />
+          </div>
+          <div className="field">
+            <label htmlFor="cooked-weight">{t("Cooked weight (optional)")}</label>
+            <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
+              <input id="cooked-weight" className="num-input" inputMode="numeric" placeholder={String(round(r.rawG))} value={cooked} onChange={(e) => setCooked(e.target.value.replace(/\D/g, ""))} />
+              <span className="muted">g</span>
+            </span>
+          </div>
+        </div>
+        <p className="footnote">{t("Weigh the pot's contents after cooking to log any amount by weight; otherwise portions are split evenly.")}</p>
+        <button className="btn" style={{ marginTop: 8 }} disabled={!items.length || !name.trim()} onClick={save} data-testid="recipe-save">
+          {t("Save recipe")}
+        </button>
+      </Sheet>
+      <FoodPicker
+        open={picking}
+        onClose={() => setPicking(false)}
+        onPick={(f) => {
+          setItems((l) => [...l, { foodId: f.id, name: f.name, grams: f.servings[0]?.grams ?? 100, per100: f.per100 }]);
+          setPicking(false);
+        }}
+      />
+    </>
   );
 }

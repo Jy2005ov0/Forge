@@ -1,9 +1,11 @@
+import { EXERCISE_BY_NAME } from "../data/exercises";
+import { ReadinessCard } from "../components/Readiness";
 import { CameraCoachTile } from "../components/CameraCoach";
 import { LiveHeart } from "../components/Devices";
 import { HeartWeekCard, WorkoutDetailSheet } from "../components/HeartZones";
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Calculator, Check, Clock, Dumbbell, Flame, Footprints, History, LogIn, LogOut, Plus, Share, Timer, Trash2, Trophy, Weight } from "lucide-react";
+import { Calculator, Check, ChevronRight, Clock, Dumbbell, Flame, Footprints, History, LogIn, LogOut, Plus, Share, Timer, Trash2, Trophy, Weight } from "lucide-react";
 import { locale, t, useLanguage } from "../i18n";
 import { exName, useExerciseNames } from "../i18n/exercises";
 import { CycleTrainingCard } from "../components/CycleCare";
@@ -16,7 +18,8 @@ import { IntervalTile } from "../components/IntervalTimer";
 import { ExerciseThumb } from "../components/ExercisePicture";
 import { workoutCard } from "../lib/export";
 import { scheduleRestEnd, shareFile } from "../lib/native";
-import { isNewRecord, lastPerformance, personalRecords, suggestNext } from "../lib/records";
+import { e1rm, isNewRecord, lastPerformance, personalRecords, recordTimeline, suggestNext } from "../lib/records";
+import { RecordsTimelineSheet, celebrateRecord } from "../components/Celebrate";
 import { ExerciseLibrary } from "../components/ExerciseLibrary";
 import { GymToolsSheet, ProgressLinks, RoutinesSection, RunTracker, StrengthSheet, WorkoutCalendar, runSummary, sessionFromRoutine } from "../components/TrainExtras";
 import { warmupSets } from "../lib/lifting";
@@ -113,6 +116,8 @@ export function Train() {
     [],
   );
   const records = useMemo(() => personalRecords(sessions), [sessions]);
+  const timeline = useMemo(() => recordTimeline(sessions), [sessions]);
+  const [timelineOpen, setTimelineOpen] = useState(false);
 
   // `lang` is a dependency so plan text is rebuilt in the new language.
   const planSwaps = useStore((s) => s.planSwaps);
@@ -267,8 +272,8 @@ export function Train() {
                           updateEx(ex.id, (e) => ({ ...e, sets: e.sets!.map((s, j) => (j === i ? next : s)) }));
                           if (next.done && !set.done) {
                             if (record) {
-                              haptic("success");
-                              showToast(t("New personal record · {name} {kg} kg × {reps}", { name: exName(ex.name), kg: next.weightKg, reps: next.reps }));
+                              const before = personalRecords(getState().sessions).find((b) => b.exerciseId === ex.exerciseId)?.e1rm ?? null;
+                              celebrateRecord({ name: exName(ex.name), weightKg: next.weightKg, reps: next.reps, before, now: e1rm(next.weightKg, next.reps) });
                             }
                             // In a superset, go straight to the next exercise; rest after the last one.
                             const idx = active.exercises.findIndex((e) => e.id === ex.id);
@@ -469,6 +474,17 @@ export function Train() {
       </motion.button>
 
       <CycleTrainingCard onLighter={todaysPlan ? () => clockIn(todaysPlan.title, planned(todaysPlan, 0.8), { planDay: todaysPlan.template }) : undefined} />
+      <ReadinessCard
+        onLighter={todaysPlan ? () => clockIn(todaysPlan.title, planned(todaysPlan, 0.8), { planDay: todaysPlan.template }) : undefined}
+        onRecovery={() => {
+          // A recovery session: an easy walk and a stretch.
+          const ex = (name: string, minutes: number): SessionExercise | null => {
+            const e = EXERCISE_BY_NAME.get(name);
+            return e ? { id: uid(), exerciseId: e.id, name: e.name, kind: "cardio", met: e.met, minutes } : null;
+          };
+          clockIn(t("Recovery"), [ex("Walking, moderate (5 km/h)", 20), ex("Stretching / mobility", 15)].filter((x): x is SessionExercise => !!x));
+        }}
+      />
 
       {program ? (
         <ProgramTodayCard onStart={(title, list, id) => clockIn(title, list, { program: id })} />
@@ -604,7 +620,19 @@ export function Train() {
                 </div>
               </div>
             ))}
+            {timeline.length > 0 && (
+              <button className="row" onClick={() => setTimelineOpen(true)} style={{ color: "var(--blue)" }} data-testid="records-more">
+                <div className="row-main">
+                  <div className="row-title" style={{ color: "inherit" }}>
+                    {t("Records timeline")}
+                  </div>
+                </div>
+                <span className="row-value">{timeline.length}</span>
+                <ChevronRight size={16} className="chev" />
+              </button>
+            )}
           </div>
+          <RecordsTimelineSheet open={timelineOpen} onClose={() => setTimelineOpen(false)} events={timeline} />
         </>
       )}
 

@@ -1,5 +1,5 @@
 import { memo, useDeferredValue, useEffect, useMemo, useState } from "react";
-import { AlertTriangle, Barcode, ChevronRight, Globe, PencilLine, Plus, Search, Star, Trash2, UtensilsCrossed, X } from "lucide-react";
+import { AlertTriangle, Barcode, ChevronRight, CookingPot, Globe, PencilLine, Plus, Search, Star, Trash2, UtensilsCrossed, X } from "lucide-react";
 import { locale, t, useLanguage } from "../i18n";
 import { foodConflicts, hasRestrictions } from "../lib/allergens";
 import { useUsda, useWorldFoods } from "../lib/usda";
@@ -11,7 +11,7 @@ import { healthReport, isWholeProduce, round, scale, searchFoods, sum } from "..
 import { actions, todayKey, useStore } from "../lib/store";
 import type { CustomMeal, Food } from "../lib/types";
 import { FoodSheet } from "../components/FoodSheet";
-import { CustomFoodSheet, MealBuilder } from "../components/MealBuilder";
+import { CustomFoodSheet, MealBuilder, RecipeBuilder } from "../components/MealBuilder";
 import { Empty, GRADE_COLORS, GRADE_TEXT, Segmented, haptic, showToast, useShowMore } from "../components/ui";
 import { FoodIcon } from "../components/FoodIcon";
 
@@ -63,6 +63,7 @@ export function FoodScreen({ openSheet }: { openSheet: (k: SheetKind) => void })
   const [view, setView] = useState<View>("recent");
   const [category, setCategory] = useState(FOOD_CATEGORIES[0]);
   const [selected, setSelected] = useState<Food | null>(null);
+  const [recipe, setRecipe] = useState(false);
   const [builder, setBuilder] = useState<{ open: boolean; meal: CustomMeal | null }>({ open: false, meal: null });
   const [newFood, setNewFood] = useState(false);
   const [online, setOnline] = useState<{ loading: boolean; items: Food[]; error?: string }>({ loading: false, items: [] });
@@ -147,7 +148,7 @@ export function FoodScreen({ openSheet }: { openSheet: (k: SheetKind) => void })
 
       {!q && (
         <>
-          <div className="tiles three" data-tour="food-tools" style={{ marginTop: 14 }}>
+          <div className="tiles four" data-tour="food-tools" style={{ marginTop: 14 }}>
             <button className="tile" onClick={() => openSheet("barcode")}>
               <div className="icon-tile" style={{ background: "var(--purple)" }}>
                 <Barcode size={17} />
@@ -159,6 +160,12 @@ export function FoodScreen({ openSheet }: { openSheet: (k: SheetKind) => void })
                 <UtensilsCrossed size={17} />
               </div>
               <div className="tile-title">{t("Build meal")}</div>
+            </button>
+            <button className="tile" onClick={() => setRecipe(true)} data-testid="recipe-tile">
+              <div className="icon-tile" style={{ background: "var(--orange)" }}>
+                <CookingPot size={17} />
+              </div>
+              <div className="tile-title">{t("Recipe")}</div>
             </button>
             <button className="tile" onClick={() => setNewFood(true)}>
               <div className="icon-tile" style={{ background: "var(--pink)" }}>
@@ -356,6 +363,7 @@ export function FoodScreen({ openSheet }: { openSheet: (k: SheetKind) => void })
       <FoodSheet food={selected} onClose={() => setSelected(null)} />
       <MealBuilder open={builder.open} initial={builder.meal} onClose={() => setBuilder({ open: false, meal: null })} />
       <CustomFoodSheet open={newFood} onClose={() => setNewFood(false)} />
+      <RecipeBuilder open={recipe} onClose={() => setRecipe(false)} />
     </div>
   );
 }

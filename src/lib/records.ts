@@ -83,3 +83,36 @@ export function isNewRecord(sessions: WorkoutSession[], exerciseId: string, set:
     .reduce((m, x) => Math.max(m, e1rm(x.weightKg, x.reps)), 0) ?? 0;
   return e1rm(set.weightKg, set.reps) > Math.max(past.e1rm, today) + 0.01;
 }
+
+export interface RecordEvent {
+  date: string;
+  exerciseId: string;
+  name: string;
+  weightKg: number;
+  reps: number;
+  e1rm: number;
+  /** The best before this one (null for the first time the lift was done). */
+  previous: number | null;
+}
+
+/** Every time a lift's best went up, newest first (first attempts left out). */
+export function recordTimeline(sessions: WorkoutSession[]): RecordEvent[] {
+  const best = new Map<string, number>();
+  const out: RecordEvent[] = [];
+  const done = sessions.filter((s) => s.endedAt).sort((a, b) => a.startedAt - b.startedAt);
+  for (const s of done) {
+    for (const e of s.exercises) {
+      let top: SetEntry | null = null;
+      for (const set of doneSets(e)) if (!top || e1rm(set.weightKg, set.reps) > e1rm(top.weightKg, top.reps)) top = set;
+      if (!top) continue;
+      const est = e1rm(top.weightKg, top.reps);
+      const prev = best.get(e.exerciseId);
+      if (prev === undefined) best.set(e.exerciseId, est);
+      else if (est > prev + 0.01) {
+        out.push({ date: s.date, exerciseId: e.exerciseId, name: e.name, weightKg: top.weightKg, reps: top.reps, e1rm: est, previous: prev });
+        best.set(e.exerciseId, est);
+      }
+    }
+  }
+  return out.reverse();
+}

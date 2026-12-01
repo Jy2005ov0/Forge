@@ -75,4 +75,27 @@ describe("home-screen widget", () => {
     expect(n.left).toBe(n0.target - 500 + 300);
     expect(n.protein).toBe(20);
   });
+  it("shows today's plan, or a rest day, for the plan widget", async () => {
+    const { planWidgetData } = await import("./widget");
+    const { getState } = await import("./store");
+    const { planFor } = await import("./fitness");
+    const s = { ...getState(), sessions: [] };
+    const plan = planFor(s);
+    const day = plan.days[0];
+    // A date that falls on the plan's first training day.
+    const base = new Date(2026, 10, 30); // a Monday
+    const date = new Date(base.getFullYear(), base.getMonth(), base.getDate() + day.weekday);
+    const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+    const w = planWidgetData(s, key);
+    expect(w.rest).toBe(false);
+    expect(w.title).toBe(day.title);
+    expect(w.sub).toContain(`${day.exercises.length} exercises`);
+    expect(w.items.split("\n")[0]).toBe(`• ${day.exercises[0].name}`);
+    const restDay = [0, 1, 2, 3, 4, 5, 6].find((wd) => !plan.days.some((d) => d.weekday === wd));
+    if (restDay !== undefined) {
+      const r = new Date(base.getFullYear(), base.getMonth(), base.getDate() + restDay);
+      const rk = `${r.getFullYear()}-${String(r.getMonth() + 1).padStart(2, "0")}-${String(r.getDate()).padStart(2, "0")}`;
+      expect(planWidgetData(s, rk).rest).toBe(true);
+    }
+  });
 });

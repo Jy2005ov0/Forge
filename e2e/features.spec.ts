@@ -210,7 +210,14 @@ test("Arif: trains with a rest timer, beats a record, shares and exports", async
   await expect(bench2.getByLabel("Set 1 weight").filter({ visible: true })).toHaveValue("42.5");
   await bench2.getByLabel("Set 1 reps").filter({ visible: true }).fill("10");
   await bench2.getByRole("button", { name: "Mark set done" }).first().click();
-  await expect(page.locator(".toast", { hasText: "New personal record" })).toContainText("New personal record · Barbell bench press 42.5 kg × 10");
+  // A new record gets a celebration of its own; a tap carries on.
+  const party = page.getByTestId("celebrate");
+  await expect(party).toContainText("New personal record");
+  await expect(party).toContainText("Barbell bench press");
+  await expect(party).toContainText("42.5 kg × 10");
+  await expect(party).toContainText(/Estimated max 53 → 57 kg \(\+6%\)/);
+  await party.click();
+  await expect(party).toHaveCount(0);
   await page.getByRole("timer", { name: "Rest timer" }).getByRole("button", { name: "Skip" }).click();
 
   // Export: CSV with every table.

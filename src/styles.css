@@ -5045,3 +5045,95 @@ html[data-text="xlarge"] body {
   justify-content: center;
   margin-top: 12px;
 }
+
+/* ── Personal record celebration ──────────────────────── */
+.celebrate {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(7, 10, 18, 0.82);
+  overflow: hidden;
+}
+.confetti span {
+  position: absolute;
+  top: -20px;
+  width: 9px;
+  height: 16px;
+  border-radius: 2px;
+  animation: confetti-fall linear forwards;
+}
+@keyframes confetti-fall {
+  to {
+    top: 110%;
+    transform: rotate(720deg) translateX(40px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .confetti {
+    display: none;
+  }
+}
+.celebrate-card {
+  position: relative;
+  width: min(340px, 100%);
+  padding: 28px 24px 22px;
+  border-radius: 28px;
+  background: #0f1422;
+  color: #fff;
+  text-align: center;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+}
+.celebrate-icon {
+  width: 68px;
+  height: 68px;
+  margin: 0 auto 12px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #c6ff3d;
+  color: #0b1020;
+}
+.celebrate-kicker {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #c6ff3d;
+}
+.celebrate-lift {
+  margin-top: 6px;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+.celebrate-numbers {
+  margin-top: 4px;
+  font-size: 2.5rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.celebrate-sub {
+  margin-top: 6px;
+  color: #c9cfdf;
+  font-size: 0.9375rem;
+}
+.celebrate-tap {
+  margin-top: 16px;
+  font-size: 0.8125rem;
+  color: #8a93ad;
+}
+.record-month {
+  padding: 14px 4px 6px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--label-2);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.buddy-streak {
+  font-weight: 600;
+  color: var(--orange);
+  font-size: 0.875rem;
+}

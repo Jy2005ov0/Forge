@@ -339,8 +339,11 @@ for (const set of SETS) {
     // Last week was 40 kg × 10 on every set, so the app pre-fills 42.5 kg — set 1 is a new record.
     await bench.getByLabel("Set 1 reps").filter({ visible: true }).fill("10");
     await bench.getByRole("button", { name: "Mark set done" }).first().click();
-    await expect(page.locator(".toast", { hasText: "New personal record" })).toBeVisible();
-    await shot("workout-rest-timer-record", 600);
+    // The record's celebration, shown over the rest timer.
+    await expect(page.getByTestId("celebrate")).toBeVisible();
+    await shot("workout-rest-timer-record", 900);
+    await page.getByTestId("celebrate").click();
+    await expect(page.getByTestId("celebrate")).toHaveCount(0);
     await page.getByRole("timer", { name: "Rest timer" }).getByRole("button", { name: "Skip" }).click();
     await bench.getByLabel("Set 2 reps").filter({ visible: true }).fill("10");
     await bench.getByRole("button", { name: "Mark set done" }).first().click();

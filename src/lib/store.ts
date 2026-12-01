@@ -3,6 +3,7 @@ import type { SplitId } from "./fitness";
 import type { ProgramState } from "./programs";
 import type { BlockState } from "./block";
 import { readDurable, writeDurable } from "./platform";
+import type { Buddy, BuddyCard } from "./buddies";
 import type { Challenge, CustomMeal, DayStats, Devices, Exercise, Food, LogEntry, MealPrefs, Measurement, PeriodEntry, PlannedMeal, Profile, ProgressPhoto, Reminders, Routine, Supplement, WeightEntry, WorkoutSession } from "./types";
 
 export interface AppState {
@@ -59,6 +60,9 @@ export interface AppState {
   mealPrefs: MealPrefs;
   /** Watches, bands and Apple Health / Health Connect. */
   devices: Devices;
+  /** Workout buddies added from their buddy codes, and this person's own buddy id. */
+  buddies: Buddy[];
+  buddyId?: string;
   /** Text size for easier reading (shared by everyone on the phone). */
   textSize: "normal" | "large" | "xlarge";
   /** IDs of deleted entries, so a delete on one device isn't undone by another during sync. */
@@ -182,6 +186,7 @@ const initial: AppState = {
   program: null,
   block: null,
   devices: { health: false },
+  buddies: [],
   textSize: "normal",
   deleted: [],
   stamps: {},
@@ -652,6 +657,23 @@ export const actions = {
   },
   setTheme(theme: AppState["theme"]) {
     setState({ theme });
+  },
+  /** Add a buddy from their code, or update them if they're already here (newer codes only). */
+  saveBuddy(card: BuddyCard): "added" | "updated" | "older" {
+    const existing = state.buddies.find((b) => b.id === card.id);
+    if (existing && existing.card.at >= card.at) return "older";
+    setState((s) => ({ buddies: [...s.buddies.filter((b) => b.id !== card.id), { id: card.id, card, addedAt: existing?.addedAt ?? Date.now() }] }));
+    return existing ? "updated" : "added";
+  },
+  removeBuddy(id: string) {
+    setState((s) => ({ buddies: s.buddies.filter((b) => b.id !== id) }));
+  },
+  /** This person's buddy id, made the first time it's needed. */
+  ensureBuddyId(): string {
+    if (state.buddyId) return state.buddyId;
+    const id = uid();
+    setState({ buddyId: id });
+    return id;
   },
   setDevices(d: Partial<Devices>) {
     setState((s) => ({ devices: { ...s.devices, ...d } }));

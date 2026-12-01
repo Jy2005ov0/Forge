@@ -1,3 +1,4 @@
+import { CelebrationHost } from "./components/Celebrate";
 import { Activity, startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { CalendarCheck, Dumbbell, Flame, Search, UserRound } from "lucide-react";
 import { IntroGuide } from "./components/IntroGuide";
@@ -230,6 +231,7 @@ export default function App() {
       <ProgressSheet open={sheet === "progress"} onClose={closeSheet} />
       <Tour open={tour} steps={guide ? guide.steps.filter((st) => !st.women || canCycle) : undefined} onClose={closeTour} setTab={setTab} />
       <ToastHost />
+      <CelebrationHost />
     </div>
   );
 }

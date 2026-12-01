@@ -1,4 +1,5 @@
 import { startWidgetSync } from "./widget";
+import { App as CapApp } from "@capacitor/app";
 import { LocalNotifications, type LocalNotificationSchema } from "@capacitor/local-notifications";
 import { Directory, Filesystem } from "@capacitor/filesystem";
 import { Share } from "@capacitor/share";
@@ -293,6 +294,10 @@ export function clockOutFromNotification() {
 /** Wire notification buttons and keep notifications in step with the app's data. */
 export function startNativeServices() {
   if (!isNative) return;
+  // The "Today's plan" widget's Start button opens forge://start-plan.
+  const fromWidget = (url?: string) => url?.startsWith("forge://start-plan") && clockInFromReminder();
+  void CapApp.getLaunchUrl().then((r) => fromWidget(r?.url)).catch(() => {});
+  void CapApp.addListener("appUrlOpen", (e) => fromWidget(e.url));
   LocalNotifications.addListener("localNotificationActionPerformed", (e) => {
     if (e.actionId === "clock-in") clockInFromReminder();
     if (e.actionId === "clock-out") clockOutFromNotification();
@@ -358,4 +363,22 @@ function blobToBase64(b: Blob): Promise<string> {
     r.onerror = reject;
     r.readAsDataURL(b);
   });
+}
+
+/** Share a message (WhatsApp, Telegram…); on a computer without sharing, copy it. Returns how. */
+export async function shareText(text: string, title: string): Promise<"shared" | "copied" | "cancelled"> {
+  try {
+    if (isNative) {
+      await Share.share({ title, text, dialogTitle: title });
+      return "shared";
+    }
+    if (navigator.share) {
+      await navigator.share({ title, text });
+      return "shared";
+    }
+  } catch (e) {
+    if ((e as Error).name === "AbortError" || /cancel/i.test((e as Error).message)) return "cancelled";
+  }
+  await navigator.clipboard?.writeText(text).catch(() => {});
+  return "copied";
 }

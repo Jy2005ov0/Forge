@@ -1,4 +1,5 @@
 import { DevicesRow } from "../components/Devices";
+import { BuddiesRow } from "../components/Buddies";
 import { LiftingProfileCard } from "../components/LiftingProfile";
 import { CalorieTargetEditor } from "../components/CalorieTarget";
 import { useRef, useState } from "react";
@@ -437,6 +438,7 @@ export function ProfileScreen({ openSheet }: { openSheet: (k: SheetKind) => void
       <LiftingProfileCard />
       <div className="group" style={{ marginTop: 12 }}>
         <DevicesRow />
+        <BuddiesRow />
       </div>
 
       <div className="section-header">{t("People")}</div>
