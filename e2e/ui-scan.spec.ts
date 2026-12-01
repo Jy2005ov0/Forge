@@ -200,9 +200,24 @@ async function scan(browser: Browser, device: (typeof DEVICES)[number], scheme: 
   await page.getByRole("tab", { name: "Nutrition" }).click();
   await audit(page, "Plan · nutrition", issues);
 
+  // ── New in 1.1: camera coach, recipe, watch & band, buddies ──
+  await tab("Train");
+  await page.getByTestId("camera-coach").click();
+  await audit(page, "Camera coach", issues);
+  await page.getByRole("dialog").last().getByRole("button", { name: /^Close$/ }).click();
+  await tab("Food");
+  await page.getByTestId("recipe-tile").click();
+  await audit(page, "Cook a recipe", issues);
+  await page.getByRole("dialog").last().getByRole("button", { name: /^Close$/ }).click();
+
   // ── Profile ────────────────────────────────────────
   await tab("Profile");
   await audit(page, "Profile", issues);
+  for (const [row, name] of [["devices-row", "Watch & band"], ["buddies-row", "Workout buddies"]] as const) {
+    await page.getByTestId(row).click();
+    await audit(page, name, issues);
+    await page.getByRole("dialog").last().getByRole("button", { name: /^Close$/ }).click();
+  }
   for (const section of ["Allergies", "Reminders", "Language", "Data"]) {
     await page.locator(".section-header", { hasText: section }).first().scrollIntoViewIfNeeded();
     await audit(page, `Profile · ${section}`, issues);
