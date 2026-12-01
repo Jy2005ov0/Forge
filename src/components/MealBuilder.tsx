@@ -87,7 +87,7 @@ export function MealBuilder({ open, onClose, initial }: { open: boolean; onClose
                 <div className="row" key={idx}>
                   <FoodIcon name={it.name} size={36} />
                   <div className="row-main">
-                    <div className="row-title">{it.name}</div>
+                    <div className="row-title wrap-2">{it.name}</div>
                     <div className="row-sub">
                       {round(n.kcal)} kcal · P {round(n.protein)} · C {round(n.carbs)} · F {round(n.fat)}
                     </div>
@@ -313,7 +313,7 @@ export function RecipeBuilder({ open, onClose }: { open: boolean; onClose: () =>
             <div className="row" key={idx}>
               <FoodIcon name={it.name} size={36} />
               <div className="row-main">
-                <div className="row-title">{it.name}</div>
+                <div className="row-title wrap-2">{it.name}</div>
                 <div className="row-sub">{round(scale(it.per100, it.grams).kcal)} kcal</div>
               </div>
               <input

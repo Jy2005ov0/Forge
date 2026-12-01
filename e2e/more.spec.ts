@@ -39,6 +39,7 @@ test("Cook a recipe: ingredients and portions become a food to log by the portio
   await expect(sheet.locator(".row-title")).toHaveCount(2);
   await sheet.getByRole("button", { name: "More Portions" }).click();
   await expect(sheet.getByTestId("recipe-portion")).toContainText("kcal");
+  if (process.env.SH) await page.screenshot({ path: `${process.env.SH}/9-recipe.png` });
   const perPortion = Number(await sheet.getByTestId("recipe-portion").locator(".big-number").textContent());
   expect(perPortion).toBeGreaterThan(50);
   await sheet.getByTestId("recipe-save").click();
@@ -61,10 +62,16 @@ test("Records timeline and a rest-day suggestion after a bad night", async ({ pa
   const card = page.getByTestId("readiness");
   await expect(card).toContainText("A rest day would do you good");
   await expect(card).toContainText("short sleep, low energy, no rest day in a while");
+  if (process.env.SH) {
+    await card.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: `${process.env.SH}/10-rest-day.png` });
+  }
   // The records timeline: four times the bench went up.
   await page.getByTestId("records-more").click();
   await expect(top(page).getByTestId("records-timeline")).toContainText("4 records so far");
   await expect(top(page).getByTestId("records-timeline").locator(".row").first()).toContainText("72.5 kg × 5");
+  await page.waitForTimeout(500);
+  if (process.env.SH) await page.screenshot({ path: `${process.env.SH}/11-records-timeline.png` });
   await top(page).getByRole("button", { name: /^Close$/ }).click();
   // Recovery: an easy walk and a stretch.
   await card.getByTestId("recovery-session").click();
@@ -105,6 +112,7 @@ test("Workout buddies: add a friend from their code, cheer them, and keep the ne
   await sheet.getByTestId("add-buddy").click();
   await expect(sheet.getByTestId("buddy-list")).toContainText("5 workouts");
   await expect(sheet.getByTestId("buddy-list").locator(".row")).toHaveCount(1);
+  if (process.env.SH) await page.screenshot({ path: `${process.env.SH}/12-buddies.png` });
   // Cheer: the message is ready to send.
   await sheet.getByRole("button", { name: "Cheer Aisyah" }).click();
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain("Aisyah, 3 weeks in a row of training");
