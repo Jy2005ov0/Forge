@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Bluetooth, ChevronRight, HeartPulse, RefreshCw, Watch } from "lucide-react";
 import { t, useLanguage } from "../i18n";
 import { connectHealth, disconnectHealth, healthAppName, openHealthSettings, syncHealth } from "../lib/health";
-import { bluetoothSupported, forgetBand, pairBand, reconnectBand, useHeart } from "../lib/heartRate";
+import { bluetoothSupported, findBands, forgetBand, ownPicker, pairBand, pairWith, reconnectBand, useHeart, type FoundBand } from "../lib/heartRate";
 import { ZONE_COLORS, ZONE_FLOOR, ZONE_NAMES, maxHrOf, zoneOf } from "../lib/hrZones";
 import { platform } from "../lib/platform";
 import { actions, useStore } from "../lib/store";
@@ -66,7 +66,9 @@ export function DevicesSheet({ open, onClose }: { open: boolean; onClose: () => 
     setBusy(null);
     showToast(r.summary ? t("Synced · {what}", { what: r.summary }) : t("Synced. Nothing new from your watch."));
   };
+  const [picking, setPicking] = useState(false);
   const pair = async () => {
+    if (!(devices.band && heart.status !== "on") && ownPicker()) return setPicking(true);
     setBusy("band");
     const r = devices.band && heart.status !== "on" ? (await reconnectBand(), { ok: true as const, name: devices.band.name }) : await pairBand();
     setBusy(null);
@@ -207,6 +209,7 @@ export function DevicesSheet({ open, onClose }: { open: boolean; onClose: () => 
         )}
       </p>
 
+      {picking && <BandPicker onClose={() => setPicking(false)} />}
       <details className="help-box">
         <summary>{t("How to connect a Xiaomi band")}</summary>
         <ol>
@@ -215,6 +218,85 @@ export function DevicesSheet({ open, onClose }: { open: boolean; onClose: () => 
           <li>{t("For live heart rate during a workout: bands with Heart rate broadcast (Xiaomi Smart Band 10, many Amazfit, Huawei and Garmin watches, and chest straps) can pair directly. Turn broadcast on in the band's settings, then tap Pair a band or strap.")}</li>
         </ol>
       </details>
+    </Sheet>
+  );
+}
+
+/** Forge's own list of bands and watches: connected ones first, then what's nearby. */
+function BandPicker({ onClose }: { onClose: () => void }) {
+  useLanguage();
+  const [list, setList] = useState<FoundBand[]>([]);
+  const [scanning, setScanning] = useState(true);
+  const [round, setRound] = useState(0);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [problem, setProblem] = useState("");
+  useEffect(() => {
+    let stop: (() => Promise<void>) | null = null;
+    let done = false;
+    setScanning(true);
+    findBands((l) => !done && setList(l))
+      .then((s) => {
+        stop = s;
+        if (done) void s();
+      })
+      .catch((e) => setProblem(t("Couldn't look for bands: {msg}", { msg: (e as Error).message ?? String(e) })));
+    const timer = setTimeout(() => setScanning(false), 15_000);
+    return () => {
+      done = true;
+      clearTimeout(timer);
+      void stop?.();
+    };
+  }, [round]);
+  const pick = async (b: FoundBand) => {
+    setBusy(b.id);
+    setProblem("");
+    const r = await pairWith(b);
+    setBusy(null);
+    if (r.ok) {
+      showToast(t("{name} connected", { name: r.name }));
+      onClose();
+    } else setProblem(r.message);
+  };
+  return (
+    <Sheet open onClose={onClose} title={t("Pair a band or strap")}>
+      <p className="footnote" style={{ marginTop: 0 }}>
+        {t("Bands already connected to this phone are listed too. Turn on Heart rate broadcast on the band first if it has it.")}
+      </p>
+      {problem && (
+        <div className="warn-box" role="alert" data-testid="band-problem">
+          <p className="footnote warn-note" style={{ margin: 0 }}>
+            {problem}
+          </p>
+        </div>
+      )}
+      <div className="section-header">{scanning ? t("Looking for bands…") : t("Found")}</div>
+      {list.length ? (
+        <div className="group" data-testid="band-list">
+          {list.map((b) => (
+            <button key={b.id} className="row with-icon" onClick={() => void pick(b)} disabled={!!busy}>
+              <div className="icon-tile" style={{ background: b.hr ? "var(--red)" : "var(--gray, #8e8e93)" }}>
+                {b.hr ? <HeartPulse size={17} /> : <Bluetooth size={17} />}
+              </div>
+              <div className="row-main">
+                <div className="row-title">{b.name}</div>
+                <div className="row-sub">
+                  {busy === b.id
+                    ? t("Connecting…")
+                    : [b.hr ? t("Sends heart rate") : null, b.connected ? t("Connected to this phone") : t("Nearby")].filter(Boolean).join(" · ")}
+                </div>
+              </div>
+              <ChevronRight size={16} className="chev" />
+            </button>
+          ))}
+        </div>
+      ) : (
+        !scanning && <p className="footnote">{t("No bands found. Make sure Bluetooth is on and the band is close by, with Heart rate broadcast turned on.")}</p>
+      )}
+      {!scanning && (
+        <button className="btn secondary" style={{ marginTop: 14 }} onClick={() => setRound((r) => r + 1)} data-testid="band-rescan">
+          <RefreshCw size={18} /> {t("Look again")}
+        </button>
+      )}
     </Sheet>
   );
 }

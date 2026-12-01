@@ -79,3 +79,17 @@ describe("Apple Health / Health Connect", () => {
     expect(yoga.distanceM).toBeUndefined();
   });
 });
+
+describe("band picker order", async () => {
+  const { rankBands } = await import("./heartRate");
+  it("puts bands sending heart rate first, then ones connected to the phone, then the strongest signal", () => {
+    const list = rankBands([
+      { id: "a", name: "Speaker", hr: false, connected: false, rssi: -30 },
+      { id: "b", name: "Band 9", hr: false, connected: true },
+      { id: "c", name: "Strap far", hr: true, connected: false, rssi: -90 },
+      { id: "d", name: "Band 10", hr: true, connected: true },
+      { id: "e", name: "Strap near", hr: true, connected: false, rssi: -50 },
+    ]);
+    expect(list.map((b) => b.name)).toEqual(["Band 10", "Strap near", "Strap far", "Band 9", "Speaker"]);
+  });
+});

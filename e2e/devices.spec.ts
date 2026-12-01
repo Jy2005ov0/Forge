@@ -148,3 +148,34 @@ test("Apple Health on an app installed with a free Apple ID: a clear note, not a
   await expect(top(page).getByTestId("blocked-pair")).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+test("Pairing lists bands already connected to the phone, puts the ones sending heart rate first, and explains a band that can't", async ({ page }) => {
+  const errors = await open(page);
+  await page.addInitScript(() => {
+    (window as unknown as { __forgeHr: object }).__forgeHr = {
+      name: "unused",
+      devices: [
+        { id: "spk", name: "JBL Flip 6", hr: false, connected: false, rssi: -40 },
+        { id: "b9", name: "Xiaomi Smart Band 9", hr: false, connected: true },
+        { id: "b10", name: "Xiaomi Smart Band 10", hr: true, connected: true },
+      ],
+    };
+  });
+  await page.reload();
+  await tab(page, "Profile");
+  await page.getByTestId("devices-row").click();
+  await top(page).getByTestId("pair-band").click();
+  const picker = top(page);
+  await expect(picker).toContainText("Bands already connected to this phone are listed too");
+  const rows = picker.getByTestId("band-list").locator(".row-title");
+  await expect(rows).toHaveText(["Xiaomi Smart Band 10", "Xiaomi Smart Band 9", "JBL Flip 6"]);
+  await expect(picker.getByTestId("band-list")).toContainText("Sends heart rate · Connected to this phone");
+  if (process.env.SH) await page.screenshot({ path: `${process.env.SH}/band-picker.png` });
+  // The Band 9 connects to Mi Fitness but doesn't share heart rate: say so, and stay on the list.
+  await picker.getByRole("button", { name: /Xiaomi Smart Band 9/ }).click();
+  await expect(picker.getByTestId("band-problem")).toContainText("Xiaomi Smart Band 9 doesn't share heart rate over Bluetooth");
+  await picker.getByRole("button", { name: /Xiaomi Smart Band 10/ }).click();
+  await expect(top(page).getByTestId("band-status")).toContainText("Xiaomi Smart Band 10");
+  await expect(page.getByTestId("band-list")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});

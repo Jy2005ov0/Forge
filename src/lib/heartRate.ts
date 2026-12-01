@@ -2,7 +2,7 @@ import { BleClient, numberToUUID } from "@capacitor-community/bluetooth-le";
 import { useSyncExternalStore } from "react";
 import { t } from "../i18n";
 import { maxHrOf, parseHeartRate, summarize } from "./hrZones";
-import { isNative } from "./platform";
+import { isNative, platform } from "./platform";
 import { actions, getState, subscribe } from "./store";
 
 // Live heart rate from a band, watch or chest strap over Bluetooth, using the standard Heart Rate
@@ -60,7 +60,11 @@ async function init() {
   initialized = true;
 }
 
-async function listen(deviceId: string, name: string) {
+/** The device connected but has no Heart Rate service (e.g. a Xiaomi Smart Band 9, or broadcast off). */
+class NoHeartRate extends Error {}
+const sameUuid = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+
+async function listen(deviceId: string, name: string, check = false) {
   emit({ status: "connecting", name });
   await BleClient.connect(deviceId, () => {
     emit({ status: "lost" });
@@ -69,6 +73,13 @@ async function listen(deviceId: string, name: string) {
       if (getState().devices.band?.id === deviceId && snap.status === "lost") void listen(deviceId, name).catch(() => emit({ status: "lost" }));
     }, 5000);
   });
+  if (check) {
+    const services = await BleClient.getServices(deviceId);
+    if (!services.some((x) => sameUuid(x.uuid, HR_SERVICE))) {
+      await BleClient.disconnect(deviceId).catch(() => {});
+      throw new NoHeartRate();
+    }
+  }
   await BleClient.startNotifications(deviceId, HR_SERVICE, HR_MEASUREMENT, (v) => {
     const bpm = parseHeartRate(v);
     if (bpm) onReading(bpm);
@@ -76,7 +87,95 @@ async function listen(deviceId: string, name: string) {
   emit({ status: "on" });
 }
 
-/** Look for a band or strap sending heart rate, and pair with the one the person picks. */
+/** A device found while looking for bands. */
+export interface FoundBand {
+  id: string;
+  name: string;
+  /** It says it sends heart rate (the standard Heart Rate service). */
+  hr: boolean;
+  /** Already connected to this phone (e.g. through Mi Fitness), or paired in Bluetooth settings. */
+  connected: boolean;
+  rssi?: number;
+}
+type FakeHr = { name: string; devices?: FoundBand[] };
+const fakeHr = () => (globalThis as { __forgeHr?: FakeHr }).__forgeHr;
+
+/** Whether pairing uses Forge's own list (on the phone) rather than the browser's chooser. */
+export const ownPicker = () => isNative || !!fakeHr()?.devices;
+
+/** Best first: sends heart rate, then already connected, then the strongest signal. */
+export const rankBands = (list: FoundBand[]) =>
+  [...list].sort((a, b) => Number(b.hr) - Number(a.hr) || Number(b.connected) - Number(a.connected) || (b.rssi ?? -999) - (a.rssi ?? -999) || a.name.localeCompare(b.name));
+
+/**
+ * Look for bands and watches: the ones already connected to the phone (a band connected to its own
+ * app stops advertising, so a scan alone never finds it), the ones paired in Bluetooth settings
+ * (Android), and anything nearby. Calls `onList` as the list grows; returns a function that stops.
+ */
+export async function findBands(onList: (list: FoundBand[]) => void): Promise<() => Promise<void>> {
+  const found = new Map<string, FoundBand>();
+  const add = (b: FoundBand) => {
+    const old = found.get(b.id);
+    found.set(b.id, old ? { ...old, ...b, hr: old.hr || b.hr, connected: old.connected || b.connected, name: b.name || old.name } : b);
+    onList(rankBands([...found.values()]));
+  };
+  const fake = fakeHr();
+  if (fake?.devices) {
+    fake.devices.forEach(add);
+    return async () => {};
+  }
+  await init();
+  // Connected to this phone and sending heart rate (iOS only returns devices with the service asked for).
+  for (const d of await BleClient.getConnectedDevices([HR_SERVICE]).catch(() => []))
+    add({ id: d.deviceId, name: d.name || t("Heart-rate band"), hr: platform === "ios", connected: true });
+  if (platform === "android") {
+    for (const d of await BleClient.getBondedDevices().catch(() => [])) if (d.name) add({ id: d.deviceId, name: d.name, hr: false, connected: true });
+  }
+  let scanning = true;
+  await BleClient.requestLEScan({}, (r) => {
+    const name = r.localName || r.device.name;
+    const hr = !!r.uuids?.some((u) => sameUuid(u, HR_SERVICE));
+    if (!name && !hr) return; // nameless beacons, TVs, earbuds' second half…
+    add({ id: r.device.deviceId, name: name || t("Heart-rate band"), hr, connected: false, rssi: r.rssi });
+  });
+  const timer = setTimeout(() => void stop(), 15_000);
+  async function stop() {
+    if (!scanning) return;
+    scanning = false;
+    clearTimeout(timer);
+    await BleClient.stopLEScan().catch(() => {});
+  }
+  return stop;
+}
+
+/** Connect to the band picked from the list, if it sends heart rate. */
+export async function pairWith(b: FoundBand): Promise<{ ok: true; name: string } | { ok: false; message: string }> {
+  const fake = fakeHr();
+  if (fake?.devices) {
+    if (!b.hr) return { ok: false, message: noHrMessage(b.name) };
+    actions.setDevices({ band: { id: "test-band", name: b.name } });
+    emit({ status: "on", name: b.name });
+    return { ok: true, name: b.name };
+  }
+  try {
+    await init();
+    await listen(b.id, b.name, true);
+    actions.setDevices({ band: { id: b.id, name: b.name } });
+    return { ok: true, name: b.name };
+  } catch (e) {
+    emit({ status: getState().devices.band ? "lost" : "off", name: getState().devices.band?.name });
+    if (e instanceof NoHeartRate) return { ok: false, message: noHrMessage(b.name) };
+    return { ok: false, message: t("Couldn't connect: {msg}", { msg: (e as Error).message ?? String(e) }) };
+  }
+}
+
+const noHrMessage = (name: string) =>
+  t("{name} doesn't share heart rate over Bluetooth. If it has Heart rate broadcast (Xiaomi Smart Band 10, many Amazfit, Huawei and Garmin watches), turn it on in the band's settings and try again. Bands without it, like the Xiaomi Smart Band 9, can still bring their heart rate in through {app} after a workout.", {
+    name,
+    app: platform === "ios" ? "Apple Health" : "Health Connect",
+  });
+
+/** Look for a band or strap sending heart rate with the browser's chooser, and pair with the one picked. */
 export async function pairBand(): Promise<{ ok: true; name: string } | { ok: false; message: string }> {
   // Tests stand in for a real band.
   const fake = (globalThis as { __forgeHr?: { name: string } }).__forgeHr;
