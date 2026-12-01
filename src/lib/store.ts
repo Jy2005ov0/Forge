@@ -3,7 +3,7 @@ import type { SplitId } from "./fitness";
 import type { ProgramState } from "./programs";
 import type { BlockState } from "./block";
 import { readDurable, writeDurable } from "./platform";
-import type { Challenge, CustomMeal, DayStats, Exercise, Food, LogEntry, MealPrefs, Measurement, PeriodEntry, PlannedMeal, Profile, ProgressPhoto, Reminders, Routine, Supplement, WeightEntry, WorkoutSession } from "./types";
+import type { Challenge, CustomMeal, DayStats, Devices, Exercise, Food, LogEntry, MealPrefs, Measurement, PeriodEntry, PlannedMeal, Profile, ProgressPhoto, Reminders, Routine, Supplement, WeightEntry, WorkoutSession } from "./types";
 
 export interface AppState {
   profile: Profile;
@@ -57,6 +57,8 @@ export interface AppState {
   block: BlockState | null;
   /** Preferences for the daily meal ideas. */
   mealPrefs: MealPrefs;
+  /** Watches, bands and Apple Health / Health Connect. */
+  devices: Devices;
   /** Text size for easier reading (shared by everyone on the phone). */
   textSize: "normal" | "large" | "xlarge";
   /** IDs of deleted entries, so a delete on one device isn't undone by another during sync. */
@@ -179,6 +181,7 @@ const initial: AppState = {
   planOrder: {},
   program: null,
   block: null,
+  devices: { health: false },
   textSize: "normal",
   deleted: [],
   stamps: {},
@@ -410,10 +413,10 @@ export const actions = {
     }));
   },
   /** Record today's weight (one entry per day) and update the profile so targets follow. */
-  logWeight(kg: number, date = todayKey()) {
+  logWeight(kg: number, date = todayKey(), fromHealth = false) {
     setState((s) => {
       const existing = s.weights.find((w) => w.date === date);
-      const entry: WeightEntry = { id: existing?.id ?? uid(), date, kg, createdAt: Date.now() };
+      const entry: WeightEntry = { id: existing?.id ?? uid(), date, kg, createdAt: Date.now(), ...(fromHealth ? { fromHealth } : {}) };
       const weights = [...s.weights.filter((w) => w.date !== date), entry].sort((a, b) => a.date.localeCompare(b.date));
       const latest = weights[weights.length - 1];
       return { weights, profile: latest.id === entry.id ? { ...s.profile, weightKg: kg } : s.profile };
@@ -470,11 +473,23 @@ export const actions = {
 
   // ── Daily check-in, steps and supplements ──
   setCheckIn(date: string, c: Pick<DayStats, "sleepH" | "bed" | "wake" | "mood" | "energy">) {
-    actions.updateDay(date, (d) => ({ ...d, ...c }));
+    actions.updateDay(date, (d) => ({ ...d, ...c, sleepFrom: c.sleepH !== undefined ? undefined : d.sleepFrom }));
   },
   setSteps(date: string, steps: number) {
-    if ((state.days.find((d) => d.id === date)?.steps ?? -1) === steps) return;
-    actions.updateDay(date, (d) => ({ ...d, steps }));
+    // A watch or band usually counts more (it's worn all day): the day shows the higher count.
+    const day = state.days.find((d) => d.id === date);
+    const best = Math.max(steps, day?.healthSteps ?? 0);
+    if ((day?.steps ?? -1) === best) return;
+    actions.updateDay(date, (d) => ({ ...d, steps: best }));
+  },
+  /** Steps, sleep and resting heart rate from Apple Health / Health Connect. Sleep entered by hand is kept. */
+  setHealthDay(date: string, h: { steps?: number; sleepH?: number; restingHr?: number }) {
+    const day = state.days.find((d) => d.id === date);
+    const steps = h.steps !== undefined ? Math.max(h.steps, day?.steps ?? 0) : day?.steps;
+    const sleep = h.sleepH !== undefined && (day?.sleepH === undefined || day.sleepFrom === "health") ? { sleepH: h.sleepH, sleepFrom: "health" as const } : {};
+    const next = { healthSteps: h.steps ?? day?.healthSteps, steps, restingHr: h.restingHr ?? day?.restingHr, ...sleep };
+    if (day && (Object.keys(next) as (keyof typeof next)[]).every((k) => day[k] === next[k])) return;
+    actions.updateDay(date, (d) => ({ ...d, ...next }));
   },
   saveSupplement(x: Supplement) {
     setState((s) => ({ supplements: [...s.supplements.filter((y) => y.id !== x.id), x].sort((a, b) => a.createdAt - b.createdAt) }));
@@ -637,6 +652,9 @@ export const actions = {
   },
   setTheme(theme: AppState["theme"]) {
     setState({ theme });
+  },
+  setDevices(d: Partial<Devices>) {
+    setState((s) => ({ devices: { ...s.devices, ...d } }));
   },
   setLook(look: AppState["look"]) {
     setState({ look });

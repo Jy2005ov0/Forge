@@ -1,3 +1,4 @@
+import { LiveHeart } from "./Devices";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Pause, Play, SkipForward, Square, Timer } from "lucide-react";
 import { locale, t, useLanguage } from "../i18n";
@@ -171,6 +172,9 @@ function IntervalSheet({ open, onClose }: { open: boolean; onClose: () => void }
           </div>
           <div className="ivl-meta">
             {kind !== "prepare" ? t("Round {r} of {n}", { r: pos.phase.round, n: s.rounds }) : t("{n} rounds", { n: s.rounds })} · {t("{time} left", { time: mmss(Math.round(totalSeconds(s) - elapsed)) })}
+          </div>
+          <div style={{ display: "flex", justifyContent: "center", marginTop: 10 }}>
+            <LiveHeart />
           </div>
           <div className="ivl-buttons">
             <button className="btn secondary" aria-label={t("Stop")} onClick={() => finish(false)}>

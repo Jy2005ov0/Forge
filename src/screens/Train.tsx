@@ -1,3 +1,5 @@
+import { LiveHeart } from "../components/Devices";
+import { HeartWeekCard, WorkoutDetailSheet } from "../components/HeartZones";
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Calculator, Check, Clock, Dumbbell, Flame, Footprints, History, LogIn, LogOut, Plus, Share, Timer, Trash2, Trophy, Weight } from "lucide-react";
@@ -97,6 +99,7 @@ export function Train() {
   // Kept outside the screen so the countdown survives switching tabs.
   const [rest, setRestState] = useState(() => (lastRest && lastRest.endsAt > Date.now() ? lastRest : null));
   const [justFinished, setJustFinished] = useState<WorkoutSession | null>(null);
+  const [detail, setDetail] = useState<WorkoutSession | null>(null);
   const [feedbackDay, setFeedbackDay] = useState<{ template: string; title: string } | null>(null);
   const program = useStore((s) => s.program);
   const [tool, setTool] = useState<{ kind: "gym" | "run" | "strength"; kg?: number } | null>(null);
@@ -170,7 +173,10 @@ export function Train() {
             <span className="pulse" style={{ width: 7, height: 7 }} /> {t("LIVE")}
           </span>
         </div>
-        <p className="subtitle">{t("Clocked in at {time}", { time: new Date(active.startedAt).toLocaleTimeString(locale(), { hour: "numeric", minute: "2-digit" }) })}</p>
+        <div className="subtitle" style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+          <span>{t("Clocked in at {time}", { time: new Date(active.startedAt).toLocaleTimeString(locale(), { hour: "numeric", minute: "2-digit" }) })}</span>
+          <LiveHeart />
+        </div>
 
         <div className="card">
           <div className="stat-grid">
@@ -560,6 +566,8 @@ export function Train() {
         </div>
       </div>
 
+      <HeartWeekCard />
+
       <div className="section-header">{t("Consistency")}</div>
       <WorkoutCalendar />
       <ProgressLinks onStrength={() => setTool({ kind: "strength" })} />
@@ -608,13 +616,14 @@ export function Train() {
               <div className="icon-tile" style={{ background: "var(--orange)" }}>
                 <Dumbbell size={17} />
               </div>
-              <div className="row-main">
+              <button className="row-main" style={{ textAlign: "left" }} onClick={() => setDetail(s)} aria-label={t("Details of {title}", { title: exName(s.title) })}>
                 <div className="row-title">{exName(s.title)}</div>
                 <div className="row-sub">
                   {new Date(s.startedAt).toLocaleDateString(locale(), { weekday: "short", day: "numeric", month: "short" })} ·{" "}
                   {s.distanceM ? runSummary(s.distanceM, sessionMinutes(s)) : `${formatDuration(sessionMinutes(s))} · ${plural(s.exercises.length, "exercise")}`}
+                  {s.hr ? ` · ♥ ${s.hr.avg}` : ""}
                 </div>
-              </div>
+              </button>
               <span className="row-value">{s.kcal} kcal</span>
               <button className="icon-btn" aria-label={t("Share {title}", { title: s.title })} onClick={() => shareWorkout(s)}>
                 <Share size={15} />
@@ -634,6 +643,7 @@ export function Train() {
         )}
       </div>
 
+      <WorkoutDetailSheet session={detail} onClose={() => setDetail(null)} />
       <GymToolsSheet open={tool?.kind === "gym"} initialKg={tool?.kg} onClose={() => setTool(null)} />
       <RunTracker open={tool?.kind === "run"} onClose={() => setTool(null)} />
       <StrengthSheet open={tool?.kind === "strength"} onClose={() => setTool(null)} />

@@ -1,3 +1,4 @@
+import { LiveHeart } from "./Devices";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronRight, Dumbbell, History, Link2, MapPin, Pause, Play, Plus, Square, Trash2 } from "lucide-react";
 import { locale, t, useLanguage } from "../i18n";
@@ -351,8 +352,8 @@ export function WorkoutCalendar() {
   const level = (min: number) => (min <= 0 ? 0 : min < 30 ? 1 : min < 60 ? 2 : 3);
   return (
     <div className="card" data-testid="workout-calendar">
-      <div className="tile-title">{t("{n} training days in 12 weeks", { n: trained })}</div>
-      <div className="heatmap" role="img" aria-label={t("{n} training days in 12 weeks", { n: trained })}>
+      <div className="tile-title">{trained === 1 ? t("1 training day in 12 weeks") : t("{n} training days in 12 weeks", { n: trained })}</div>
+      <div className="heatmap" role="img" aria-label={trained === 1 ? t("1 training day in 12 weeks") : t("{n} training days in 12 weeks", { n: trained })}>
         {days.map((x) => (
           <span key={x} className={`hm l${x > today ? "x" : level(map.get(x) ?? 0)}`} title={`${x}${map.get(x) ? ` · ${map.get(x)} min` : ""}`} />
         ))}
@@ -480,6 +481,11 @@ export function RunTracker({ open, onClose }: { open: boolean; onClose: () => vo
       {status === "idle" && (
         <div style={{ marginTop: 12 }}>
           <Segmented value={mode} onChange={setRunMode} ariaLabel={t("Activity")} options={[{ value: "run", label: t("Run") }, { value: "walk", label: t("Walk") }]} />
+        </div>
+      )}
+      {status !== "idle" && (
+        <div style={{ marginTop: 10, display: "flex", justifyContent: "center" }}>
+          <LiveHeart />
         </div>
       )}
       <div className="card run-stats" style={{ marginTop: 12 }} data-testid="run-stats">

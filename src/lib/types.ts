@@ -55,6 +55,8 @@ export type Experience = "beginner" | "intermediate" | "advanced";
 
 export interface Profile {
   name: string;
+  /** Highest heart rate, if the person knows theirs; otherwise worked out from age. */
+  maxHr?: number;
   /** A daily calorie target the person chose themselves; unset means worked out from their profile. */
   kcalTarget?: number;
   sex: Sex;
@@ -147,6 +149,8 @@ export interface WeightEntry {
   date: string;
   kg: number;
   createdAt: number;
+  /** Brought in from Apple Health / Health Connect (a smart scale or watch). */
+  fromHealth?: boolean;
 }
 
 /** Per-day extras. The id is the date (YYYY-MM-DD). */
@@ -159,6 +163,12 @@ export interface DayStats {
   steps?: number;
   /** Morning check-in: hours slept, mood and energy (1–5). */
   sleepH?: number;
+  /** Where the sleep hours came from: a watch or band through Apple Health / Health Connect. */
+  sleepFrom?: "health";
+  /** Steps from a watch or band (Apple Health / Health Connect), kept apart from the phone's count. */
+  healthSteps?: number;
+  /** Resting heart rate that day, from a watch or band. */
+  restingHr?: number;
   /** Bedtime and wake-up time ("23:15", "07:00") set on the sleep clock. */
   bed?: string;
   wake?: string;
@@ -318,6 +328,30 @@ export interface WorkoutSession {
   splits?: number[];
   movingS?: number;
   route?: [number, number][];
+  /** Heart rate during the workout, from a band, watch or chest strap. */
+  hr?: HeartSummary;
+  /** Brought in from Apple Health / Health Connect (its id there), so it's only added once. */
+  healthId?: string;
+  /** The app or device that recorded it, for workouts brought in from a watch. */
+  source?: string;
+}
+
+/** Heart rate over a workout: average, peak, and seconds spent in each of the 5 zones. */
+export interface HeartSummary {
+  avg: number;
+  max: number;
+  zones: [number, number, number, number, number];
+  /** One reading every ~10 s: [seconds from the start, bpm], for the chart. */
+  points?: [number, number][];
+}
+
+/** Watches, bands and the phone's health app, connected for the person using the app. */
+export interface Devices {
+  /** Apple Health (iPhone) or Health Connect (Android) is connected. */
+  health: boolean;
+  healthSyncAt?: number;
+  /** The heart-rate band or strap paired over Bluetooth. */
+  band?: { id: string; name: string };
 }
 
 export interface CustomMeal {

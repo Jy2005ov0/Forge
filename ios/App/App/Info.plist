@@ -64,8 +64,14 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
+	<key>NSHealthShareUsageDescription</key>
+	<string>Bring in steps, sleep, heart rate, weigh-ins and workouts from your watch or band (Mi Fitness, Zepp, Apple Watch and others).</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>Save the weigh-ins you log in Forge to Apple Health.</string>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>Connect to your heart-rate band, watch or chest strap to show your heart rate live while you train.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Scan barcodes, and take your profile picture and progress photos. Photos stay on your phone.</string>
+	<string>Scan barcodes, take your profile picture and progress photos, and let the camera coach count your reps. Photos and video stay on your phone.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Choose a profile picture or progress photo from your library. Photos stay on your phone.</string>
 	<key>NSSupportsLiveActivities</key>

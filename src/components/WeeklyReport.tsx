@@ -1,5 +1,6 @@
-import { useMemo } from "react";
-import { CalendarRange, Lightbulb, Moon } from "lucide-react";
+import { useMemo, useState } from "react";
+import { CalendarRange, Lightbulb, Moon, Share2 } from "lucide-react";
+import { RecapSheet } from "./Recap";
 import { locale, t, useLanguage } from "../i18n";
 import { round, targets } from "../lib/nutrition";
 import { waterGoalMl } from "../lib/progress";
@@ -35,6 +36,7 @@ export function WeeklyReportSheet({ open, onClose }: { open: boolean; onClose: (
   const tg = targets(profile);
   const r = useMemo(() => weeklyReport(log, days, sessions, tg, today, waterGoalMl(profile)), [log, days, sessions, today, profile]); // eslint-disable-line react-hooks/exhaustive-deps
   const sleep = useMemo(() => sleepInsight(days, sessions), [days, sessions]);
+  const [recap, setRecap] = useState(false);
   const rows = r.avg
     ? [
         { k: t("Calories"), v: r.avg.kcal, goal: tg.kcal, unit: "kcal", color: "var(--orange)", limit: false },
@@ -135,6 +137,10 @@ export function WeeklyReportSheet({ open, onClose }: { open: boolean; onClose: (
             : t("Do the morning check-in for a couple of weeks and Forge will show how your sleep affects your energy and training.")}
         </div>
       </div>
+      <button className="btn secondary" style={{ marginTop: 14 }} onClick={() => setRecap(true)} data-testid="open-recap">
+        <Share2 size={18} /> {t("Share my week")}
+      </button>
+      <RecapSheet open={recap} onClose={() => setRecap(false)} />
     </Sheet>
   );
 }

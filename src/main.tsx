@@ -1,3 +1,5 @@
+import { startHealth } from "./lib/health";
+import { startHeartRate } from "./lib/heartRate";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { MotionConfig } from "motion/react";
@@ -28,6 +30,8 @@ hydrate().finally(() => {
   applyTheme(getState().theme);
   document.documentElement.lang = getState().language === "zh" ? "zh-CN" : getState().language === "ms" ? "ms-MY" : "en";
   startNativeServices();
+  startHealth();
+  startHeartRate();
   createRoot(document.getElementById("root")!).render(
     <StrictMode>
       <MotionConfig reducedMotion="user">

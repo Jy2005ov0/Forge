@@ -1,3 +1,4 @@
+import { RecapBanner } from "../components/Recap";
 import { useMemo, useRef, useState } from "react";
 import { motion, useMotionValue, useTransform } from "motion/react";
 import {
@@ -507,6 +508,8 @@ export function Today({
           <ChevronRight size={18} />
         </motion.button>
       )}
+
+      <RecapBanner />
 
       <div className="card">
         <div

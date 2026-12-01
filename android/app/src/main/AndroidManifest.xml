@@ -66,6 +66,9 @@
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
     <!-- Voice logging. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- The camera coach watches you train to recognise the exercise and count reps (on the phone). -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
     <queries>
         <intent>
             <action android:name="android.speech.RecognitionService" />
