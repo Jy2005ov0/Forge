@@ -80,12 +80,12 @@ function front(opts: { raise?: number; elbow?: number; feet?: number; wristOverh
 }
 
 /** Run a move: `pose(p)` for p going 0 → 1 → 0 each rep. */
-function run(pose: (p: number) => Frame, reps: number, opts: { lock?: MoveId; perRep?: number; restFrames?: number } = {}) {
+function run(pose: (p: number) => Frame, reps: number, opts: { lock?: MoveId; perRep?: number; restFrames?: number; ms?: number } = {}) {
   let s = newCoach(opts.lock ?? null);
   let t = 0;
   const per = opts.perRep ?? 50;
   const push = (f: Frame) => {
-    s = step(s, features(f), (t += 33));
+    s = step(s, features(f), (t += opts.ms ?? 33));
   };
   for (let i = 0; i < (opts.restFrames ?? 10); i++) push(pose(0));
   for (let r = 0; r < reps; r++) for (let i = 0; i < per; i++) push(pose(Math.sin((i / per) * Math.PI)));
@@ -150,5 +150,17 @@ describe("camera coach", () => {
     s = step(s, features(f), 33);
     expect(features(f)).toBeNull();
     expect(s.reps).toBe(0);
+  });
+  it("still counts when the phone only manages 15 frames a second", () => {
+    // The app detects at most ~15 times a second so the screen stays responsive.
+    const sq = run((p) => sideLegs(p * 100, p * 35), 6, { perRep: 25, ms: 66 });
+    expect(sq.move).toBe("squat");
+    expect(sq.reps).toBe(6);
+    const jacks = run((p) => front({ raise: p * 170, feet: 0.1 + p * 0.25 }), 10, { perRep: 12, ms: 66 });
+    expect(jacks.move).toBe("jack");
+    expect(jacks.reps).toBe(10);
+    const push = run((p) => prone(0.23 - p * 0.12), 5, { perRep: 25, ms: 66 });
+    expect(push.move).toBe("pushup");
+    expect(push.reps).toBe(5);
   });
 });

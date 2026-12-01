@@ -11,18 +11,15 @@ export function loadPose(): Promise<PoseLandmarker> {
     const { FilesetResolver, PoseLandmarker } = await import("@mediapipe/tasks-vision");
     const base = new URL("pose/", document.baseURI).href.replace(/\/$/, "");
     const fileset = await FilesetResolver.forVisionTasks(base);
-    const options = (delegate: "GPU" | "CPU") => ({
-      baseOptions: { modelAssetPath: `${base}/pose_landmarker_lite.task`, delegate },
-      runningMode: "VIDEO" as const,
+    // CPU, not GPU: the GPU path compiles its shaders on the first frame, which froze the
+    // screen for seconds on phones; the lite model on the CPU takes ~20–60 ms a frame.
+    return PoseLandmarker.createFromOptions(fileset, {
+      baseOptions: { modelAssetPath: `${base}/pose_landmarker_lite.task`, delegate: "CPU" },
+      runningMode: "VIDEO",
       numPoses: 1,
       minPoseDetectionConfidence: 0.5,
       minTrackingConfidence: 0.5,
     });
-    try {
-      return await PoseLandmarker.createFromOptions(fileset, options("GPU"));
-    } catch {
-      return await PoseLandmarker.createFromOptions(fileset, options("CPU"));
-    }
   })().catch((e) => {
     loading = null;
     throw e;

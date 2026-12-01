@@ -4994,19 +4994,22 @@ html[data-text="xlarge"] body {
 }
 
 /* ── Camera coach ─────────────────────────────────────── */
-.coach {
+.cam-coach {
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
+/* The box takes the camera picture's own shape (--ar = width / height): as tall as fits
+   (half the screen) without being wider than the sheet, so the picture fills it exactly. */
 .coach-stage {
   position: relative;
   border-radius: 20px;
   overflow: hidden;
   background: #070a12;
-  aspect-ratio: 3 / 4;
-  max-height: 48dvh;
-  width: 100%;
+  aspect-ratio: var(--ar, 0.75);
+  height: min(50dvh, calc((100vw - 40px) / var(--ar, 0.75)));
+  max-width: 100%;
+  margin: 0 auto;
 }
 .coach-stage video,
 .coach-stage canvas {

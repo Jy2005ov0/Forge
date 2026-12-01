@@ -48,6 +48,8 @@ function CameraCoachSheet({ onClose }: { onClose: () => void }) {
   const [coach, setCoach] = useState<CoachState>(newCoach());
   const [sets, setSets] = useState<DoneSet[]>([]);
   const [summary, setSummary] = useState(false);
+  // The camera's real picture shape (width / height), so the box fits it exactly.
+  const [aspect, setAspect] = useState(3 / 4);
   const video = useRef<HTMLVideoElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -70,7 +72,9 @@ function CameraCoachSheet({ onClose }: { onClose: () => void }) {
       setStart.current = Date.now();
     }
     if (next.reps > prev.reps) haptic("light");
-    setCoach(next);
+    // Re-render only when something on screen changes, not on every frame.
+    const shown = (c: CoachState) => `${c.move}|${c.reps}|${Math.floor(c.held)}|${c.tip}`;
+    if (shown(next) !== shown(prev)) setCoach(next);
   };
 
   // The camera or the chosen video, and the pose model, frame by frame.
@@ -79,6 +83,7 @@ function CameraCoachSheet({ onClose }: { onClose: () => void }) {
     let stop = false;
     let stream: MediaStream | null = null;
     let raf = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const v = video.current!;
     setStatus("loading");
     startedAt.current ||= Date.now();
@@ -108,22 +113,32 @@ function CameraCoachSheet({ onClose }: { onClose: () => void }) {
           v.src = source.url;
           v.loop = false;
         }
+        const fit = () => v.videoWidth && v.videoHeight && setAspect(v.videoWidth / v.videoHeight);
+        v.addEventListener("loadedmetadata", fit);
+        v.addEventListener("resize", fit);
         await v.play();
+        fit();
+        // Let the picture show before the model starts loading (that takes a moment).
+        await new Promise((r) => setTimeout(r, 50));
         const model = await loadPose();
         if (stop) return;
         setStatus("running");
         let lastTime = -1;
+        let cost = 30;
+        // Detect at most ~15 times a second, and less on slow phones, so the screen and
+        // buttons always stay responsive: the phone gets at least as long idle as detecting.
         const tick = () => {
           if (stop) return;
           if (v.readyState >= 2 && v.currentTime !== lastTime) {
             lastTime = v.currentTime;
-            const f = detect(model, v, performance.now());
-            const aspect = v.videoWidth / (v.videoHeight || 1);
-            feed(f, aspect);
+            const t0 = performance.now();
+            const f = detect(model, v, t0);
+            cost = cost * 0.7 + (performance.now() - t0) * 0.3;
+            feed(f, v.videoWidth / (v.videoHeight || 1));
             draw(f);
           }
           if (source.kind === "file" && v.ended) return;
-          raf = requestAnimationFrame(tick);
+          timer = setTimeout(() => (raf = requestAnimationFrame(tick)), Math.max(66, cost * 1.2));
         };
         raf = requestAnimationFrame(tick);
       } catch (e) {
@@ -136,6 +151,7 @@ function CameraCoachSheet({ onClose }: { onClose: () => void }) {
     return () => {
       stop = true;
       cancelAnimationFrame(raf);
+      clearTimeout(timer);
       stream?.getTracks().forEach((tr) => tr.stop());
       v.pause();
     };
@@ -145,8 +161,12 @@ function CameraCoachSheet({ onClose }: { onClose: () => void }) {
     const c = canvas.current;
     if (!c) return;
     const ctx = c.getContext("2d")!;
-    const w = (c.width = c.clientWidth * 2);
-    const h = (c.height = c.clientHeight * 2);
+    const w = c.clientWidth * 2;
+    const h = c.clientHeight * 2;
+    if (c.width !== w || c.height !== h) {
+      c.width = w;
+      c.height = h;
+    }
     ctx.clearRect(0, 0, w, h);
     if (!f) return;
     ctx.lineWidth = 6;
@@ -273,8 +293,8 @@ function CameraCoachSheet({ onClose }: { onClose: () => void }) {
           <p className="footnote">{t("Works for squats, lunges, push-ups, plank, sit-ups, glute bridges, curls, shoulder presses, lateral raises, jumping jacks and deadlifts.")}</p>
         </>
       ) : (
-        <div className="coach" data-testid="coach-running">
-          <div className={`coach-stage ${source.kind === "camera" && source.facing === "user" ? "mirror" : ""}`}>
+        <div className="cam-coach" data-testid="coach-running">
+          <div className={`coach-stage ${source.kind === "camera" && source.facing === "user" ? "mirror" : ""}`} style={{ "--ar": aspect } as React.CSSProperties}>
             <video ref={video} playsInline muted />
             <canvas ref={canvas} />
             {status === "loading" && <div className="coach-msg">{t("Getting ready…")}</div>}
