@@ -121,3 +121,22 @@ test("Watch & band: train with live heart rate from a band, and sync a Xiaomi ba
   expect(s.devices.band).toBeUndefined();
   expect(errors).toEqual([]);
 });
+
+test("Apple Health on an app installed with a free Apple ID: a clear note, not an error code, and syncing stays off", async ({ page }) => {
+  const errors = await open(page);
+  await page.addInitScript(() => {
+    const h = (window as unknown as { __forgeHealth: { requestAuthorization?: () => Promise<void> } }).__forgeHealth;
+    h.requestAuthorization = async () => {
+      throw new Error("Missing com.apple.developer.healthkit entitlement.");
+    };
+  });
+  await page.reload();
+  await tab(page, "Profile");
+  await page.getByTestId("devices-row").click();
+  const sheet = top(page);
+  await sheet.getByRole("switch", { name: /^Sync with/ }).click();
+  await expect(sheet.getByTestId("health-blocked")).toContainText("installed with a free Apple ID");
+  await expect(sheet.getByRole("switch", { name: /^Sync with/ })).not.toBeChecked();
+  await expect(page.getByText(/entitlement/)).toHaveCount(0);
+  expect(errors).toEqual([]);
+});

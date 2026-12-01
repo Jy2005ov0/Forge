@@ -443,6 +443,7 @@ export const FORGE: AreaDict = {
     "Max": "Maksimum",
     "Resting": "Rehat",
     "1 workout · {k} kcal burned. Tap to see and share.": "1 senaman · {k} kcal dibakar. Ketik untuk lihat dan kongsi.",
+    "This copy of Forge can't use Apple Health: it was installed with a free Apple ID, and Apple only lets apps signed with a paid developer account use Health. Live heart rate over Bluetooth still works.": "Salinan Forge ini tidak boleh menggunakan Apple Health: ia dipasang dengan Apple ID percuma, dan Apple hanya membenarkan apl yang ditandatangani dengan akaun pembangun berbayar menggunakan Health. Kadar denyutan jantung langsung melalui Bluetooth masih berfungsi.",
   },
   zh: {
     "Worked recently: {list}": "最近练过:{list}",
@@ -884,5 +885,6 @@ export const FORGE: AreaDict = {
     "Max": "极限",
     "Resting": "静息",
     "1 workout · {k} kcal burned. Tap to see and share.": "1 次训练 · 消耗 {k} 千卡。点击查看并分享。",
+    "This copy of Forge can't use Apple Health: it was installed with a free Apple ID, and Apple only lets apps signed with a paid developer account use Health. Live heart rate over Bluetooth still works.": "此 Forge 无法使用 Apple 健康：它是用免费 Apple ID 安装的，而 Apple 只允许用付费开发者账号签名的应用使用健康。通过蓝牙的实时心率仍然可用。",
   },
 };

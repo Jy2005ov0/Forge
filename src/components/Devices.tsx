@@ -43,6 +43,7 @@ export function DevicesSheet({ open, onClose }: { open: boolean; onClose: () => 
   const profile = useStore((s) => s.profile);
   const heart = useHeart();
   const [busy, setBusy] = useState<null | "health" | "sync" | "band">(null);
+  const [healthBlocked, setHealthBlocked] = useState(false);
   useNow(30_000, open);
   const app = healthAppName();
   const maxHr = maxHrOf(profile);
@@ -55,6 +56,8 @@ export function DevicesSheet({ open, onClose }: { open: boolean; onClose: () => 
     setBusy("health");
     const r = await connectHealth();
     setBusy(null);
+    setHealthBlocked(!!r.blocked);
+    if (r.blocked) return;
     if (!r.ok) showToast(r.message || t("Couldn't connect to {app}.", { app }));
     else showToast(r.message ? t("Connected · {what}", { what: r.message }) : t("Connected to {app}", { app }));
   };
@@ -115,6 +118,11 @@ export function DevicesSheet({ open, onClose }: { open: boolean; onClose: () => 
           </button>
         )}
       </div>
+      {healthBlocked && (
+        <p className="footnote warn-note" role="alert" data-testid="health-blocked">
+          {t("This copy of Forge can't use Apple Health: it was installed with a free Apple ID, and Apple only lets apps signed with a paid developer account use Health. Live heart rate over Bluetooth still works.")}
+        </p>
+      )}
       <p className="footnote">{t("Brings in steps, sleep, resting heart rate, weigh-ins and the workouts you record on the watch, with their heart rate. Weights you log in Forge are saved there too.")}</p>
 
       <div className="section-header">{t("Live heart rate")}</div>

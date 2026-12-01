@@ -5174,3 +5174,9 @@ html[data-text="xlarge"] body {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+
+/* A note that something can't work on this install (e.g. Apple Health on a free Apple ID). */
+.footnote.warn-note {
+  color: var(--orange);
+  font-weight: 600;
+}

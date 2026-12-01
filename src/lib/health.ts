@@ -38,16 +38,21 @@ export async function healthAvailable(): Promise<{ ok: boolean; reason?: string 
 }
 
 /** Ask for permission and switch syncing on. */
-export async function connectHealth(): Promise<{ ok: boolean; message?: string }> {
+export async function connectHealth(): Promise<{ ok: boolean; message?: string; blocked?: boolean }> {
   const avail = await healthAvailable();
   if (!avail.ok) return { ok: false, message: avail.reason };
   try {
-    if (!fake()) await Health.requestAuthorization({ read: READ, write: WRITE, requestHistoryAccess: false });
+    const f = fake();
+    if (!f) await Health.requestAuthorization({ read: READ, write: WRITE, requestHistoryAccess: false });
+    else await f.requestAuthorization?.();
     actions.setDevices({ health: true });
     const n = await syncHealth(true);
     return { ok: true, message: n.summary };
   } catch (e) {
-    return { ok: false, message: (e as Error).message };
+    const message = (e as Error).message ?? String(e);
+    // Sideloading re-signs the app; a free Apple ID's signing drops the Apple Health permission.
+    if (/entitlement/i.test(message)) return { ok: false, blocked: true, message };
+    return { ok: false, message };
   }
 }
 
@@ -261,5 +266,5 @@ export function startHealth() {
 }
 
 // Tests stand in for the phone's health app with window.__forgeHealth.
-type Api = Pick<typeof Health, "queryAggregated" | "readSamples" | "queryWorkouts">;
+type Api = Pick<typeof Health, "queryAggregated" | "readSamples" | "queryWorkouts"> & { requestAuthorization?: () => Promise<void> };
 const fake = (): Api | undefined => (globalThis as { __forgeHealth?: Api }).__forgeHealth;

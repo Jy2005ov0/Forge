@@ -57,7 +57,7 @@ The short version:
 | **First time** | Allow notifications, and set **Battery → Unrestricted** so reminders and the workout timer keep working | Turn on **Developer Mode** and trust your Apple ID under **VPN & Device Management** |
 | **Keep it** | Nothing to do — it doesn't expire | **Renew every 7 days** with a free Apple ID (Sideloadly or AltStore can do it automatically over Wi-Fi). Your data stays. |
 | **Update** | Open the new `Forge.apk` → **Update** | Install the new `Forge.ipa` with the same Apple ID |
-| **Works** | Everything | Everything (the app doesn't use Apple Health, so a free Apple ID is enough) |
+| **Works** | Everything | Everything except **Apple Health sync**: Apple only lets apps signed with a paid developer account use Health, so with a free Apple ID that switch shows a note instead. Live heart rate from a band or watch over Bluetooth still works. |
 
 No install at all: open the web app and use **Add to Home Screen** (Safari) or **Install app** (Chrome). See the [guide](docs/INSTALL.md#no-install-web-app-on-the-home-screen).
 
