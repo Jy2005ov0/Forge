@@ -1,11 +1,10 @@
-import { registerPlugin } from "@capacitor/core";
 import { t } from "../i18n";
 import { cycleOf, cycleStatus } from "./cycle";
 import { cycleKcal } from "./cycleCare";
 import { sessionKcal } from "./fitness";
 import { sum, targets } from "./nutrition";
 import { platform } from "./platform";
-import { stepKcal } from "./steps";
+import { WNative as StepsNative, stepKcal } from "./steps";
 import { getState, subscribe, todayKey, type AppState } from "./store";
 
 // Keeps the Android home-screen widget showing today's numbers: calories left (worked out the
@@ -14,7 +13,8 @@ import { getState, subscribe, todayKey, type AppState } from "./store";
 interface WidgetPlugin {
   updateWidget(o: Record<string, string | number>): Promise<void>;
 }
-const WNative = registerPlugin<WidgetPlugin>("WNative");
+// One plugin object for the app's own native code (registering it twice only warns).
+const WNative = StepsNative as unknown as WidgetPlugin;
 
 export function widgetNumbers(s: AppState, today = todayKey(), now = Date.now()) {
   const { profile } = s;

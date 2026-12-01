@@ -4965,3 +4965,83 @@ html[data-text="xlarge"] body {
   width: 100%;
   height: 100%;
 }
+
+/* ── Camera coach ─────────────────────────────────────── */
+.coach {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.coach-stage {
+  position: relative;
+  border-radius: 20px;
+  overflow: hidden;
+  background: #070a12;
+  aspect-ratio: 3 / 4;
+  max-height: 48dvh;
+  width: 100%;
+}
+.coach-stage video,
+.coach-stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.coach-stage canvas {
+  object-fit: fill;
+}
+.coach-stage.mirror video,
+.coach-stage.mirror canvas {
+  transform: scaleX(-1);
+}
+.coach-msg {
+  position: absolute;
+  inset: auto 12px 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(7, 10, 18, 0.75);
+  color: #fff;
+  font-size: 0.9375rem;
+  text-align: center;
+}
+.coach-panel {
+  text-align: center;
+}
+.coach-move {
+  font-weight: 600;
+  color: var(--label-2);
+}
+.coach-count {
+  font-size: 4.5rem;
+  font-weight: 700;
+  line-height: 1;
+  margin: 4px 0 6px;
+}
+.coach-tip {
+  min-height: 1.5em;
+  color: var(--label-2);
+}
+.coach-tip.warn {
+  color: var(--orange);
+  font-weight: 600;
+}
+.coach-buttons {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+}
+.coach-buttons .btn {
+  flex: 1;
+}
+.coach-buttons .btn.secondary {
+  flex: 0 0 56px;
+}
+.coach-sets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+  margin-top: 12px;
+}

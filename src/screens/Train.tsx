@@ -1,3 +1,4 @@
+import { CameraCoachTile } from "../components/CameraCoach";
 import { LiveHeart } from "../components/Devices";
 import { HeartWeekCard, WorkoutDetailSheet } from "../components/HeartZones";
 import { useEffect, useMemo, useState } from "react";
@@ -502,6 +503,7 @@ export function Train() {
       <div className="tiles" style={{ marginTop: 12 }}>
         <SmartWorkoutCard onStart={(title, list) => clockIn(title, withSuggested(list))} />
         <IntervalTile />
+        <CameraCoachTile />
         <button className="tile" data-tour="log-activity" onClick={() => setLibrary("log")}>
           <div className="icon-tile" style={{ background: "var(--orange)" }}>
             <Flame size={18} />
