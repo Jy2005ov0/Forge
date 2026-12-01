@@ -4,11 +4,11 @@
 
 **Forge** is a training-record app that also counts your calories. It takes everything from the best gym apps (the recovery map of Fitbod, the program library of Boostcamp, the training blocks of RP Hypertrophy, the fast logging of Strong and Hevy) and puts it next to a full calorie, food and health tracker, in English, Malay and Chinese.
 
-**New in 1.1**
+**New in 1.1** (latest: [v1.1.2](https://github.com/Jy2005ov0/Forge/releases/latest))
 
 - **Watch & band:** connects to Apple Health (iPhone) or Health Connect (Android), where Mi Fitness (Xiaomi Smart Band), Zepp (Amazfit), Huawei, Samsung, Garmin, Fitbit and Apple Watch save their data. Steps, sleep, resting heart rate, weigh-ins and watch workouts (with heart rate) come in; weights you log go out.
-- **Live heart rate:** pair a band, watch or chest strap over Bluetooth (the standard heart-rate broadcast) to see your heart rate and zone in workouts, runs and the interval timer. Each workout keeps its average, peak and time in 5 zones; Train shows weekly cardio points (goal 150) and resting heart rate.
-- **Camera coach:** prop the phone up and Forge recognises squats, lunges, push-ups, plank, sit-ups, glute bridges, curls, shoulder presses, lateral raises, jumping jacks and deadlifts, counts reps and gives form tips. It runs on the phone with MediaPipe Pose (bundled, works offline); nothing is recorded or uploaded. It can also check a video.
+- **Live heart rate:** pair a band, watch or chest strap over Bluetooth (the standard heart-rate broadcast) to see your heart rate and zone in workouts, runs and the interval timer. The pairing list includes bands already connected to the phone (a band connected to Mi Fitness stops advertising, so a plain scan can't see it), puts the ones sending heart rate first, and says plainly when a band can't share it (e.g. Xiaomi Smart Band 9; the Band 10 has Heart rate broadcast). Each workout keeps its average, peak and time in 5 zones; Train shows weekly cardio points (goal 150) and resting heart rate.
+- **Camera coach:** prop the phone up and Forge recognises squats, lunges, push-ups, plank, sit-ups, glute bridges, curls, shoulder presses, lateral raises, jumping jacks and deadlifts, counts reps and gives form tips. It runs on the phone with MediaPipe Pose (bundled, works offline, on the CPU at up to ~15 frames a second so the app stays responsive); the picture box takes the camera's own shape. Nothing is recorded or uploaded. It can also check a video.
 - **Weekly recap card:** on Sunday and Monday, a picture of your week (workouts, time, calories, new records, protein days, weight) to share.
 - **Workout buddies:** swap buddy codes with friends to see each other's streaks and workouts, and send a cheer. No accounts or server.
 - **Record celebrations:** a new personal record gets a full-screen moment, and Train has a timeline of every record.
