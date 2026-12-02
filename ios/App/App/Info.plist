@@ -64,10 +64,6 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
-	<key>NSHealthShareUsageDescription</key>
-	<string>Bring in steps, sleep, heart rate, weigh-ins and workouts from your watch or band (Mi Fitness, Zepp, Apple Watch and others).</string>
-	<key>NSHealthUpdateUsageDescription</key>
-	<string>Save the weigh-ins you log in Forge to Apple Health.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>Connect to your heart-rate band, watch or chest strap to show your heart rate live while you train.</string>
 	<key>NSCameraUsageDescription</key>

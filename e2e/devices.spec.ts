@@ -122,30 +122,35 @@ test("Watch & band: train with live heart rate from a band, and sync a Xiaomi ba
   expect(errors).toEqual([]);
 });
 
-test("Apple Health on an app installed with a free Apple ID: a clear note, not an error code, and syncing stays off", async ({ page }) => {
+test("On iPhone there's no Apple Health: only Bluetooth, and a Xiaomi Smart Band 9 Pro connected to Mi Fitness is listed and explained", async ({ page }) => {
   const errors = await open(page);
   await page.addInitScript(() => {
-    const h = (window as unknown as { __forgeHealth: { requestAuthorization?: () => Promise<void> } }).__forgeHealth;
-    h.requestAuthorization = async () => {
-      throw new Error("Missing com.apple.developer.healthkit entitlement.");
+    const w = window as unknown as { __forgeIos: boolean; __forgeHr: object };
+    w.__forgeIos = true;
+    w.__forgeHr = {
+      name: "unused",
+      devices: [
+        { id: "b9p", name: "Xiaomi Smart Band 9 Pro A1B2", hr: false, connected: true },
+        { id: "strap", name: "Polar H10", hr: true, connected: false, rssi: -60 },
+      ],
     };
   });
   await page.reload();
   await tab(page, "Profile");
   await page.getByTestId("devices-row").click();
   const sheet = top(page);
-  await sheet.getByRole("switch", { name: /^Sync with/ }).click();
-  await expect(sheet.getByTestId("health-blocked")).toContainText("installed with a free Apple ID");
-  await expect(sheet.getByRole("switch", { name: /^Sync with/ })).not.toBeChecked();
-  await expect(page.getByText(/entitlement/)).toHaveCount(0);
-  // The note stays, and pairing a band over Bluetooth is right there.
-  await sheet.getByRole("button", { name: /^Close$/ }).click();
-  await page.getByTestId("devices-row").click();
-  await expect(top(page).getByTestId("health-blocked")).toBeVisible();
-  if (process.env.SH) await page.screenshot({ path: `${process.env.SH}/health-blocked.png` });
-  await top(page).getByTestId("blocked-pair").click();
-  await expect(top(page).getByTestId("band-status")).toContainText("Xiaomi Smart Band 10");
-  await expect(top(page).getByTestId("blocked-pair")).toHaveCount(0);
+  await expect(sheet).toContainText("Pair a band, watch or chest strap that broadcasts heart rate");
+  await expect(sheet.getByRole("switch", { name: /Sync with/ })).toHaveCount(0);
+  await expect(sheet).not.toContainText("Apple Health");
+  await sheet.getByTestId("pair-band").click();
+  const picker = top(page);
+  await expect(picker.getByTestId("band-list").locator(".row-title")).toHaveText(["Polar H10", "Xiaomi Smart Band 9 Pro A1B2"]);
+  await expect(picker.getByTestId("band-list")).toContainText("No heart rate broadcast · Connected to this phone");
+  if (process.env.SH) await page.screenshot({ path: `${process.env.SH}/iphone-picker.png` });
+  await picker.getByRole("button", { name: /Xiaomi Smart Band 9 Pro/ }).click();
+  await expect(picker.getByTestId("band-problem")).toContainText("doesn't have Heart rate broadcast, so it only sends heart rate to Mi Fitness");
+  await picker.getByRole("button", { name: /Polar H10/ }).click();
+  await expect(top(page).getByTestId("band-status")).toContainText("Polar H10");
   expect(errors).toEqual([]);
 });
 
@@ -173,7 +178,7 @@ test("Pairing lists bands already connected to the phone, puts the ones sending 
   if (process.env.SH) await page.screenshot({ path: `${process.env.SH}/band-picker.png` });
   // The Band 9 connects to Mi Fitness but doesn't share heart rate: say so, and stay on the list.
   await picker.getByRole("button", { name: /Xiaomi Smart Band 9/ }).click();
-  await expect(picker.getByTestId("band-problem")).toContainText("Xiaomi Smart Band 9 doesn't share heart rate over Bluetooth");
+  await expect(picker.getByTestId("band-problem")).toContainText("Xiaomi Smart Band 9 doesn't have Heart rate broadcast, so it can't send heart rate live");
   await picker.getByRole("button", { name: /Xiaomi Smart Band 10/ }).click();
   await expect(top(page).getByTestId("band-status")).toContainText("Xiaomi Smart Band 10");
   await expect(page.getByTestId("band-list")).toHaveCount(0);

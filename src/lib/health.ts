@@ -15,6 +15,11 @@ const READ: HealthDataType[] = ["steps", "sleep", "heartRate", "restingHeartRate
 const WRITE: HealthDataType[] = ["weight"];
 const OWN = /forge|com\.forgetraining\.app/i;
 
+/** On iPhone Forge doesn't use Apple Health (removed: a sideloaded app can't get the permission). Tests: window.__forgeIos. */
+export const onIphone = () => platform === "ios" || !!(globalThis as { __forgeIos?: boolean }).__forgeIos;
+/** Whether health-app sync is offered here: Health Connect on Android (and the web, for tests). */
+export const healthOffered = () => !onIphone();
+
 /** "Apple Health" or "Health Connect", by platform. */
 export const healthAppName = () => (platform === "ios" ? "Apple Health" : "Health Connect");
 
@@ -38,7 +43,8 @@ export async function healthAvailable(): Promise<{ ok: boolean; reason?: string 
 }
 
 /** Ask for permission and switch syncing on. */
-export async function connectHealth(): Promise<{ ok: boolean; message?: string; blocked?: boolean }> {
+export async function connectHealth(): Promise<{ ok: boolean; message?: string }> {
+  if (!healthOffered()) return { ok: false };
   const avail = await healthAvailable();
   if (!avail.ok) return { ok: false, message: avail.reason };
   try {
@@ -49,10 +55,7 @@ export async function connectHealth(): Promise<{ ok: boolean; message?: string; 
     const n = await syncHealth(true);
     return { ok: true, message: n.summary };
   } catch (e) {
-    const message = (e as Error).message ?? String(e);
-    // Sideloading re-signs the app; a free Apple ID's signing drops the Apple Health permission.
-    if (/entitlement/i.test(message)) return { ok: false, blocked: true, message };
-    return { ok: false, message };
+    return { ok: false, message: (e as Error).message ?? String(e) };
   }
 }
 
@@ -153,7 +156,7 @@ let syncing: Promise<{ summary: string }> | null = null;
  */
 export function syncHealth(force = false): Promise<{ summary: string }> {
   const s = getState();
-  if (!s.devices.health) return Promise.resolve({ summary: "" });
+  if (!s.devices.health || !healthOffered()) return Promise.resolve({ summary: "" });
   if (!force && s.devices.healthSyncAt && Date.now() - s.devices.healthSyncAt < 15 * 60_000) return Promise.resolve({ summary: "" });
   syncing ??= doSync().finally(() => (syncing = null));
   return syncing;
@@ -243,7 +246,7 @@ async function doSync(): Promise<{ summary: string }> {
 
 /** Write a weigh-in to Apple Health / Health Connect. */
 export async function writeWeight(kg: number, date: string) {
-  if (!getState().devices.health || !isNative) return;
+  if (!getState().devices.health || !isNative || !healthOffered()) return;
   await Health.saveSample({ dataType: "weight", value: kg, startDate: iso(date, 8) }).catch(() => {});
 }
 
@@ -252,6 +255,11 @@ let started = false;
 export function startHealth() {
   if (started) return;
   started = true;
+  if (!healthOffered()) {
+    // Switched on in an older version: turn it off.
+    if (getState().devices.health) actions.setDevices({ health: false, healthSyncAt: undefined });
+    return;
+  }
   void syncHealth();
   document.addEventListener("visibilitychange", () => !document.hidden && void syncHealth());
   let prev = getState().weights;

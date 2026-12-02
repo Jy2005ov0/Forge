@@ -452,6 +452,11 @@ export const FORGE: AreaDict = {
     "No bands found. Make sure Bluetooth is on and the band is close by, with Heart rate broadcast turned on.": "Tiada jalur ditemui. Pastikan Bluetooth dihidupkan dan jalur berdekatan, dengan Siaran kadar denyutan jantung dihidupkan.",
     "Look again": "Cari lagi",
     "{name} doesn't share heart rate over Bluetooth. If it has Heart rate broadcast (Xiaomi Smart Band 10, many Amazfit, Huawei and Garmin watches), turn it on in the band's settings and try again. Bands without it, like the Xiaomi Smart Band 9, can still bring their heart rate in through {app} after a workout.": "{name} tidak berkongsi kadar denyutan jantung melalui Bluetooth. Jika ia ada Siaran kadar denyutan jantung (Xiaomi Smart Band 10, banyak jam Amazfit, Huawei dan Garmin), hidupkannya dalam tetapan jalur dan cuba lagi. Jalur tanpanya, seperti Xiaomi Smart Band 9, masih boleh membawa masuk kadar denyutan jantung melalui {app} selepas senaman.",
+    "Pair a band, watch or chest strap that broadcasts heart rate over Bluetooth to see it live while you train.": "Pasangkan jalur, jam atau tali dada yang menyiarkan kadar denyutan jantung melalui Bluetooth untuk melihatnya secara langsung semasa berlatih.",
+    "No heart rate broadcast": "Tiada siaran kadar denyutan jantung",
+    "{name} doesn't have Heart rate broadcast, so it only sends heart rate to Mi Fitness, not to other apps. For live heart rate in Forge, use a band or watch with broadcast (Xiaomi Smart Band 10 or 10 Pro, many Amazfit, Huawei, Garmin and Coros watches) or a chest strap.": "{name} tiada Siaran kadar denyutan jantung, jadi ia hanya menghantar kadar denyutan jantung ke Mi Fitness, bukan ke apl lain. Untuk kadar denyutan jantung langsung dalam Forge, gunakan jalur atau jam yang ada siaran (Xiaomi Smart Band 10 atau 10 Pro, banyak jam Amazfit, Huawei, Garmin dan Coros) atau tali dada.",
+    "{name} doesn't have Heart rate broadcast, so it can't send heart rate live. Its heart rate still comes in after a workout through Health Connect (turn on Sync with Health Connect above).": "{name} tiada Siaran kadar denyutan jantung, jadi ia tidak boleh menghantar kadar denyutan jantung secara langsung. Kadar denyutan jantungnya masih masuk selepas senaman melalui Health Connect (hidupkan Segerak dengan Health Connect di atas).",
+    "{name} doesn't share heart rate over Bluetooth. If it has Heart rate broadcast, turn it on in the band's settings and try again.": "{name} tidak berkongsi kadar denyutan jantung melalui Bluetooth. Jika ia ada Siaran kadar denyutan jantung, hidupkannya dalam tetapan jalur dan cuba lagi.",
   },
   zh: {
     "Worked recently: {list}": "最近练过:{list}",
@@ -902,5 +907,10 @@ export const FORGE: AreaDict = {
     "No bands found. Make sure Bluetooth is on and the band is close by, with Heart rate broadcast turned on.": "未找到手环。请确认蓝牙已开启、手环在附近，并已开启心率广播。",
     "Look again": "重新搜索",
     "{name} doesn't share heart rate over Bluetooth. If it has Heart rate broadcast (Xiaomi Smart Band 10, many Amazfit, Huawei and Garmin watches), turn it on in the band's settings and try again. Bands without it, like the Xiaomi Smart Band 9, can still bring their heart rate in through {app} after a workout.": "{name} 不通过蓝牙共享心率。如果它有心率广播（小米手环 10、许多 Amazfit、华为和 Garmin 手表），请在手环设置中开启后重试。没有此功能的手环（如小米手环 9）仍可在锻炼后通过 {app} 导入心率。",
+    "Pair a band, watch or chest strap that broadcasts heart rate over Bluetooth to see it live while you train.": "配对可通过蓝牙广播心率的手环、手表或胸带，训练时即可实时查看心率。",
+    "No heart rate broadcast": "不支持心率广播",
+    "{name} doesn't have Heart rate broadcast, so it only sends heart rate to Mi Fitness, not to other apps. For live heart rate in Forge, use a band or watch with broadcast (Xiaomi Smart Band 10 or 10 Pro, many Amazfit, Huawei, Garmin and Coros watches) or a chest strap.": "{name} 没有心率广播，只会把心率发送给小米运动健康，不会发给其他应用。若要在 Forge 中查看实时心率，请使用支持广播的手环或手表（小米手环 10 或 10 Pro，以及许多 Amazfit、华为、Garmin 和 Coros 手表）或心率胸带。",
+    "{name} doesn't have Heart rate broadcast, so it can't send heart rate live. Its heart rate still comes in after a workout through Health Connect (turn on Sync with Health Connect above).": "{name} 没有心率广播，无法实时发送心率。锻炼后其心率仍可通过 Health Connect 导入（请开启上方的“与 Health Connect 同步”）。",
+    "{name} doesn't share heart rate over Bluetooth. If it has Heart rate broadcast, turn it on in the band's settings and try again.": "{name} 不通过蓝牙共享心率。如果它有心率广播，请在手环设置中开启后重试。",
   },
 };

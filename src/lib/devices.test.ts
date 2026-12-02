@@ -93,3 +93,11 @@ describe("band picker order", async () => {
     expect(list.map((b) => b.name)).toEqual(["Band 10", "Strap near", "Strap far", "Band 9", "Speaker"]);
   });
 });
+
+describe("bands without heart rate broadcast", async () => {
+  const { cantBroadcast } = await import("./heartRate");
+  it("knows Xiaomi bands up to 9 Pro can't, and the 10 can", () => {
+    for (const n of ["Xiaomi Smart Band 9 Pro A1B2", "Xiaomi Smart Band 9", "Mi Smart Band 8", "Redmi Smart Band 2", "Mi Band 7"]) expect(cantBroadcast(n)).toBe(true);
+    for (const n of ["Xiaomi Smart Band 10", "Xiaomi Smart Band 10 Pro", "Polar H10", "Amazfit Balance", "HUAWEI WATCH GT 4"]) expect(cantBroadcast(n)).toBe(false);
+  });
+});

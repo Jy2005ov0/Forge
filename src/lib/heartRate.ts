@@ -12,6 +12,19 @@ import { actions, getState, subscribe } from "./store";
 
 const HR_SERVICE = numberToUUID(0x180d);
 const HR_MEASUREMENT = numberToUUID(0x2a37);
+// Xiaomi's own services (Mi Fitness, Zepp): used only to list a band that's already connected to the
+// phone; iOS lists connected devices by service, and such a band stops advertising.
+const XIAOMI_SERVICES = [0xfe95, 0xfee0, 0xfee1].map(numberToUUID);
+
+/**
+ * Bands known not to broadcast heart rate: Xiaomi / Mi / Redmi bands up to 9 (and 9 Pro). The 10 and
+ * 10 Pro added Heart rate broadcast.
+ */
+export function cantBroadcast(name: string): boolean {
+  const m = /(?:xiaomi\s+smart\s+band|mi\s+(?:smart\s+)?band|redmi\s+(?:smart\s+)?band)\s*(\d+)?/i.exec(name);
+  if (!m) return false;
+  return !m[1] || Number(m[1]) <= 9;
+}
 
 export type HeartStatus = "off" | "connecting" | "on" | "lost";
 export interface HeartSnapshot {
@@ -95,6 +108,8 @@ export interface FoundBand {
   hr: boolean;
   /** Already connected to this phone (e.g. through Mi Fitness), or paired in Bluetooth settings. */
   connected: boolean;
+  /** A model known not to broadcast heart rate (Xiaomi Smart Band 9 / 9 Pro and older). */
+  noBroadcast?: boolean;
   rssi?: number;
 }
 type FakeHr = { name: string; devices?: FoundBand[] };
@@ -105,7 +120,7 @@ export const ownPicker = () => isNative || !!fakeHr()?.devices;
 
 /** Best first: sends heart rate, then already connected, then the strongest signal. */
 export const rankBands = (list: FoundBand[]) =>
-  [...list].sort((a, b) => Number(b.hr) - Number(a.hr) || Number(b.connected) - Number(a.connected) || (b.rssi ?? -999) - (a.rssi ?? -999) || a.name.localeCompare(b.name));
+  [...list].sort((a, b) => Number(b.hr) - Number(a.hr) || Number(!a.noBroadcast) - Number(!b.noBroadcast) || Number(b.connected) - Number(a.connected) || (b.rssi ?? -999) - (a.rssi ?? -999) || a.name.localeCompare(b.name));
 
 /**
  * Look for bands and watches: the ones already connected to the phone (a band connected to its own
@@ -115,6 +130,7 @@ export const rankBands = (list: FoundBand[]) =>
 export async function findBands(onList: (list: FoundBand[]) => void): Promise<() => Promise<void>> {
   const found = new Map<string, FoundBand>();
   const add = (b: FoundBand) => {
+    b = { ...b, noBroadcast: !b.hr && cantBroadcast(b.name) };
     const old = found.get(b.id);
     found.set(b.id, old ? { ...old, ...b, hr: old.hr || b.hr, connected: old.connected || b.connected, name: b.name || old.name } : b);
     onList(rankBands([...found.values()]));
@@ -128,6 +144,12 @@ export async function findBands(onList: (list: FoundBand[]) => void): Promise<()
   // Connected to this phone and sending heart rate (iOS only returns devices with the service asked for).
   for (const d of await BleClient.getConnectedDevices([HR_SERVICE]).catch(() => []))
     add({ id: d.deviceId, name: d.name || t("Heart-rate band"), hr: platform === "ios", connected: true });
+  // A Xiaomi band connected to Mi Fitness (shown so it can be explained, even without heart rate).
+  if (platform === "ios")
+    for (const d of await BleClient.getConnectedDevices(XIAOMI_SERVICES).catch(() => []))
+      add({ id: d.deviceId, name: d.name || "Xiaomi band", hr: false, connected: true });
+  else
+    for (const d of await BleClient.getConnectedDevices([]).catch(() => [])) if (d.name) add({ id: d.deviceId, name: d.name, hr: false, connected: true });
   if (platform === "android") {
     for (const d of await BleClient.getBondedDevices().catch(() => [])) if (d.name) add({ id: d.deviceId, name: d.name, hr: false, connected: true });
   }
@@ -152,11 +174,13 @@ export async function findBands(onList: (list: FoundBand[]) => void): Promise<()
 export async function pairWith(b: FoundBand): Promise<{ ok: true; name: string } | { ok: false; message: string }> {
   const fake = fakeHr();
   if (fake?.devices) {
-    if (!b.hr) return { ok: false, message: noHrMessage(b.name) };
+    if (!b.hr) return { ok: false, message: noHrMessage(b.name, b.noBroadcast) };
     actions.setDevices({ band: { id: "test-band", name: b.name } });
     emit({ status: "on", name: b.name });
     return { ok: true, name: b.name };
   }
+  // Don't connect to a band that can't send heart rate (and might upset its own app's connection).
+  if (b.noBroadcast) return { ok: false, message: noHrMessage(b.name, true) };
   try {
     await init();
     await listen(b.id, b.name, true);
@@ -164,16 +188,19 @@ export async function pairWith(b: FoundBand): Promise<{ ok: true; name: string }
     return { ok: true, name: b.name };
   } catch (e) {
     emit({ status: getState().devices.band ? "lost" : "off", name: getState().devices.band?.name });
-    if (e instanceof NoHeartRate) return { ok: false, message: noHrMessage(b.name) };
+    if (e instanceof NoHeartRate) return { ok: false, message: noHrMessage(b.name, b.noBroadcast) };
     return { ok: false, message: t("Couldn't connect: {msg}", { msg: (e as Error).message ?? String(e) }) };
   }
 }
 
-const noHrMessage = (name: string) =>
-  t("{name} doesn't share heart rate over Bluetooth. If it has Heart rate broadcast (Xiaomi Smart Band 10, many Amazfit, Huawei and Garmin watches), turn it on in the band's settings and try again. Bands without it, like the Xiaomi Smart Band 9, can still bring their heart rate in through {app} after a workout.", {
-    name,
-    app: platform === "ios" ? "Apple Health" : "Health Connect",
-  });
+function noHrMessage(name: string, known = false): string {
+  const iphone = platform === "ios" || !!(globalThis as { __forgeIos?: boolean }).__forgeIos;
+  if (known)
+    return iphone
+      ? t("{name} doesn't have Heart rate broadcast, so it only sends heart rate to Mi Fitness, not to other apps. For live heart rate in Forge, use a band or watch with broadcast (Xiaomi Smart Band 10 or 10 Pro, many Amazfit, Huawei, Garmin and Coros watches) or a chest strap.", { name })
+      : t("{name} doesn't have Heart rate broadcast, so it can't send heart rate live. Its heart rate still comes in after a workout through Health Connect (turn on Sync with Health Connect above).", { name });
+  return t("{name} doesn't share heart rate over Bluetooth. If it has Heart rate broadcast, turn it on in the band's settings and try again.", { name });
+}
 
 /** Look for a band or strap sending heart rate with the browser's chooser, and pair with the one picked. */
 export async function pairBand(): Promise<{ ok: true; name: string } | { ok: false; message: string }> {

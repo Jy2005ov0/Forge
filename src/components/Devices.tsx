@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Bluetooth, ChevronRight, HeartPulse, RefreshCw, Watch } from "lucide-react";
 import { t, useLanguage } from "../i18n";
-import { connectHealth, disconnectHealth, healthAppName, openHealthSettings, syncHealth } from "../lib/health";
+import { connectHealth, disconnectHealth, healthAppName, healthOffered, openHealthSettings, syncHealth } from "../lib/health";
 import { bluetoothSupported, findBands, forgetBand, ownPicker, pairBand, pairWith, reconnectBand, useHeart, type FoundBand } from "../lib/heartRate";
 import { ZONE_COLORS, ZONE_FLOOR, ZONE_NAMES, maxHrOf, zoneOf } from "../lib/hrZones";
 import { platform } from "../lib/platform";
@@ -45,6 +45,7 @@ export function DevicesSheet({ open, onClose }: { open: boolean; onClose: () => 
   const [busy, setBusy] = useState<null | "health" | "sync" | "band">(null);
   useNow(30_000, open);
   const app = healthAppName();
+  const health = healthOffered();
   const maxHr = maxHrOf(profile);
 
   const toggleHealth = async (on: boolean) => {
@@ -55,8 +56,6 @@ export function DevicesSheet({ open, onClose }: { open: boolean; onClose: () => 
     setBusy("health");
     const r = await connectHealth();
     setBusy(null);
-    actions.setDevices({ healthBlocked: !!r.blocked });
-    if (r.blocked) return;
     if (!r.ok) showToast(r.message || t("Couldn't connect to {app}.", { app }));
     else showToast(r.message ? t("Connected · {what}", { what: r.message }) : t("Connected to {app}", { app }));
   };
@@ -89,49 +88,42 @@ export function DevicesSheet({ open, onClose }: { open: boolean; onClose: () => 
   return (
     <Sheet open={open} onClose={onClose} title={t("Watch & band")}>
       <p className="footnote" style={{ marginTop: 0 }}>
-        {t("Forge works with any band or watch whose app shares with {app}: Xiaomi Smart Band (Mi Fitness), Amazfit (Zepp), Huawei, Samsung, Garmin, Fitbit and Apple Watch.", { app })}
+        {health
+          ? t("Forge works with any band or watch whose app shares with {app}: Xiaomi Smart Band (Mi Fitness), Amazfit (Zepp), Huawei, Samsung, Garmin, Fitbit and Apple Watch.", { app })
+          : t("Pair a band, watch or chest strap that broadcasts heart rate over Bluetooth to see it live while you train.")}
       </p>
-
-      <div className="section-header">{app}</div>
-      <div className="group">
-        <div className="field">
-          <label htmlFor="health-switch">
-            <HeartPulse size={16} aria-hidden style={{ verticalAlign: -3, marginRight: 6 }} />
-            {t("Sync with {app}", { app })}
-          </label>
-          <Switch checked={devices.health} onChange={(v) => void toggleHealth(v)} label={t("Sync with {app}", { app })} />
-        </div>
-        {devices.health && (
-          <button className="row" onClick={() => void syncNow()} disabled={busy === "sync"} data-testid="health-sync">
-            <div className="row-main">
-              <div className="row-title">{busy === "sync" ? t("Syncing…") : t("Sync now")}</div>
-              <div className="row-sub">{devices.healthSyncAt ? t("Last synced {when}", { when: ago(Date.now() - devices.healthSyncAt) }) : t("Not synced yet")}</div>
+      {health && (
+        <>
+          <div className="section-header">{app}</div>
+          <div className="group">
+            <div className="field">
+              <label htmlFor="health-switch">
+                <HeartPulse size={16} aria-hidden style={{ verticalAlign: -3, marginRight: 6 }} />
+                {t("Sync with {app}", { app })}
+              </label>
+              <Switch checked={devices.health} onChange={(v) => void toggleHealth(v)} label={t("Sync with {app}", { app })} />
             </div>
-            <RefreshCw size={16} className="chev" aria-hidden />
-          </button>
-        )}
-        {devices.health && platform === "android" && (
-          <button className="row" onClick={() => void openHealthSettings()}>
-            <div className="row-main">
-              <div className="row-title">{t("Choose what Forge can see")}</div>
-            </div>
-            <ChevronRight size={16} className="chev" />
-          </button>
-        )}
-      </div>
-      {devices.healthBlocked && platform !== "android" && (
-        <div className="warn-box" role="alert" data-testid="health-blocked">
-          <p className="footnote warn-note" style={{ margin: 0 }}>
-            {t("This copy of Forge can't use Apple Health: it was installed with a free Apple ID, and Apple only lets apps signed with a paid developer account use Health. Live heart rate over Bluetooth still works.")}
-          </p>
-          {!devices.band && (
-            <button className="btn secondary" style={{ marginTop: 10 }} onClick={() => void pair()} disabled={busy === "band" || !bluetoothSupported()} data-testid="blocked-pair">
-              <Bluetooth size={18} /> {t("Pair a band or strap")}
-            </button>
-          )}
-        </div>
+            {devices.health && (
+              <button className="row" onClick={() => void syncNow()} disabled={busy === "sync"} data-testid="health-sync">
+                <div className="row-main">
+                  <div className="row-title">{busy === "sync" ? t("Syncing…") : t("Sync now")}</div>
+                  <div className="row-sub">{devices.healthSyncAt ? t("Last synced {when}", { when: ago(Date.now() - devices.healthSyncAt) }) : t("Not synced yet")}</div>
+                </div>
+                <RefreshCw size={16} className="chev" aria-hidden />
+              </button>
+            )}
+            {devices.health && platform === "android" && (
+              <button className="row" onClick={() => void openHealthSettings()}>
+                <div className="row-main">
+                  <div className="row-title">{t("Choose what Forge can see")}</div>
+                </div>
+                <ChevronRight size={16} className="chev" />
+              </button>
+            )}
+          </div>
+          <p className="footnote">{t("Brings in steps, sleep, resting heart rate, weigh-ins and the workouts you record on the watch, with their heart rate. Weights you log in Forge are saved there too.")}</p>
+        </>
       )}
-      <p className="footnote">{t("Brings in steps, sleep, resting heart rate, weigh-ins and the workouts you record on the watch, with their heart rate. Weights you log in Forge are saved there too.")}</p>
 
       <div className="section-header">{t("Live heart rate")}</div>
       <div className="group">
@@ -213,8 +205,12 @@ export function DevicesSheet({ open, onClose }: { open: boolean; onClose: () => 
       <details className="help-box">
         <summary>{t("How to connect a Xiaomi band")}</summary>
         <ol>
-          <li>{platform === "ios" ? t("In Mi Fitness, open Profile › Third-party data › Health, and turn on steps, sleep, heart rate and workouts.") : t("In Mi Fitness, open Profile › Third-party data › Health Connect, and allow steps, sleep, heart rate and workouts.")}</li>
-          <li>{t("Here, turn on Sync with {app}. Forge brings in the band's data each time you open it.", { app })}</li>
+          {health && (
+            <>
+              <li>{t("In Mi Fitness, open Profile › Third-party data › Health Connect, and allow steps, sleep, heart rate and workouts.")}</li>
+              <li>{t("Here, turn on Sync with {app}. Forge brings in the band's data each time you open it.", { app })}</li>
+            </>
+          )}
           <li>{t("For live heart rate during a workout: bands with Heart rate broadcast (Xiaomi Smart Band 10, many Amazfit, Huawei and Garmin watches, and chest straps) can pair directly. Turn broadcast on in the band's settings, then tap Pair a band or strap.")}</li>
         </ol>
       </details>
@@ -282,7 +278,7 @@ function BandPicker({ onClose }: { onClose: () => void }) {
                 <div className="row-sub">
                   {busy === b.id
                     ? t("Connecting…")
-                    : [b.hr ? t("Sends heart rate") : null, b.connected ? t("Connected to this phone") : t("Nearby")].filter(Boolean).join(" · ")}
+                    : [b.hr ? t("Sends heart rate") : b.noBroadcast ? t("No heart rate broadcast") : null, b.connected ? t("Connected to this phone") : t("Nearby")].filter(Boolean).join(" · ")}
                 </div>
               </div>
               <ChevronRight size={16} className="chev" />
