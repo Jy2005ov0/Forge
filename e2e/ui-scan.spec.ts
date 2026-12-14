@@ -32,22 +32,25 @@ async function scan(browser: Browser, device: (typeof DEVICES)[number], scheme: 
   // ── First launch ───────────────────────────────────
   await page.goto("/");
   await audit(page, "Intro guide · page 1", issues);
-  for (let i = 2; i <= 5; i++) {
+  for (let i = 2; i <= 3; i++) {
     await page.getByRole("button", { name: "Next" }).click();
     await audit(page, `Intro guide · page ${i}`, issues);
   }
   await page.getByRole("button", { name: "Get started" }).click();
-  await audit(page, "Onboarding · welcome", issues);
-  await page.getByRole("button", { name: "Get started" }).click();
+  await audit(page, "Onboarding · about you (empty)", issues);
+  await page.getByRole("tab", { name: "Male", exact: true }).filter({ visible: true }).first().click();
+  await page.getByLabel("Age").filter({ visible: true }).fill("30");
+  await page.getByLabel("Height").filter({ visible: true }).fill("172");
+  await page.getByLabel("Weight").filter({ visible: true }).fill("75");
   await audit(page, "Onboarding · about you", issues);
   for (const s of ["goal", "activity", "training"]) {
     await page.getByRole("button", { name: "Continue" }).click();
     await audit(page, `Onboarding · ${s}`, issues);
   }
   await page.getByRole("button", { name: "Build my plan" }).click();
-  await audit(page, "Guided tour · step 1", issues);
-  await page.getByRole("button", { name: "Show me" }).click();
-  await audit(page, "Guided tour · step 2", issues);
+  await audit(page, "Today · first tab tip", issues);
+  await page.getByTestId("tab-tip").getByRole("button", { name: "Show me" }).click();
+  await audit(page, "Today guide · step 1", issues);
   await page.getByRole("button", { name: "Skip" }).click();
 
   // ── A real user's data ─────────────────────────────

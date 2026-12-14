@@ -168,9 +168,13 @@ for (const set of SETS) {
       await pg.clock.resume();
       await pg.route("https://world.openfoodfacts.org/**", (r) => r.fulfill({ json: { products: [] } }));
       await pg.route("https://world.openfoodfacts.org/api/v2/product/**", (r) => r.fulfill({ json: MILO }));
+      if (tipsOff) await closeTips(pg);
       await pg.goto("/");
       return pg;
     };
+    // The one-time "New here?" tab tips are shown in one shot, then closed wherever they appear.
+    let tipsOff = false;
+    const closeTips = (pg: Page) => pg.addLocatorHandler(pg.getByTestId("tab-tip"), (tip) => tip.getByTestId("tab-tip-close").click());
     let page = await open();
     let n = 0;
     const shot = async (name: string, settle = 900) => {
@@ -190,21 +194,26 @@ for (const set of SETS) {
     seedPhoto = `data:image/jpeg;base64,${PROFILE_PHOTO.toString("base64")}`;
     await shot("intro-guide");
     await page.getByRole("button", { name: "Skip" }).click();
-    await shot("onboarding-welcome");
-    await page.getByRole("button", { name: "Get started" }).click();
+    await shot("onboarding-start");
     await page.getByLabel("Profile photo", { exact: true }).setInputFiles({ name: "me.jpg", mimeType: "image/jpeg", buffer: PROFILE_PHOTO });
     await page.getByLabel("Name").filter({ visible: true }).fill("Aisyah");
-    await page.getByRole("tab", { name: "Female", exact: true }).click();
+    await page.getByRole("tab", { name: "Female", exact: true }).filter({ visible: true }).first().click();
+    await page.getByLabel("Age").filter({ visible: true }).fill("29");
+    await page.getByLabel("Height").filter({ visible: true }).fill("160");
+    await page.getByLabel("Weight").filter({ visible: true }).fill("62");
     await shot("onboarding-about-you");
     await page.getByRole("button", { name: "Continue" }).click();
     await shot("onboarding-goal");
     for (let i = 0; i < 3; i++) await page.getByRole("button", { name: /Continue|Build my plan/ }).click();
-    await page.getByRole("button", { name: "Show me" }).click();
+    // No long tour after setting up: a tip offers a short guide to the tab instead.
+    await page.getByTestId("tab-tip").getByRole("button", { name: "Show me" }).click();
     await page.getByRole("button", { name: "Next" }).click();
     // Let the highlight glide and the card slide into place.
     await page.waitForTimeout(1200);
     await shot("guided-tour");
     await page.getByRole("button", { name: "Skip" }).click();
+    tipsOff = true;
+    await closeTips(page);
     await page.getByRole("button", { name: "How to use the app" }).click();
     await shot("guides-menu");
 

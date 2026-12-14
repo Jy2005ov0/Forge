@@ -19,6 +19,10 @@ export interface AppState {
   recentFoodIds: string[];
   /** The guided tour has been shown (or skipped) once. */
   tourDone: boolean;
+  /** The person's own order of the cards on Today, and the ones they've hidden. */
+  todayLayout?: { order: string[]; hidden: string[] };
+  /** Tabs whose one-time "New here?" tip has been opened or closed. */
+  tipsSeen?: string[];
   /** The first-launch intro guide has been finished or skipped. */
   introDone: boolean;
   /** Appearance: follow the phone, or always light / dark. */
@@ -82,7 +86,7 @@ export interface AppState {
 }
 
 /** Settings shared by everyone on the phone; everything else is per person. */
-export const SHARED_KEYS = ["theme", "look", "language", "introDone", "tourDone", "textSize"] as const;
+export const SHARED_KEYS = ["theme", "look", "language", "introDone", "tourDone", "tipsSeen", "textSize"] as const;
 const HOUSEHOLD_KEYS = ["personId", "people", "removedPeople", "returnTo"] as const;
 type SharedKey = (typeof SHARED_KEYS)[number] | (typeof HOUSEHOLD_KEYS)[number];
 export type PersonData = Omit<AppState, SharedKey>;
@@ -686,6 +690,13 @@ export const actions = {
   },
   finishTour() {
     setState({ tourDone: true });
+  },
+  setTodayLayout(todayLayout: { order: string[]; hidden: string[] }) {
+    setState({ todayLayout });
+  },
+  seeTip(tab: string) {
+    const seen = state.tipsSeen ?? [];
+    if (!seen.includes(tab)) setState({ tipsSeen: [...seen, tab] });
   },
   setSplit(split: SplitId) {
     setState({ split });

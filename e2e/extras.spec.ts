@@ -105,6 +105,8 @@ test("Daily habits: steps add to the budget, morning check-in, supplements ticke
   // then nudge the sun half an hour later from the keyboard.
   const checkin = page.getByTestId("checkin");
   const clock = checkin.getByTestId("sleep-clock");
+  // After noon an empty check-in folds to one line; tap it to open.
+  if (!(await clock.count())) await checkin.click();
   await clock.scrollIntoViewIfNeeded();
   const box = (await clock.boundingBox())!;
   const moon = checkin.getByRole("slider", { name: "Bedtime" });

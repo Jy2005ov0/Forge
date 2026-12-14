@@ -18,7 +18,7 @@ import { IntervalTile } from "../components/IntervalTimer";
 import { ExerciseThumb } from "../components/ExercisePicture";
 import { workoutCard } from "../lib/export";
 import { scheduleRestEnd, shareFile } from "../lib/native";
-import { e1rm, isNewRecord, lastPerformance, personalRecords, recordTimeline, suggestNext } from "../lib/records";
+import { e1rm, isNewRecord, lastPerformance, personalRecords, recordTimeline, starterWeight, suggestNext } from "../lib/records";
 import { RecordsTimelineSheet, celebrateRecord } from "../components/Celebrate";
 import { ExerciseLibrary } from "../components/ExerciseLibrary";
 import { GymToolsSheet, ProgressLinks, RoutinesSection, RunTracker, StrengthSheet, WorkoutCalendar, runSummary, sessionFromRoutine } from "../components/TrainExtras";
@@ -134,8 +134,8 @@ export function Train() {
 
   const clockIn = (title: string, exercises: SessionExercise[] = [], extra: Pick<WorkoutSession, "program" | "planDay"> = {}) => {
     actions.clockIn(title, exercises, extra);
+    // No pop-up: the workout screen itself says when you clocked in, and a toast would cover its buttons.
     haptic("success");
-    showToast(t("Clocked in at {time}", { time: new Date().toLocaleTimeString(locale(), { hour: "numeric", minute: "2-digit" }) }));
   };
 
   const update = (fn: (s: WorkoutSession) => WorkoutSession) => active && actions.updateSession(active.id, fn);
@@ -232,11 +232,23 @@ export function Train() {
                     {ex.group && <span className="superset-tag">{t("Superset {g}", { g: ex.group })}</span>}
                     {exName(ex.name)}
                   </div>
-                  <div className="row-sub">
-                    {ex.targetReps ? `${t("Target")} ${ex.sets?.length} × ${ex.targetReps} · ` : ""}
-                    {round(exerciseKcal(ex, profile.weightKg))} kcal
-                  </div>
-                  {ex.kind === "strength" && <LiftHistory exerciseId={ex.exerciseId} targetReps={ex.targetReps} sessionId={active.id} />}
+                  {(() => {
+                    // Calories only once there's something to count; the target on its own otherwise.
+                    const kcal = round(exerciseKcal(ex, profile.weightKg));
+                    const target = ex.targetReps ? `${t("Target")} ${ex.sets?.length} × ${ex.targetReps}` : "";
+                    const line = [target, kcal > 0 ? `${kcal} kcal` : ""].filter(Boolean).join(" · ");
+                    return line ? <div className="row-sub">{line}</div> : null;
+                  })()}
+                  {ex.kind === "strength" && (
+                    <LiftHistory
+                      exerciseId={ex.exerciseId}
+                      name={ex.name}
+                      targetReps={ex.targetReps}
+                      sessionId={active.id}
+                      empty={(ex.sets ?? []).every((x) => !x.weightKg && !x.done)}
+                      onUse={(kg) => update((s) => ({ ...s, exercises: s.exercises.map((e) => (e.id === ex.id ? { ...e, sets: e.sets?.map((x) => (x.done ? x : { ...x, weightKg: kg })) } : e)) }))}
+                    />
+                  )}
                 </div>
                 <button
                   className="icon-btn"
@@ -688,11 +700,39 @@ export function Train() {
 }
 
 /** Last time's sets and what to do today (progressive overload). */
-function LiftHistory({ exerciseId, targetReps, sessionId }: { exerciseId: string; targetReps?: string; sessionId: string }) {
+function LiftHistory({
+  exerciseId,
+  name,
+  targetReps,
+  sessionId,
+  empty,
+  onUse,
+}: {
+  exerciseId: string;
+  name: string;
+  targetReps?: string;
+  sessionId: string;
+  /** No weights typed in yet. */
+  empty: boolean;
+  onUse: (kg: number) => void;
+}) {
   useLanguage();
   const sessions = useStore((s) => s.sessions);
+  const profile = useStore((s) => s.profile);
   const last = lastPerformance(sessions, exerciseId, sessionId);
-  if (!last) return null;
+  if (!last) {
+    // Never done before: suggest a light first weight, one tap to fill the sets.
+    const kg = empty ? starterWeight(name, profile) : null;
+    if (kg == null) return null;
+    return (
+      <div className="lift-history" data-testid="starter-weight">
+        {t("First time? Start around {kg} kg and stop with 2–3 reps to spare.", { kg })}{" "}
+        <button className="link bold" onClick={() => onUse(kg)}>
+          {t("Use {kg} kg", { kg })}
+        </button>
+      </div>
+    );
+  }
   const next = suggestNext(last, targetReps, exerciseId);
   const top = Math.max(...last.sets.map((x) => x.weightKg));
   return (

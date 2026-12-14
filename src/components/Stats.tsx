@@ -69,9 +69,9 @@ function Radar({ stats, size = 132 }: { stats: StatValue[]; size?: number }) {
         const [x, y] = pt(i, 1);
         return <line key={i} x1={c} y1={c} x2={x} y2={y} className="radar-axis" />;
       })}
-      <polygon points={poly((i) => Math.max(0.04, stats[i].value / 100))} className="radar-shape" />
+      {stats.some((s) => s.value > 0) && <polygon points={poly((i) => Math.max(0.04, stats[i].value / 100))} className="radar-shape" />}
       {stats.map((s, i) => {
-        const [x, y] = pt(i, Math.max(0.04, s.value / 100));
+        const [x, y] = pt(i, s.value > 0 ? Math.max(0.04, s.value / 100) : 1);
         return <circle key={s.id} cx={x} cy={y} r={3.5} fill={META[s.id].color} />;
       })}
     </svg>
@@ -86,6 +86,25 @@ export function StatsCard() {
   const today = useTodayKey();
   const [open, setOpen] = useState(false);
   const r = useMemo(() => trainingStats(sessions, today, bodyKg), [sessions, today, bodyKg]);
+  if (!sessions.some((s) => s.endedAt)) {
+    // Nothing logged yet: a promise of what's coming, not a row of zeros.
+    return (
+      <div className="card stats-card stats-empty" data-testid="stats-card">
+        <div className="stats-head">
+          <span className="tile-title">{t("Your stats")}</span>
+        </div>
+        <div className="stats-body">
+          <Radar stats={r.stats.map((x) => ({ ...x, value: 0 }))} size={96} />
+          <div className="stats-empty-text">
+            <div style={{ fontWeight: 700 }}>{t("Finish your first workout to unlock your stats")}</div>
+            <div className="row-sub" style={{ whiteSpace: "normal" }}>
+              {t("Strength, Muscle, Endurance and Consistency, from 0 to 100, worked out from what you log.")}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
   return (
     <>
       <button className="card pressable stats-card" onClick={() => setOpen(true)} data-testid="stats-card">

@@ -1,5 +1,5 @@
 import { RecapBanner } from "../components/Recap";
-import { useMemo, useRef, useState } from "react";
+import { Fragment, useMemo, useRef, useState, type ReactNode } from "react";
 import { motion, useMotionValue, useTransform } from "motion/react";
 import {
   Barcode,
@@ -18,6 +18,7 @@ import {
   Trash2,
   Utensils,
   History,
+  SlidersHorizontal,
 } from "lucide-react";
 import { locale, t, useLanguage } from "../i18n";
 import { exName, useExerciseNames } from "../i18n/exercises";
@@ -65,6 +66,7 @@ import { DailyTargetButton } from "../components/CalorieTarget";
 import { AvatarSwitch } from "../components/AvatarSwitch";
 import { WeeklyReportSheet } from "../components/WeeklyReport";
 import { MealIdeasCard } from "../components/MealIdeas";
+import { TodayLayoutSheet, todayOrder, type TodayBlock } from "../components/TodayLayout";
 import { stepKcal, useStepUpdates } from "../lib/steps";
 import { addDays } from "../lib/progress";
 import type { SheetKind, Tab } from "../App";
@@ -372,6 +374,8 @@ export function Today({
 }) {
   useLanguage();
   useExerciseNames();
+  const layout = useStore((s) => s.todayLayout);
+  const [customise, setCustomise] = useState(false);
   const profile = useStore((s) => s.profile);
   const log = useStore((s) => s.log);
   const sessions = useStore((s) => s.sessions);
@@ -566,6 +570,9 @@ export function Today({
         <MacroBars n={eaten} t={tg} />
       </div>
 
+      {(() => {
+        const blocks: Record<TodayBlock, ReactNode> = {
+          water: <>
       <div className="card" style={{ marginTop: 12 }} data-tour="water">
         <WaterControl compact />
         <div className="hairline" />
@@ -597,13 +604,9 @@ export function Today({
           <ChevronRight size={16} className="chev" />
         </button>
       </div>
-
-      <FastCard now={now} />
-      <CycleCard today={today} />
-      <QadaCard today={today} />
-      <PillCard today={today} />
-      <CheckInCard today={today} />
-
+</>,
+          checkin: <CheckInCard today={today} />,
+          log: <>
       {/* Log food: one bar to search, with barcode, voice and quick add beside it. */}
       <div className="log-bar" data-tour="log-tiles">
         <button className="log-bar-search pressable" onClick={() => go("food")} aria-label={t("Search food")}>
@@ -620,11 +623,13 @@ export function Today({
           <NotebookPen size={19} />
         </button>
       </div>
-
+</>,
+          ideas: <>
       <MealIdeasCard today={today} meals={meals} burned={burned} now={now} />
 
       <SupplementsCard today={today} />
-
+</>,
+          body: <>
       <button
         className="card pressable"
         data-tour="body-check"
@@ -649,14 +654,18 @@ export function Today({
             {t("Body check · BMI {bmi}", { bmi: bmiValue.toFixed(1) })}
           </div>
           <div className="tile-sub">
-            {t("{band} · see what to train and eat", {
-              band: t(bmiBand(bmiValue).label),
-            })}
+            {bmiValue >= 23 && bmiValue < 25
+              ? // Overweight on the Asia-Pacific scale but not on the international one: say which.
+                t("Overweight on the Asian scale (healthy is under 23) · see what to train and eat")
+              : t("{band} · see what to train and eat", {
+                  band: t(bmiBand(bmiValue).label),
+                })}
           </div>
         </div>
         <ChevronRight size={18} className="chev" />
       </button>
-
+</>,
+          limits: <>
       <div className="section-header">{t("Today's limits")}</div>
       <div className="card">
         {[
@@ -714,7 +723,8 @@ export function Today({
           </div>
         ))}
       </div>
-
+</>,
+          meals: <>
       {/* The day's meals as one timeline: each meal's calories and share of the day, then its foods. */}
       <div className="card meal-day" data-tour="meals">
         {meals.map((m) => {
@@ -766,7 +776,8 @@ export function Today({
           );
         })}
       </div>
-
+</>,
+          workouts: <>
       <div className="section-header">
         {t("Workouts")}
         <button onClick={() => go("train")}>
@@ -811,6 +822,28 @@ export function Today({
           ))
         )}
       </div>
+</>,
+        };
+        // Fasting, cycle and pill cards only show when they apply; they stay right after water
+        // (or at the top when water is turned off).
+        const context = (
+          <Fragment key="context">
+            <FastCard now={now} />
+            <CycleCard today={today} />
+            <QadaCard today={today} />
+            <PillCard today={today} />
+          </Fragment>
+        );
+        const ids = todayOrder(layout);
+        const at = ids.indexOf("water") + 1;
+        const cards = ids.map((id) => <Fragment key={id}>{blocks[id]}</Fragment>);
+        cards.splice(at, 0, context);
+        return cards;
+      })()}
+      <button className="link bold tap today-edit" onClick={() => setCustomise(true)} data-testid="customise-today">
+        <SlidersHorizontal size={15} aria-hidden /> {t("Customise Today")}
+      </button>
+      <TodayLayoutSheet open={customise} onClose={() => setCustomise(false)} />
     </div>
   );
 }

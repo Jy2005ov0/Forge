@@ -211,11 +211,12 @@ export function Segmented<T extends string>({
   ariaLabel?: string;
   className?: string;
 }) {
-  const index = Math.max(0, options.findIndex((o) => o.value === value));
+  const found = options.findIndex((o) => o.value === value);
+  const index = Math.max(0, found);
   return (
     <div className={`segmented ${className ?? ""}`} role="tablist" aria-label={ariaLabel}>
       {/* One thumb that slides under the chosen segment (a plain transform: nothing to measure). */}
-      <div className="thumb" aria-hidden style={{ width: `calc((100% - 4px) / ${options.length})`, transform: `translateX(${index * 100}%)` }} />
+      <div className="thumb" aria-hidden style={{ width: `calc((100% - 4px) / ${options.length})`, transform: `translateX(${index * 100}%)`, opacity: found < 0 ? 0 : undefined }} />
       {options.map((o) => (
         <button key={o.value} role="tab" aria-selected={o.value === value} aria-label={o.ariaLabel} title={o.ariaLabel} onClick={() => onChange(o.value)}>
           {o.label}
@@ -456,10 +457,14 @@ export function showToast(message: string, action?: ToastData["action"]) {
   toast = { id: Date.now(), message, action };
   toastListeners.forEach((l) => l());
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => {
-    toast = null;
-    toastListeners.forEach((l) => l());
-  }, 4000);
+  // A plain message goes quickly; one with Undo stays long enough to reach it.
+  toastTimer = setTimeout(
+    () => {
+      toast = null;
+      toastListeners.forEach((l) => l());
+    },
+    action ? 4000 : 2500,
+  );
 }
 
 export function ToastHost() {

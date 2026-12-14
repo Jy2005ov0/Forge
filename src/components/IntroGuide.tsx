@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { animate, motion, useMotionValue, useReducedMotion } from "motion/react";
-import { CircleHelp, Search, Dumbbell, HeartPulse, Target, Users, type LucideIcon } from "lucide-react";
+import { CircleHelp, Search, Dumbbell, Users, type LucideIcon } from "lucide-react";
 import { SPRING, SPRING_MOMENTUM, project } from "./ui";
 import { t, useLanguage } from "../i18n";
 
@@ -18,28 +18,14 @@ export const INTRO_SLIDES: Slide[] = [
     colors: ["#0a84ff", "#5e5ce6"],
     title: "Log food your way",
     body: "Search any food, say what you ate, or point the camera at a packet's barcode to see its calories and whether it suits you.",
-    points: ["21,000+ foods, each with a picture", "Meal ideas for today, made for you", "Barcodes for packaged food"],
-  },
-  {
-    Icon: HeartPulse,
-    colors: ["#30d158", "#40c8e0"],
-    title: "Know if it's good for you",
-    body: "Every food and meal gets a health grade from A to E and a verdict on whether it suits your goal today.",
-    points: ["Protein, carbs and fat for every portion", "Warnings for sugar, salt and saturated fat", "Daily limits on the Today screen"],
+    points: ["21,000+ foods, each with a picture", "A health grade from A to E for every food", "Barcodes for packaged food"],
   },
   {
     Icon: Dumbbell,
     colors: ["#ff9f0a", "#ff375f"],
-    title: "Clock in at the gym",
-    body: "Start a workout with one tap. A live timer counts your time and calories while you log sets and weights.",
-    points: ["6,000+ exercises and sports", "GPS runs and walks, steps and routines", "Workouts add calories back to your day"],
-  },
-  {
-    Icon: Target,
-    colors: ["#bf5af2", "#5e5ce6"],
-    title: "A plan made for your body",
-    body: "Enter your height and weight to get your BMI, a training split and what to eat — chest, back, legs, arms and more.",
-    points: ["Training plans for 2–6 days a week", "Calorie and protein targets", "A sample day of meals you can log"],
+    title: "Train with a plan",
+    body: "Clock in with one tap. A live timer counts your time and calories, and your plan fits your body and goal.",
+    points: ["6,000+ exercises, GPS runs and walks", "Training plans for 2–6 days a week", "Calorie and protein targets"],
   },
   {
     Icon: Users,

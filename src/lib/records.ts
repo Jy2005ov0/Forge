@@ -1,4 +1,4 @@
-import { EXERCISES } from "../data/exercises";
+import { EXERCISES, EXERCISE_BY_NAME } from "../data/exercises";
 import { t } from "../i18n";
 import type { SessionExercise, SetEntry, WorkoutSession } from "./types";
 
@@ -115,4 +115,28 @@ export function recordTimeline(sessions: WorkoutSession[]): RecordEvent[] {
     }
   }
   return out.reverse();
+}
+
+/**
+ * A sensible first weight for a lift never done before: a share of body weight by equipment and
+ * movement, scaled for training experience and sex, rounded to what a gym has. Light on purpose
+ * (about 2–3 reps left in the tank for a beginner). Null for bodyweight moves.
+ */
+export function starterWeight(name: string, p: { weightKg: number; sex: "male" | "female"; experience?: string }): number | null {
+  const info = EXERCISE_BY_NAME.get(name);
+  if (!info || info.kind !== "strength" || !p.weightKg) return null;
+  const eq = info.equipment ?? "";
+  if (eq === "Bodyweight" || eq === "Equipment") return null;
+  const n = name.toLowerCase();
+  const legs = info.category === "Legs";
+  const big = /squat|deadlift|leg press|hip thrust/.test(n);
+  let share: number;
+  if (eq === "Barbell") share = /deadlift|hip thrust/.test(n) ? 0.6 : /squat/.test(n) ? 0.5 : /bench/.test(n) ? 0.4 : /row/.test(n) ? 0.35 : /press/.test(n) ? 0.25 : 0.2;
+  else if (eq === "Dumbbell" || eq === "Kettlebell") share = legs || big ? 0.15 : /press|row/.test(n) ? 0.12 : 0.06;
+  else share = /leg press/.test(n) ? 0.9 : legs ? 0.35 : /pulldown|row|press|chest/.test(n) ? 0.3 : 0.15;
+  const level = p.experience === "advanced" ? 1.8 : p.experience === "intermediate" ? 1.35 : 1;
+  const kg = p.weightKg * share * level * (p.sex === "female" ? 0.65 : 1);
+  const step = eq === "Dumbbell" || eq === "Kettlebell" ? 2 : 2.5;
+  const rounded = Math.max(step, Math.round(kg / step) * step);
+  return eq === "Barbell" ? Math.max(20, rounded) : rounded;
 }

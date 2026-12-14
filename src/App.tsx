@@ -12,6 +12,7 @@ import { t, useLanguage } from "./i18n";
 import type { Food } from "./lib/types";
 import { HelpButton, HelpSheet, Tour, type Guide } from "./components/Tour";
 import { GUIDES } from "./components/guides";
+import { TabTip } from "./components/TabTip";
 import { ToastHost } from "./components/ui";
 import { applyLook, applyTheme, onBackButton } from "./lib/platform";
 import { actions, useStore } from "./lib/store";
@@ -65,7 +66,6 @@ export default function App() {
   useEffect(() => {
     document.documentElement.lang = lang === "zh" ? "zh-CN" : lang === "ms" ? "ms-MY" : "en";
   }, [lang]);
-  const tourDone = useStore((s) => s.tourDone);
   // The guide showing (the quick tour after onboarding, or one picked from the ? menu).
   const [guide, setGuide] = useState<Guide | null>(null);
   const tour = guide !== null;
@@ -73,15 +73,14 @@ export default function App() {
   const [help, setHelp] = useState(false);
   const canCycle = useStore((s) => s.profile.sex === "female");
 
-  // Offer the guide once, right after onboarding.
-  useEffect(() => {
-    if (onboarded && !tourDone) setTour(true);
-  }, [onboarded, tourDone]);
-
+  // No long tour after setting up: each tab offers its own short guide the first time it's opened (TabTip).
   const closeTour = () => {
+    const quick = guide?.id === "quick";
     setTour(false);
-    actions.finishTour();
-    setTab("today");
+    if (quick) {
+      actions.finishTour();
+      setTab("today");
+    }
   };
   // Swipe left or right to move between tabs (not while the guide is showing).
   const mainRef = useRef<HTMLElement>(null);
@@ -202,6 +201,7 @@ export default function App() {
         </div>
       </nav>
 
+      {!tour && !help && <TabTip tab={tab} onShow={() => setGuide(GUIDES.find((g) => g.id === tab) ?? GUIDES[0])} />}
       <HelpButton onClick={() => setHelp(true)} />
       <HelpSheet
         open={help}

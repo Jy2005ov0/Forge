@@ -10,6 +10,7 @@ async function start(page: Page) {
   await page.clock.install({ time: MONDAY_8AM });
   await page.clock.resume();
   await page.route("https://world.openfoodfacts.org/**", (r) => r.fulfill({ json: { products: [] } }));
+  await page.addLocatorHandler(page.getByTestId("tab-tip"), (tip) => tip.getByTestId("tab-tip-close").click());
   await page.goto("/");
   await page.getByRole("region", { name: "Welcome guide" }).getByRole("button", { name: "Skip" }).click();
 }
@@ -23,9 +24,8 @@ const tab = (page: Page, name: string) => page.getByRole("navigation").getByRole
 const sheet = (page: Page, name: string) => page.getByRole("dialog", { name });
 
 async function onboard(page: Page, name: string, opts: { sex?: "Male" | "Female"; weight?: string; diet?: string } = {}) {
-  await page.getByRole("button", { name: "Get started" }).click();
   await page.getByLabel("Name").filter({ visible: true }).fill(name);
-  await page.getByRole("tab", { name: opts.sex ?? "Female", exact: true }).click();
+  await page.getByRole("tab", { name: opts.sex ?? "Female", exact: true }).filter({ visible: true }).first().click();
   await page.getByLabel("Age").filter({ visible: true }).fill("28");
   await page.getByLabel("Height").filter({ visible: true }).fill("160");
   await page.getByLabel("Weight").filter({ visible: true }).fill(opts.weight ?? "64");
@@ -39,7 +39,6 @@ async function onboard(page: Page, name: string, opts: { sex?: "Male" | "Female"
   await page.getByRole("button", { name: /Intermediate/ }).click();
   await page.locator(".chip", { hasText: opts.diet ?? "Anything" }).click();
   await page.getByRole("button", { name: "Build my plan" }).click();
-  await page.getByRole("button", { name: "Skip" }).click();
   await expect(page.getByRole("heading", { name: new RegExp(`Good \\w+, ${name}`) })).toBeVisible();
 }
 

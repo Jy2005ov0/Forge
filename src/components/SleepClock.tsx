@@ -46,7 +46,7 @@ function point(min: number, r = R) {
  * goes from am to pm (or back) as it passes 12, and the hours asleep show in the middle. Arrow keys
  * move a handle 5 minutes (Page Up/Down an hour).
  */
-export function SleepClock({ bed, wake, onChange }: { bed: string; wake: string; onChange: (bed: string, wake: string) => void }) {
+export function SleepClock({ bed, wake, onChange, unset }: { bed: string; wake: string; onChange: (bed: string, wake: string) => void; /** Not set yet: show a prompt, not a made-up time asleep. */ unset?: boolean }) {
   useLanguage();
   const ref = useRef<HTMLDivElement>(null);
   const dragging = useRef<"bed" | "wake" | null>(null);
@@ -119,13 +119,13 @@ export function SleepClock({ bed, wake, onChange }: { bed: string; wake: string;
             </text>
           );
         })}
-        {full && <circle cx={C} cy={C} r={R} fill="none" stroke="var(--indigo)" strokeWidth={TRACK - 6} opacity={0.9} />}
-        {arc && <path d={arc} fill="none" stroke="var(--indigo)" strokeWidth={TRACK - 6} strokeLinecap="round" opacity={0.9} />}
+        {!unset && full && <circle cx={C} cy={C} r={R} fill="none" stroke="var(--indigo)" strokeWidth={TRACK - 6} opacity={0.9} />}
+        {!unset && arc && <path d={arc} fill="none" stroke="var(--indigo)" strokeWidth={TRACK - 6} strokeLinecap="round" opacity={0.9} />}
       </svg>
       <div className="sleep-center">
-        <div className="sleep-total tabular">{durationLabel(asleep)}</div>
+        <div className="sleep-total tabular">{unset ? "–" : durationLabel(asleep)}</div>
         <div className="stat-label" style={{ justifyContent: "center" }}>
-          {t("asleep")}
+          {unset ? t("drag to set") : t("asleep")}
         </div>
       </div>
       {(["bed", "wake"] as const).map((which) => {

@@ -12,7 +12,7 @@ import { CycleCalendar } from "../components/CycleCalendar";
 import { CycleHistorySheet, LockedCycle, PillSettingsGroup, PinSheet } from "../components/CycleCare";
 import { lockNow, useCycleOpen } from "../lib/cycleLock";
 import { AnimatePresence, motion } from "motion/react";
-import { Activity, Bell, CalendarDays, CalendarHeart, ChevronRight, Dumbbell, FileDown, FileText, Flame, History, Languages, Leaf, LineChart, Lock, Moon, MoonStar, Save, Upload, Scale, Sun, SunMoon, Target, Trash2, TrendingDown, TrendingUp, User } from "lucide-react";
+import { Activity, Bell, CalendarDays, CalendarHeart, ChevronRight, Dumbbell, FileDown, FileText, Flame, History, Languages, LineChart, Lock, Moon, MoonStar, Save, Upload, Scale, Sun, SunMoon, Target, Trash2, TrendingDown, TrendingUp, User } from "lucide-react";
 import { NumberInput, Segmented, SPRING, Sheet, Stepper, Switch, showToast } from "../components/ui";
 import { LANGUAGES, locale, t, useLanguage } from "../i18n";
 import { ALLERGENS, DISLIKES, dislikeLabel, isPresetDislike, parseDislike } from "../lib/allergens";
@@ -116,7 +116,7 @@ function NumField({ label, value, unit, onChange, range, draft }: { label: strin
   );
 }
 
-function ProfileFields({ p, set, draft }: { p: P; set: (x: Partial<P>) => void; draft?: boolean }) {
+function ProfileFields({ p, set, draft, sexPicked = true }: { p: P; set: (x: Partial<P>) => void; draft?: boolean; sexPicked?: boolean }) {
   return (
     <>
       <div className="group">
@@ -128,7 +128,7 @@ function ProfileFields({ p, set, draft }: { p: P; set: (x: Partial<P>) => void; 
           <label>{t("Sex")}</label>
           <div style={{ width: 170 }}>
             <Segmented
-              value={p.sex}
+              value={sexPicked ? p.sex : ("" as P["sex"])}
               onChange={(v) => set({ sex: v })}
               options={[
                 { value: "male", label: t("Male") },
@@ -454,7 +454,7 @@ export function ProfileScreen({ openSheet }: { openSheet: (k: SheetKind) => void
               <Scale size={13} /> BMI
             </span>
             <span className="stat-value">{round(b, 1)}</span>
-            <span className="row-sub">{bmiLabel(b)}</span>
+            <span className="row-sub">{b >= 23 && b < 25 ? t("Overweight (Asian scale)") : bmiLabel(b)}</span>
           </div>
           <div className="stat">
             <span className="stat-label">
@@ -743,50 +743,39 @@ export function Onboarding() {
   const stored = useStore((s) => s.profile);
   // Adding a family member: skip the welcome page, and offer a way back.
   const adding = useStore((s) => s.people.length > 0);
-  const [p, setP] = useState<P>(() => ({ ...stored }));
-  const [step, setStep] = useState(adding ? 1 : 0);
+  // Someone new starts with blank numbers (not a made-up 25-year-old), so their targets are really theirs.
+  const [p, setP] = useState<P>(() => (stored.onboarded ? { ...stored } : { ...stored, age: 0, heightCm: 0, weightKg: 0 }));
+  const [sexPicked, setSexPicked] = useState(!!stored.onboarded);
+  const [step, setStep] = useState(0);
   const [lastPeriod, setLastPeriod] = useState("");
   const personId = useStore((s) => s.personId);
   const restoreInput = useRef<HTMLInputElement>(null);
   const set = (x: Partial<P>) => setP((o) => ({ ...o, ...x }));
   const within = (v: number, [lo, hi]: [number, number]) => v >= lo && v <= hi;
-  const valid = within(p.age, AGE) && within(p.heightCm, HEIGHT) && within(p.weightKg, WEIGHT);
+  const valid = sexPicked && within(p.age, AGE) && within(p.heightCm, HEIGHT) && within(p.weightKg, WEIGHT);
+  const missing = [!sexPicked && "sex", !within(p.age, AGE) && "age", !within(p.heightCm, HEIGHT) && "height", !within(p.weightKg, WEIGHT) && "weight"].filter(Boolean) as string[];
 
   const steps = [
-    {
-      title: "Forge",
-      sub: t("Snap or search your food, track your training, and get a plan that fits your body."),
-      body: (
-        <div style={{ display: "grid", gap: 10 }}>
-          {[
-            { Icon: Flame, color: "var(--orange)", t: "Count calories", s: "Search 21,000+ foods from around the world or scan a barcode" },
-            { Icon: Dumbbell, color: "var(--green)", t: "Clock in at the gym", s: "Live timer and calories for 6,000+ exercises and sports" },
-            { Icon: Target, color: "var(--blue)", t: "Get a plan", s: "Chest, back, arms, legs splits and a matching meal plan" },
-            { Icon: Leaf, color: "var(--teal)", t: "Eat smarter", s: "See if a meal is healthy and right for your goal" },
-          ].map(({ Icon, color, t: title, s }) => (
-            <div key={title} className="option-card" style={{ boxShadow: "none" }}>
-              <div className="icon-tile" style={{ background: color }}>
-                <Icon size={18} />
-              </div>
-              <div className="row-main">
-                <div style={{ fontWeight: 600 }}>{t(title)}</div>
-                <div className="row-sub" style={{ whiteSpace: "normal" }}>
-                  {t(s)}
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      ),
-      ok: true,
-    },
     {
       title: t("About you"),
       sub: t("Used to calculate how many calories your body needs."),
       body: (
         <>
           <PhotoPicker id={personId} name={p.name} photo={p.photo} onChange={(photo) => set({ photo })} />
-          <ProfileFields p={p} set={set} draft />
+          <ProfileFields
+            p={p}
+            set={(x) => {
+              if (x.sex) setSexPicked(true);
+              set(x);
+            }}
+            draft
+            sexPicked={sexPicked}
+          />
+          {missing.length > 0 && (
+            <p className="footnote" data-testid="about-missing">
+              {t("Fill in your sex, age, height and weight to continue. They set your calorie and protein targets.")}
+            </p>
+          )}
           {p.sex === "female" && (
             <>
               <div className="group" style={{ marginTop: 12 }}>
@@ -916,7 +905,7 @@ export function Onboarding() {
             else setStep(step + 1);
           }}
         >
-          {step === 0 ? t("Get started") : last ? t("Build my plan") : t("Continue")}
+          {last ? t("Build my plan") : t("Continue")}
         </button>
       </div>
     </div>

@@ -62,7 +62,7 @@ const NONE: string[] = [];
 const FACES = ["😫", "🙁", "😐", "🙂", "😄"];
 const BOLTS = ["1", "2", "3", "4", "5"];
 
-/** Morning check-in: hours slept, mood and energy, in three taps. */
+/** Daily check-in: hours slept, mood and energy, in three taps. Folded away after noon until opened. */
 export function CheckInCard({ today }: { today: string }) {
   useLanguage();
   const day = useStore((s) => s.days.find((d) => d.id === today));
@@ -73,7 +73,11 @@ export function CheckInCard({ today }: { today: string }) {
   const [wake, setWake] = useState("07:00");
   const [mood, setMood] = useState(0);
   const [energy, setEnergy] = useState(0);
-  const done = day?.sleepH !== undefined;
+  // Sleep isn't guessed: it starts blank until dragged, unless there's a usual bedtime to start from.
+  const [touched, setTouched] = useState(false);
+  const [open, setOpen] = useState(false);
+  const done = day?.sleepH !== undefined || !!day?.mood || !!day?.energy;
+  const unset = !touched && !day?.bed && day?.sleepH === undefined && !last;
   useEffect(() => {
     if (!editing) return;
     if (day?.bed && day.wake) {
@@ -90,15 +94,37 @@ export function CheckInCard({ today }: { today: string }) {
     setMood(day?.mood ?? 0);
     setEnergy(day?.energy ?? 0);
   }, [editing, day, last]);
+  if (!done && !editing && !open && new Date().getHours() >= 12) {
+    // Later in the day the full card would only push the meals down: one line to open it.
+    return (
+      <button className="card pressable checkin-done" style={{ marginTop: 12 }} onClick={() => setOpen(true)} data-testid="checkin">
+        <Moon size={16} color="var(--indigo)" />
+        <span className="row-main" style={{ textAlign: "left" }}>
+          {t("Daily check-in")}
+          <span className="row-sub" style={{ display: "block" }}>
+            {t("Sleep, mood and energy")}
+          </span>
+        </span>
+        <span className="link" style={{ fontSize: 15 }}>
+          {t("Add")}
+        </span>
+      </button>
+    );
+  }
   if (done && !editing) {
     return (
       <button className="card pressable checkin-done" style={{ marginTop: 12 }} onClick={() => setEditing(true)} data-testid="checkin">
         <Moon size={16} color="var(--indigo)" />
         <span className="row-main" style={{ textAlign: "left" }}>
-          {t("Slept {time}", { time: durationLabel(Math.round(day!.sleepH! * 60)) })}
-          {day!.bed && day!.wake ? ` (${clockLabel(day!.bed)}–${clockLabel(day!.wake)})` : ""}
-          {day!.mood ? ` · ${FACES[day!.mood - 1]}` : ""}
-          {day!.energy ? ` · ${t("energy {n}/5", { n: day!.energy })}` : ""}
+          {[
+            day!.sleepH !== undefined
+              ? t("Slept {time}", { time: durationLabel(Math.round(day!.sleepH * 60)) }) + (day!.bed && day!.wake ? ` (${clockLabel(day!.bed)}–${clockLabel(day!.wake)})` : "")
+              : t("Daily check-in"),
+            day!.mood ? FACES[day!.mood - 1] : "",
+            day!.energy ? t("energy {n}/5", { n: day!.energy }) : "",
+          ]
+            .filter(Boolean)
+            .join(" · ")}
         </span>
         <span className="link" style={{ fontSize: 15 }}>
           {t("Edit")}
@@ -109,7 +135,7 @@ export function CheckInCard({ today }: { today: string }) {
   return (
     <div className="card" style={{ marginTop: 12 }} data-testid="checkin">
       <div className="tile-title" style={{ display: "flex", alignItems: "center", gap: 8 }}>
-        <Moon size={17} color="var(--indigo)" /> {t("Morning check-in")}
+        <Moon size={17} color="var(--indigo)" /> {t("Daily check-in")}
       </div>
       <div className="sleep-row">
         <SleepClock
@@ -118,14 +144,16 @@ export function CheckInCard({ today }: { today: string }) {
           onChange={(b, w) => {
             setBed(b);
             setWake(w);
+            setTouched(true);
           }}
+          unset={unset}
         />
         <div className="sleep-times">
           <span>
-            <Moon size={14} color="var(--indigo)" /> {t("Bedtime")} <b className="tabular">{clockLabel(bed)}</b>
+            <Moon size={14} color="var(--indigo)" /> {t("Bedtime")} <b className="tabular">{unset ? "–" : clockLabel(bed)}</b>
           </span>
           <span>
-            <Sun size={14} color="var(--orange)" /> {t("Wake up")} <b className="tabular">{clockLabel(wake)}</b>
+            <Sun size={14} color="var(--orange)" /> {t("Wake up")} <b className="tabular">{unset ? "–" : clockLabel(wake)}</b>
           </span>
         </div>
         <p className="footnote" style={{ margin: 0, textAlign: "center" }}>
@@ -159,9 +187,13 @@ export function CheckInCard({ today }: { today: string }) {
       <button
         className="btn small"
         style={{ marginTop: 12 }}
+        disabled={unset && !mood && !energy}
         onClick={() => {
-          actions.setCheckIn(today, { sleepH: Math.round((sleepMinutes(bed, wake) / 60) * 100) / 100, bed, wake, mood: mood || undefined, energy: energy || undefined });
+          // Sleep is saved only once it's been set; mood and energy can be saved on their own.
+          actions.setCheckIn(today, unset ? { mood: mood || undefined, energy: energy || undefined } : { sleepH: Math.round((sleepMinutes(bed, wake) / 60) * 100) / 100, bed, wake, mood: mood || undefined, energy: energy || undefined });
           setEditing(false);
+          setOpen(false);
+          setTouched(false);
           haptic("success");
         }}
       >
