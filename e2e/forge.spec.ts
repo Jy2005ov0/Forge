@@ -240,7 +240,7 @@ test("Look: Ember and Volt both show every tab in full", async ({ page }) => {
     ["Food", () => page.getByLabel("Search foods").filter({ visible: true })],
     ["Train", () => page.getByTestId("heat-card").filter({ visible: true })],
     ["Plan", () => page.getByTestId("program-card").filter({ visible: true })],
-    ["Profile", () => page.getByTestId("lifting-profile").filter({ visible: true })],
+    ["Profile", () => page.getByTestId("stats-card").filter({ visible: true })],
   ];
   for (const look of ["Ember", "Volt"]) {
     await tab(page, "Profile");
