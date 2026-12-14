@@ -111,6 +111,8 @@ export function IntroGuide({ onDone }: { onDone: () => void }) {
               aria-roledescription="slide"
               aria-label={t("{n} of {total}", { n: i + 1, total: INTRO_SLIDES.length })}
               aria-hidden={i !== index}
+              // On a short screen the page scrolls; focusable so a keyboard can scroll it too.
+              tabIndex={i === index ? 0 : -1}
             >
               <div className="intro-art" style={{ background: `linear-gradient(135deg, ${s.colors[0]}, ${s.colors[1]})` }}>
                 <s.Icon size={64} strokeWidth={1.6} color="#fff" />
