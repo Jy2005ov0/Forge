@@ -1,6 +1,7 @@
 import { DevicesRow } from "../components/Devices";
 import { BuddiesRow } from "../components/Buddies";
 import { LiftingProfileCard } from "../components/LiftingProfile";
+import { StatsCard } from "../components/Stats";
 import { CalorieTargetEditor } from "../components/CalorieTarget";
 import { useRef, useState } from "react";
 import { BadgesRow } from "../components/Badges";
@@ -435,6 +436,7 @@ export function ProfileScreen({ openSheet }: { openSheet: (k: SheetKind) => void
       <p className="subtitle screen-intro">{t("Your numbers drive every target and plan in the app.")}</p>
 
       <LookPicker />
+      <StatsCard />
       <LiftingProfileCard />
       <div className="group" style={{ marginTop: 12 }}>
         <DevicesRow />
