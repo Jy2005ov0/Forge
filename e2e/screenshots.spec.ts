@@ -207,7 +207,7 @@ for (const set of SETS) {
     for (let i = 0; i < 3; i++) await page.getByRole("button", { name: /Continue|Build my plan/ }).click();
     // No long tour after setting up: a tip offers a short guide to the tab instead.
     await page.getByTestId("tab-tip").getByRole("button", { name: "Show me" }).click();
-    await page.getByRole("button", { name: "Next" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: /Show me|Next/ }).click();
     // Let the highlight glide and the card slide into place.
     await page.waitForTimeout(1200);
     await shot("guided-tour");

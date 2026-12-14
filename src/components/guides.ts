@@ -37,7 +37,7 @@ export const QUICK_STEPS: Step[] = [
     tab: "today",
     targets: ["summary"],
     title: "Your day at a glance",
-    body: "The orange ring shows the calories you have left: eating fills it, workouts give calories back. The teal ring counts your steps, and protein, carbs and fat sit below.",
+    body: "The big ring shows the calories you have left: eating fills it, workouts give calories back. The small ring counts your steps, and protein, carbs and fat sit below.",
   },
   {
     tab: "today",
@@ -109,7 +109,7 @@ export const QUICK_STEPS: Step[] = [
 ];
 
 const TODAY: Step[] = [
-  { tab: "today", targets: ["summary"], title: "Calories and steps", body: "The orange ring is what's left of today's calories: food fills it, workouts and walking give some back. The teal ring counts your steps towards your goal." },
+  { tab: "today", targets: ["summary"], title: "Calories and steps", body: "The big ring is what's left of today's calories: food fills it, workouts and walking give some back. The small ring counts your steps towards your goal." },
   { tab: "today", targets: ["css:.stat-button"], title: "Your calorie target", body: "Tap Daily target to set your own number of calories, or leave it on automatic: worked out from your body, activity and goal." },
   { tab: "today", targets: ["css:[data-testid=avatar-switch]"], optional: true, title: "Everyone on this phone", body: "Tap your photo to see everyone who uses Forge on this phone. Swipe it down to switch straight to the next person." },
   { tab: "today", targets: ["css:.streak-chip"], optional: true, title: "Your streak", body: "Days in a row you've logged food. Tap it to see your weight, water and streaks." },
