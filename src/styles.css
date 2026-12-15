@@ -5013,6 +5013,8 @@ html[data-text="xlarge"] body {
   min-height: 28px;
 }
 .day-tile-name {
+  /* The icon carries the tile's colour; the name stays readable on any background. */
+  color: var(--label);
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -5929,7 +5931,14 @@ button.day-tile-sub {
 }
 .title-line > .large-title {
   margin: 0;
+  flex: none;
+}
+.title-line > .pill {
   min-width: 0;
+}
+.meal-pick select {
+  min-width: 0;
+  text-overflow: ellipsis;
 }
 .pill {
   display: inline-flex;
@@ -6420,7 +6429,7 @@ button.day-tile-sub {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  color: var(--water);
+  color: color-mix(in srgb, var(--water) 62%, var(--label));
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -6431,7 +6440,7 @@ button.day-tile-sub {
   font-weight: 700;
   padding: 3px 8px;
   border-radius: 999px;
-  color: var(--water);
+  color: color-mix(in srgb, var(--water) 62%, var(--label));
   background: color-mix(in srgb, var(--water) 14%, transparent);
 }
 .water-pct.done {

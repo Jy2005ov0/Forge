@@ -1142,6 +1142,7 @@ test("A swipe never leaves the page stuck: let go off the screen, or the thing u
   // page springs back into place (and the next swipe works as normal).
   await tab(page, "Food");
   const row = await page.locator("button.food-row-main:visible").first().elementHandle();
+  await row!.evaluate((el) => el.scrollIntoView({ block: "center" }));
   const b = (await row!.boundingBox())!;
   const f = await finger(page);
   await f.down(b.x + b.width * 0.8, b.y + b.height / 2);
