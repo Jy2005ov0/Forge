@@ -343,7 +343,7 @@ textarea {
 }
 
 .footnote {
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   color: var(--label-2);
   line-height: 1.4;
   margin: 8px 16px 0;
@@ -411,7 +411,7 @@ button.row:active,
 }
 
 .row-sub {
-  font-size: 0.875rem;
+  font-size: 0.9375rem; /* 15px: easier to read, for older family members too */
   color: var(--label-2);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -581,8 +581,9 @@ button.row:active,
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  height: 30px;
-  font-size: 0.8125rem;
+  /* Tall enough to tap comfortably (it was 30px). */
+  height: 36px;
+  font-size: 0.875rem;
   font-weight: 500;
   border-radius: 7px;
   position: relative;
@@ -910,7 +911,7 @@ button.row:active,
 }
 
 .tile-sub {
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   color: var(--label-2);
   margin-top: 2px;
 }
@@ -1962,7 +1963,7 @@ button.row:active,
 }
 
 .lift-history {
-  font-size: 13px;
+  font-size: 15px;
   color: var(--label-2);
   margin-top: 4px;
 }
@@ -4395,7 +4396,8 @@ html[data-text="xlarge"] body {
   background: var(--accent-fill);
   color: var(--on-accent);
 }
-[data-look="volt"] .chip.active {
+[data-look="volt"] .chip.active,
+[data-look="volt"] .list-tabs button.active {
   background: var(--accent-fill);
   color: var(--on-accent);
 }
@@ -5379,13 +5381,8 @@ html[data-text="xlarge"] body {
 
 /* One-time "New here?" card on each tab, just above the tab bar. */
 .tab-tip {
-  position: fixed;
-  left: 12px;
-  right: 12px;
-  bottom: calc(var(--tabbar-h, 84px) + 10px);
-  z-index: 40;
-  max-width: 536px;
-  margin: 0 auto;
+  position: relative;
+  margin: 4px 0 12px;
   display: flex;
   align-items: flex-start;
   gap: 10px;
@@ -5471,9 +5468,6 @@ html[data-text="xlarge"] body {
   }
 }
 /* While a "New here?" card shows, leave room under the page so nothing ends up hidden behind it. */
-body:has(.tab-tip) .screen {
-  padding-bottom: calc(var(--tabbar-h) + 132px);
-}
 
 .tab-tip-text {
   flex: 1;
@@ -5500,4 +5494,69 @@ body:has(.tab-tip) .screen {
   width: 32px;
   height: 32px;
   flex: none;
+}
+
+/* Beginners don't see the effort (RPE) column. */
+.set-grid.no-rpe {
+  grid-template-columns: 34px 1fr 1fr 40px;
+}
+.finish-warning {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--orange) 14%, transparent);
+  color: var(--label);
+  font-size: 15px;
+  line-height: 1.35;
+}
+.stats-early {
+  margin: 2px 0 6px;
+}
+.stats-body-early .stats-bars {
+  flex: 1;
+}
+
+.list-tabs {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 0 -16px;
+  padding: 2px 16px;
+  /* Fades at the edges so it's clear the row scrolls. */
+  mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 24px), transparent 100%);
+}
+.list-tabs::-webkit-scrollbar {
+  display: none;
+}
+.list-tabs button {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--bg-fill);
+  color: var(--label);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.list-tabs button.active {
+  background: var(--label);
+  color: var(--bg-elev);
+}
+
+/* A row of chips that runs off the screen fades at the right edge, so it reads as scrollable. */
+.chips.fade-end {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+}
+
+/* Ingredient names wrap instead of being cut off ("Coconut …"). */
+.dish-parts .row-title {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
 }

@@ -1,4 +1,5 @@
 import { memo, useDeferredValue, useEffect, useMemo, useState } from "react";
+import { TabTip } from "../components/TabTip";
 import { AlertTriangle, Barcode, ChevronRight, CookingPot, Globe, PencilLine, Plus, Search, Star, Trash2, UtensilsCrossed, X } from "lucide-react";
 import { locale, t, useLanguage } from "../i18n";
 import { foodConflicts, hasRestrictions } from "../lib/allergens";
@@ -12,7 +13,7 @@ import { actions, todayKey, useStore } from "../lib/store";
 import type { CustomMeal, Food } from "../lib/types";
 import { FoodSheet } from "../components/FoodSheet";
 import { CustomFoodSheet, MealBuilder, RecipeBuilder } from "../components/MealBuilder";
-import { Empty, GRADE_COLORS, GRADE_TEXT, Segmented, haptic, showToast, useShowMore } from "../components/ui";
+import { Empty, GRADE_COLORS, GRADE_TEXT, haptic, showToast, useShowMore } from "../components/ui";
 import { FoodIcon } from "../components/FoodIcon";
 
 type View = "recent" | "favorites" | "meals" | "mine" | "browse";
@@ -129,6 +130,7 @@ export function FoodScreen({ openSheet }: { openSheet: (k: SheetKind) => void })
         {t("Food")}
       </h1>
       <p className="subtitle screen-intro">{t("{foods} foods from {groups} cuisines and groups, plus millions of packaged products online.", { foods: (FOODS.length + world.length + usda.length).toLocaleString(locale()), groups: FOOD_CATEGORIES.length })}</p>
+      <TabTip tab="food" />
 
       <div className="search" data-tour="food-search">
         <Search size={17} />
@@ -176,17 +178,23 @@ export function FoodScreen({ openSheet }: { openSheet: (k: SheetKind) => void })
           </div>
 
           <div style={{ marginTop: 22 }} data-tour="food-lists">
-            <Segmented
-              value={view}
-              onChange={setView}
-              options={[
-                { value: "recent", label: t("Recent") },
-                { value: "favorites", label: <Star size={16} />, ariaLabel: t("Favourites") },
-                { value: "meals", label: t("My Meals") },
-                { value: "mine", label: t("My Foods") },
-                { value: "browse", label: t("Browse") },
-              ]}
-            />
+            {/* Full-size tabs that scroll sideways, instead of five squeezed into one bar. */}
+            <div className="list-tabs" role="tablist" aria-label={t("Food lists")}>
+              {(
+                [
+                  { value: "recent", label: t("Recent") },
+                  { value: "favorites", label: t("Favourites"), icon: <Star size={15} aria-hidden /> },
+                  { value: "meals", label: t("My Meals") },
+                  { value: "mine", label: t("My Foods") },
+                  { value: "browse", label: t("Browse") },
+                ] as const
+              ).map((o) => (
+                <button key={o.value} role="tab" aria-selected={view === o.value} className={view === o.value ? "active" : ""} onClick={() => setView(o.value)}>
+                  {"icon" in o && o.icon}
+                  {o.label}
+                </button>
+              ))}
+            </div>
           </div>
 
           {view === "recent" && (

@@ -11,14 +11,22 @@ const TIPS: Record<string, string> = {
   food: "Search any food, scan a barcode or build your own meal.",
   train: "Clock in to start a workout, log your sets, and see which muscles have recovered.",
   plan: "Your training split, nutrition targets and meal planner.",
-  profile: "Your body numbers, goal, stats, look and family members.",
+  profile: "Your body numbers, goal, stats and family members. Settings are under the gear at the top.",
 };
 
 /**
  * The first time each tab is opened, a small card offers a short guide to it, instead of one long
  * tour straight after setting up. Opening the guide or closing the card means it doesn't come back.
  */
-export function TabTip({ tab, onShow }: { tab: string; onShow: () => void }) {
+let openGuide: (tab: string) => void = () => {};
+/** App registers how a tip's "Show me" opens that tab's guide. */
+export function onTipShow(fn: (tab: string) => void) {
+  openGuide = fn;
+}
+const onShow = (tab: string) => openGuide(tab);
+
+/** Sits in the page under the title (not over it), so nothing on screen is covered. */
+export function TabTip({ tab }: { tab: string }) {
   useLanguage();
   const tourDone = useStore((s) => s.tourDone);
   // A fixed empty list: a new [] on every read would make the store re-render forever.
@@ -50,7 +58,7 @@ export function TabTip({ tab, onShow }: { tab: string; onShow: () => void }) {
                 className="btn small"
                 onClick={() => {
                   actions.seeTip(tab);
-                  onShow();
+                  onShow(tab);
                 }}
               >
                 {t("Show me")}

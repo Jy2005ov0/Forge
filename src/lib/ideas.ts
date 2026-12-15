@@ -602,7 +602,11 @@ export function mealIdeas(
     const health = healthReport(total).score;
     score +=
       health *
-      (profile.goal === "lose" || prefs.style === "light" ? 0.45 : 0.3);
+      (profile.goal === "lose" || prefs.style === "light" ? 0.5 : 0.4);
+    // Protein per calorie, not only in total: a lean plate beats a big oily one with the same protein.
+    score += Math.min(0.35, (total.protein * 4) / Math.max(1, total.kcal)) * 60;
+    // Very fatty plates (over 40% of calories from fat) drop down the list, whatever the goal.
+    score -= Math.max(0, share(total, "fat") - 0.4) * 90;
     if (prefs.style === "lowCarb")
       score -= Math.max(0, share(total, "carbs") - 0.35) * 80;
     if (prefs.style === "plant" && PLANT.test(name)) score += 10;

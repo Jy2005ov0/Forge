@@ -453,6 +453,14 @@ let toast: ToastData | null = null;
 const toastListeners = new Set<() => void>();
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
 
+/** Clears the toast (on changing tab, so it doesn't sit over the next screen's buttons). */
+export function hideToast() {
+  if (!toast) return;
+  clearTimeout(toastTimer);
+  toast = null;
+  toastListeners.forEach((l) => l());
+}
+
 export function showToast(message: string, action?: ToastData["action"]) {
   toast = { id: Date.now(), message, action };
   toastListeners.forEach((l) => l());

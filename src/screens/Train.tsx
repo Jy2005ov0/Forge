@@ -1,4 +1,5 @@
 import { EXERCISE_BY_NAME } from "../data/exercises";
+import { TabTip } from "../components/TabTip";
 import { ReadinessCard } from "../components/Readiness";
 import { CameraCoachTile } from "../components/CameraCoach";
 import { LiveHeart } from "../components/Devices";
@@ -100,6 +101,12 @@ export function Train() {
   const now = useNow(1000, !!active);
   const [library, setLibrary] = useState<"add" | "log" | "browse" | null>(null);
   const [finishing, setFinishing] = useState(false);
+  // Set after a first tap on Finish with most sets still to do; the second tap saves.
+  const [finishAnyway, setFinishAnyway] = useState(false);
+  useEffect(() => {
+    if (!finishing) setFinishAnyway(false);
+  }, [finishing]);
+  const showRpe = profile.experience !== "beginner";
   // Kept outside the screen so the countdown survives switching tabs.
   const [rest, setRestState] = useState(() => (lastRest && lastRest.endsAt > Date.now() ? lastRest : null));
   const [justFinished, setJustFinished] = useState<WorkoutSession | null>(null);
@@ -266,11 +273,15 @@ export function Train() {
                 </div>
               ) : (
                 <>
-                  <div className="set-grid">
+                  <div className={showRpe ? "set-grid" : "set-grid no-rpe"}>
                     <span className="head">{t("Set")}</span>
                     <span className="head">kg</span>
                     <span className="head">{t("Reps")}</span>
-                    <span className="head" title={t("Effort: 10 = nothing left, 8 = two reps left")}>RPE</span>
+                    {showRpe && (
+                      <span className="head" title={t("Effort: 10 = nothing left, 8 = two reps left")}>
+                        RPE
+                      </span>
+                    )}
                     <span />
                     {(ex.sets ?? []).map((set, i) => (
                       <SetRow
@@ -278,6 +289,7 @@ export function Train() {
                         index={i}
                         number={(ex.sets ?? []).slice(0, i + 1).filter((x) => !x.warmup && x.kind !== "drop").length}
                         set={set}
+                        showRpe={showRpe}
                         onChange={(next) => {
                           // Check for a record against what was done before this set is saved.
                           const record = next.done && !set.done && isNewRecord(getState().sessions, ex.exerciseId, next, active.id);
@@ -334,7 +346,7 @@ export function Train() {
                       aria-label={t("Plates for {name}", { name: exName(ex.name) })}
                       onClick={() => setTool({ kind: "gym", kg: Math.max(0, ...(ex.sets ?? []).map((x) => x.weightKg)) || undefined })}
                     >
-                      <Calculator size={15} /> {t("Plates")}
+                      <Calculator size={15} /> {t("Plate calculator")}
                     </button>
                   </div>
                 </>
@@ -393,11 +405,25 @@ export function Train() {
             </div>
           </div>
           <p className="footnote">{t("Burned calories are added back to today's budget on the Today screen.")}</p>
+          {finishAnyway && (
+            <p className="finish-warning" role="alert" data-testid="finish-warning">
+              {t("You've done {done} of {total} sets. Tap Finish workout again to save it anyway, or Keep going.", {
+                done: doneSets,
+                total: active.exercises.reduce((a, e) => a + (e.sets ?? []).filter((x) => !x.warmup).length, 0),
+              })}
+            </p>
+          )}
           <div className="spacer" />
           <button
             className="btn green"
             onClick={() => {
               // Clocked in and straight out with nothing done: don't fill the history with an empty workout.
+              // Most of the planned sets still to do: check it isn't a slip of the finger.
+              const planned = active.exercises.reduce((a, e) => a + (e.sets ?? []).filter((x) => !x.warmup).length, 0);
+              if (planned >= 4 && doneSets < planned / 2 && !finishAnyway) {
+                setFinishAnyway(true);
+                return;
+              }
               if (doneSets === 0 && round(kcal) < 1) {
                 actions.discardSession(active.id);
                 setFinishing(false);
@@ -464,15 +490,10 @@ export function Train() {
       return next ? { ...e, sets: e.sets?.map((x) => ({ ...x, weightKg: next.weightKg })) } : e;
     });
 
-  return (
-    <div className="screen">
-      <h1 className="large-title" style={{ marginTop: 14 }}>
-        {t("Train")}
-      </h1>
-      <p className="subtitle screen-intro">{t("Clock in when you start, clock out when you're done.")}</p>
-
-      <MuscleHeatCard />
-
+  // With a plan for today, starting it is the main action; a free workout is the quieter option.
+  const hasPlan = !!program || !!todaysPlan;
+  const freeClockIn = (hero: boolean) =>
+    hero ? (
       <motion.button className="card pressable forge-hero" data-tour="clock-in" style={{ width: "100%", textAlign: "left", display: "block", marginTop: 12 }} onClick={() => clockIn(t("Workout"))}>
         <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
           <div className="icon-tile" style={{ width: 52, height: 52, borderRadius: 16, background: "rgba(255,255,255,0.22)" }}>
@@ -484,6 +505,31 @@ export function Train() {
           </div>
         </div>
       </motion.button>
+    ) : (
+      <div className="group" style={{ marginTop: 12 }}>
+        <button className="row with-icon" data-testid="free-workout" data-tour="clock-in" onClick={() => clockIn(t("Workout"))}>
+          <div className="icon-tile" style={{ background: "var(--label-2)" }}>
+            <LogIn size={17} />
+          </div>
+          <div className="row-main">
+            <div className="row-title">{t("Free workout")}</div>
+            <div className="row-sub">{t("Clock in without a plan and add exercises as you go")}</div>
+          </div>
+          <ChevronRight size={16} className="chev" />
+        </button>
+      </div>
+    );
+  return (
+    <div className="screen">
+      <h1 className="large-title" style={{ marginTop: 14 }}>
+        {t("Train")}
+      </h1>
+      <p className="subtitle screen-intro">{t("Clock in when you start, clock out when you're done.")}</p>
+      <TabTip tab="train" />
+
+      <MuscleHeatCard />
+
+      {!hasPlan && freeClockIn(true)}
 
       <CycleTrainingCard onLighter={todaysPlan ? () => clockIn(todaysPlan.title, planned(todaysPlan, 0.8), { planDay: todaysPlan.template }) : undefined} />
       <ReadinessCard
@@ -525,6 +571,8 @@ export function Train() {
           </div>
         </div>
       )}
+
+      {hasPlan && freeClockIn(false)}
 
       <WeeklySetsCard />
 
@@ -727,7 +775,7 @@ function LiftHistory({
     return (
       <div className="lift-history" data-testid="starter-weight">
         {t("First time? Start around {kg} kg and stop with 2–3 reps to spare.", { kg })}{" "}
-        <button className="link bold" onClick={() => onUse(kg)}>
+        <button className="btn small tinted" style={{ marginTop: 8 }} onClick={() => onUse(kg)}>
           {t("Use {kg} kg", { kg })}
         </button>
       </div>
@@ -757,12 +805,15 @@ function SetRow({
   index,
   number,
   set,
+  showRpe,
   onChange,
 }: {
   index: number;
   /** Its number among the working sets (warm-ups and drop sets aren't counted). */
   number: number;
   set: SetEntry;
+  /** Effort (RPE) is jargon for someone new to the gym: shown from intermediate up. */
+  showRpe: boolean;
   onChange: (s: SetEntry) => void;
 }) {
   useLanguage();
@@ -784,6 +835,7 @@ function SetRow({
       </button>
       <NumberInput className="num-input" style={{ width: "100%" }} value={set.weightKg} max={1000} emptyValue={0} placeholder="0" aria-label={t("Set {n} weight", { n: index + 1 })} onChange={(v) => onChange({ ...set, weightKg: v })} />
       <NumberInput className="num-input" style={{ width: "100%" }} integer value={set.reps} max={1000} emptyValue={0} placeholder="0" aria-label={t("Set {n} reps", { n: index + 1 })} onChange={(v) => onChange({ ...set, reps: v })} />
+      {showRpe && (
       <select
         className={`rpe-select${set.rpe ? " on" : ""}`}
         value={set.rpe ?? ""}
@@ -800,6 +852,7 @@ function SetRow({
           </option>
         ))}
       </select>
+      )}
       <button
         className={`check ${set.done ? "on" : ""}`}
         aria-label={set.done ? t("Mark set not done") : t("Mark set done")}

@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { PHOTO_URL, dayKey, seedState } from "./support/audit";
+import { PHOTO_URL, closeSettings, dayKey, openSettings, seedState } from "./support/audit";
 import { finger, fingerSwipe } from "./support/touch";
 
 // Journeys for the on-phone extras: faster logging, steps, check-in, supplements, weekly report,
@@ -225,6 +225,9 @@ test("Training tools: plates, 1-rep max, a superset routine with warm-ups, stren
   await expect(page.locator(".rest-bar")).toHaveCount(0);
   await page.getByRole("button", { name: "Clock out" }).click();
   await sheet(page, "Clock out").getByRole("button", { name: "Finish workout" }).click();
+  // Only one set of the routine done: it checks once before saving.
+  await expect(sheet(page, "Clock out").getByTestId("finish-warning")).toBeVisible();
+  await sheet(page, "Clock out").getByRole("button", { name: "Finish workout" }).click();
 
   // Strength chart and the workout calendar.
   await tab(page, "Train");
@@ -342,8 +345,10 @@ test("Pregnancy mode raises the targets and pauses cycle tracking; badges and a 
 test("Text size: extra large reflows Today without sideways scrolling", async ({ page }) => {
   const errors = await open(page);
   await tab(page, "Profile");
+  await openSettings(page);
   await page.getByRole("tab", { name: "Extra large" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-text", "xlarge");
+  await closeSettings(page);
   await tab(page, "Today");
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(1);
@@ -573,7 +578,7 @@ test("Plan: press and hold to put shoulders before legs and exercises in my own 
   // Kept after a reload.
   await page.reload();
   await tab(page, "Plan");
-  expect((await dayTitles()).indexOf("Shoulder Day")).toBe(legs);
+  await expect.poll(async () => (await dayTitles()).indexOf("Shoulder Day")).toBe(legs);
 
   // A tap on an exercise opens its page: how to do it, and a way to swap it.
   const shoulder = days.filter({ hasText: "Shoulder Day" });
@@ -753,7 +758,9 @@ test("Steps inside the calorie card with water right after it, and the library h
 
   // The same variation in Chinese.
   await tab(page, "Profile");
+  await openSettings(page);
   await page.getByRole("button", { name: "中文" }).click();
+  await closeSettings(page);
   await page.getByRole("navigation").getByRole("button").nth(2).click();
   await page.getByRole("button", { name: /动作库|Exercise library|运动库/ }).first().click();
   const zh = page.getByRole("dialog").last();
@@ -775,7 +782,7 @@ const current = (page: Page) => page.getByRole("navigation").locator("[aria-curr
 test("Swipe between tabs: left and right, not past the ends, and never by accident", async ({ page }) => {
   const errors = await open(page);
   const { width, height } = page.viewportSize()!;
-  const mid = Math.round(height * 0.45);
+  const mid = Math.round(height * 0.7);
   const left = (): Promise<void> => drag(page, [width - 40, mid], [40, mid + 6]);
   const right = (): Promise<void> => drag(page, [40, mid], [width - 40, mid + 6]);
 
@@ -1125,7 +1132,8 @@ test("A swipe never leaves the page stuck: let go off the screen, or the thing u
   await page.waitForTimeout(900);
   expect(Math.abs(await offset())).toBeLessThan(1);
   expect(await current(page)).toMatch(/^Food/);
-  await fingerSwipe(page, [width * 0.8, height * 0.5], [width * 0.2, height * 0.5 + 10]);
+  // (Below the list tabs, which scroll sideways themselves.)
+  await fingerSwipe(page, [width * 0.8, height * 0.7], [width * 0.2, height * 0.7 + 10]);
   expect(await current(page)).toMatch(/^Train/);
   expect(errors).toEqual([]);
 });

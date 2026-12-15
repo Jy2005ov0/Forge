@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { BicepsFlexed, CalendarCheck, ChevronRight, Dumbbell, HeartPulse } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { t, useLanguage } from "../i18n";
-import { trainingStats, STRENGTH_TARGETS, type StatId, type StatValue } from "../lib/stats";
+import { EARLY_WORKOUTS, trainingStats, STRENGTH_TARGETS, type StatId, type StatValue } from "../lib/stats";
 import { useStore, useTodayKey } from "../lib/store";
 import { Sheet } from "./ui";
 
@@ -115,8 +115,14 @@ export function StatsCard() {
             <Delta n={r.levelDelta} />
           </span>
         </div>
-        <div className="stats-body">
-          <Radar stats={r.stats} />
+        {r.early && (
+          <div className="row-sub stats-early" data-testid="stats-early" style={{ whiteSpace: "normal" }}>
+            {t("First estimate from {n} of {total} workouts. It settles as you log more.", { n: r.workouts, total: EARLY_WORKOUTS })}
+          </div>
+        )}
+        <div className={r.early ? "stats-body stats-body-early" : "stats-body"}>
+          {/* A radar of tiny values is just a dot: bars only until there's enough to draw a shape. */}
+          {!r.early && <Radar stats={r.stats} />}
           <div className="stats-bars">
             {r.stats.map((s) => {
               const M = META[s.id];

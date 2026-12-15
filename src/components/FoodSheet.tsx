@@ -257,7 +257,7 @@ export function FoodSheet({
                     </button>
                   )}
                 </div>
-                <div className="group" data-testid="dish-parts">
+                <div className="group dish-parts" data-testid="dish-parts">
                   {parts.map((p, i) => {
                     const kcal = recipeTotals([
                       { food: p.food, grams: p.unitGrams * p.qty, per100: p.per100 },

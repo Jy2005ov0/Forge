@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from "react";
+import { TabTip } from "../components/TabTip";
 import { AnimatePresence, Reorder, motion, useMotionValue, useTransform } from "motion/react";
 import { ArrowLeftRight, ChevronDown, GripVertical, Lightbulb, LogIn, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { t as tr, useLanguage } from "../i18n";
@@ -38,6 +39,7 @@ export function Plan({ go }: { go: (t: Tab) => void }) {
         {tr("Plan")}
       </h1>
       <p className="subtitle screen-intro">{tr("Built from your profile and goal. Change your profile to update it.")}</p>
+      <TabTip tab="plan" />
       <div data-tour="plan-tabs">
         <Segmented
           value={view}
@@ -100,7 +102,7 @@ function TrainingPlan({ go }: { go: (t: Tab) => void }) {
     <>
       <ProgramsSection />
       <div className="section-header">{tr("Split")}</div>
-      <div className="chips" data-tour="split">
+      <div className="chips fade-end" data-tour="split">
         {SPLITS.map((s) => (
           <button key={s.id} className={`chip ${split === s.id ? "active" : ""}`} onClick={() => actions.setSplit(s.id)}>
             {tr(s.name)}

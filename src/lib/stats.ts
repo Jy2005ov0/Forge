@@ -100,13 +100,30 @@ function compute(all: WorkoutSession[], today: string, bodyKg: number) {
   };
 }
 
+export const EARLY_WORKOUTS = 3;
+
 /** The four stats today, how each moved over the last week, and an overall level. */
 export function trainingStats(sessions: WorkoutSession[], today: string, bodyKg: number) {
   const now = compute(sessions, today, bodyKg);
   const before = compute(sessions, addDays(today, -7), bodyKg);
   const ids: StatId[] = ["strength", "muscle", "endurance", "consistency"];
-  const stats: StatValue[] = ids.map((id) => ({ id, value: now.values[id], delta: now.values[id] - before.values[id], detail: now.details[id] }));
+  // A change over the week only means something once there was training before it: from nothing,
+  // a single set would show as "+9".
+  const weekAgo = addDays(today, -7);
+  const hadHistory = sessions.some((s) => s.endedAt && s.date <= weekAgo);
+  const stats: StatValue[] = ids.map((id) => ({ id, value: now.values[id], delta: hadHistory ? now.values[id] - before.values[id] : 0, detail: now.details[id] }));
   const level = Math.round(stats.reduce((a, s) => a + s.value, 0) / stats.length);
   const lowest = [...stats].sort((a, b) => a.value - b.value)[0];
-  return { stats, level, levelDelta: level - Math.round(ids.reduce((a, id) => a + before.values[id], 0) / ids.length), ratios: now.ratios, streak: now.streak, lowest: lowest.id };
+  const workouts = sessions.filter((s) => s.endedAt).length;
+  return {
+    stats,
+    level,
+    levelDelta: hadHistory ? level - Math.round(ids.reduce((a, id) => a + before.values[id], 0) / ids.length) : 0,
+    ratios: now.ratios,
+    streak: now.streak,
+    lowest: lowest.id,
+    /** Fewer than 3 workouts: the numbers are a first estimate. */
+    early: workouts < EARLY_WORKOUTS,
+    workouts,
+  };
 }

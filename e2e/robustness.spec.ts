@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { audit, seedState, type Issue } from "./support/audit";
+import { audit, openSettings, seedState, type Issue } from "./support/audit";
 
 /**
  * Harder checks than the scripted journeys:
@@ -300,6 +300,8 @@ for (const language of ["ms", "zh"] as const) {
     await audit(page, "Plan · nutrition", issues);
     await tab(page, 4);
     await audit(page, "Profile", issues);
+    await sheet("Settings", () => openSettings(page));
+    await openSettings(page);
     await sheet("Watch & band", () => page.getByTestId("devices-row").click());
     await sheet("Workout buddies", () => page.getByTestId("buddies-row").click());
     for (const y of [900, 1800, 2700, 3600]) {

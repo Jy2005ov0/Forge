@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
+import { closeSettings, openSettings } from "./support/audit";
 
 // User journeys for barcode scanning, progress, fasting, allergies, rest timer and
 // personal records, export, reminders and languages. Runs on iPhone 14, iPhone SE and Pixel 7.
@@ -10,7 +11,7 @@ async function start(page: Page) {
   await page.clock.install({ time: MONDAY_8AM });
   await page.clock.resume();
   await page.route("https://world.openfoodfacts.org/**", (r) => r.fulfill({ json: { products: [] } }));
-  await page.addLocatorHandler(page.getByTestId("tab-tip"), (tip) => tip.getByTestId("tab-tip-close").click());
+  await page.addLocatorHandler(page.locator(".page.current").getByTestId("tab-tip"), (tip) => tip.getByTestId("tab-tip-close").click());
   await page.goto("/");
   await page.getByRole("region", { name: "Welcome guide" }).getByRole("button", { name: "Skip" }).click();
 }
@@ -189,6 +190,9 @@ test("Arif: trains with a rest timer, beats a record, shares and exports", async
   await advance(page, 50 * 60000);
   await page.getByRole("button", { name: "Clock out" }).click();
   await page.getByRole("button", { name: "Finish workout" }).click();
+  // Most of the plan's sets are still to do: it checks once before saving.
+  await expect(page.getByTestId("finish-warning")).toContainText("You've done 3 of");
+  await page.getByRole("button", { name: "Finish workout" }).click();
   await expect(page.getByText(/Nice work! .* saved/).filter({ visible: true })).toBeVisible();
   await expect(page.getByTestId("records")).toContainText("Barbell bench press");
   await expect(page.getByTestId("records")).toContainText("40 kg × 10");
@@ -221,6 +225,7 @@ test("Arif: trains with a rest timer, beats a record, shares and exports", async
 
   // Export: CSV with every table.
   await tab(page, "Profile");
+  await openSettings(page);
   const csvDownload = page.waitForEvent("download");
   await page.getByRole("button", { name: /Export data \(CSV\)/ }).click();
   const csv = await csvDownload;
@@ -272,6 +277,7 @@ test("Mei: reminders and switching language to Malay and Chinese", async ({ page
   await start(page);
   await onboard(page, "Mei");
   await tab(page, "Profile");
+  await openSettings(page);
 
   // Reminders can be set up; in a browser the app explains they need the phone app.
   const meals = page.getByRole("switch", { name: "Meal reminders" });
@@ -285,7 +291,6 @@ test("Mei: reminders and switching language to Malay and Chinese", async ({ page
   await expect(page.getByRole("button", { name: "More step goal" })).toHaveCount(0);
 
   // Malay
-  await tab(page, "Profile");
   await page.getByRole("button", { name: "Bahasa Melayu" }).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "ms-MY");
   const nav = page.getByRole("navigation");
@@ -295,6 +300,7 @@ test("Mei: reminders and switching language to Malay and Chinese", async ({ page
   await page.getByRole("button", { name: "中文" }).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
   await expect(nav.getByRole("button").first()).toContainText(/[一-鿿]/);
+  await closeSettings(page);
   await nav.getByRole("button").first().click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText(/[一-鿿]/);
   // Exercises are in Chinese too: open the first training day on Plan.
@@ -306,7 +312,7 @@ test("Mei: reminders and switching language to Malay and Chinese", async ({ page
   await expect.poll(async () => (await day.innerText()).match(/[A-Za-z]{6,}/g)).toBeNull();
   await nav.getByRole("button").last().click();
   // Back to English
-  await nav.getByRole("button").last().click();
+  await openSettings(page);
   await page.getByRole("button", { name: "English" }).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(nav.getByRole("button", { name: "Today", exact: true })).toBeVisible();
@@ -363,11 +369,15 @@ test("Aisyah: tracks her cycle — logs a period, sees her phase and tips, and l
   await expect(page.getByText(/not medical advice or contraception/).filter({ visible: true })).toBeVisible();
 
   // In Malay.
+  await openSettings(page);
   await page.getByRole("button", { name: "Bahasa Melayu" }).click();
+  await closeSettings(page);
   await page.getByRole("navigation").getByRole("button").first().click();
   await expect(page.getByTestId("cycle-card")).toContainText("Hari 27 · Fasa luteal");
   await page.getByRole("navigation").getByRole("button").last().click();
+  await openSettings(page);
   await page.getByRole("button", { name: "English" }).click();
+  await closeSettings(page);
 
   // The section only shows for women.
   await page.getByRole("tab", { name: "Male", exact: true }).click();

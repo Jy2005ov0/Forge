@@ -1,5 +1,20 @@
-import { getState, useStore } from "../lib/store";
-import { DICTS, type Lang } from "./dict";
+import { actions, getState, useStore } from "../lib/store";
+import type { Dict, Lang } from "./dict";
+
+// Malay and Chinese load only when needed: someone using English never downloads or parses them.
+let DICTS: Partial<Record<Lang, Dict>> = {};
+let loading: Promise<void> | null = null;
+export function loadTranslations(): Promise<void> {
+  loading ??= import("./dict").then((m) => {
+    DICTS = m.DICTS;
+  });
+  return loading;
+}
+/** Change the language once its words have loaded, so nothing flashes in English first. */
+export async function chooseLanguage(lang: Lang) {
+  if (lang !== "en") await loadTranslations();
+  actions.setLanguage(lang);
+}
 
 export type { Lang };
 

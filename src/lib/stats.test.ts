@@ -69,10 +69,17 @@ describe("training stats", () => {
     const sessions = Array.from({ length: 16 }, (_, i) => session(Math.floor((i * 27) / 15), [lift("Back squat", 60, 5)]));
     const r = trainingStats(sessions, TODAY, 70);
     expect(get(r, "consistency").value).toBeGreaterThanOrEqual(70);
+    // A first workout shows no "+N" (there's nothing to compare with) and is marked as an early estimate.
     const fresh = trainingStats([session(0, [lift("Back squat", 60, 5)])], TODAY, 70);
-    expect(get(fresh, "consistency").delta).toBeGreaterThan(0);
-    expect(fresh.levelDelta).toBeGreaterThan(0);
+    expect(get(fresh, "consistency").delta).toBe(0);
+    expect(fresh.levelDelta).toBe(0);
+    expect(fresh.early).toBe(true);
     expect(fresh.lowest).toBe("endurance");
+    // With training from before last week, the change shows.
+    const later = trainingStats([session(10, [lift("Back squat", 60, 5)]), session(2, [lift("Back squat", 60, 5)]), session(0, [lift("Back squat", 60, 5)])], TODAY, 70);
+    expect(get(later, "consistency").delta).toBeGreaterThan(0);
+    expect(later.levelDelta).toBeGreaterThan(0);
+    expect(later.early).toBe(false);
   });
 
   it("leaves out unfinished workouts and future days", () => {

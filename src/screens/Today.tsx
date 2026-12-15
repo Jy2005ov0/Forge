@@ -1,4 +1,5 @@
 import { RecapBanner } from "../components/Recap";
+import { TabTip } from "../components/TabTip";
 import { Fragment, useMemo, useRef, useState, type ReactNode } from "react";
 import { motion, useMotionValue, useTransform } from "motion/react";
 import {
@@ -66,7 +67,7 @@ import { DailyTargetButton } from "../components/CalorieTarget";
 import { AvatarSwitch } from "../components/AvatarSwitch";
 import { WeeklyReportSheet } from "../components/WeeklyReport";
 import { MealIdeasCard } from "../components/MealIdeas";
-import { TodayLayoutSheet, todayOrder, type TodayBlock } from "../components/TodayLayout";
+import { TODAY_BLOCKS, TodayLayoutSheet, todayOrder, type TodayBlock } from "../components/TodayLayout";
 import { stepKcal, useStepUpdates } from "../lib/steps";
 import { addDays } from "../lib/progress";
 import type { SheetKind, Tab } from "../App";
@@ -376,6 +377,7 @@ export function Today({
   useExerciseNames();
   const layout = useStore((s) => s.todayLayout);
   const [customise, setCustomise] = useState(false);
+  const offCount = (layout?.hidden ?? []).filter((id) => TODAY_BLOCKS.some((b) => b.id === id && !b.fixed)).length;
   const profile = useStore((s) => s.profile);
   const log = useStore((s) => s.log);
   const sessions = useStore((s) => s.sessions);
@@ -490,6 +492,7 @@ export function Today({
         )}
       </div>
       <div className="spacer" />
+      <TabTip tab="today" />
 
       {active && (
         <motion.button
@@ -842,6 +845,7 @@ export function Today({
       })()}
       <button className="link bold tap today-edit" onClick={() => setCustomise(true)} data-testid="customise-today">
         <SlidersHorizontal size={15} aria-hidden /> {t("Customise Today")}
+        {offCount > 0 && <span className="muted"> · {offCount === 1 ? t("1 card off") : t("{n} cards off", { n: offCount })}</span>}
       </button>
       <TodayLayoutSheet open={customise} onClose={() => setCustomise(false)} />
     </div>

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { dayKey, seedState } from "./support/audit";
+import { closeSettings, dayKey, openSettings, seedState } from "./support/audit";
 
 // Watch & band: Apple Health / Health Connect sync (a stand-in health app with a Xiaomi band's data),
 // a heart-rate band over Bluetooth (a stand-in band), live heart rate in a workout, and zones after.
@@ -52,6 +52,7 @@ async function open(page: Page) {
 test("Watch & band: train with live heart rate from a band, and sync a Xiaomi band through the health app", async ({ page }) => {
   const errors = await open(page);
   await tab(page, "Profile");
+  await openSettings(page);
   await page.getByTestId("devices-row").click();
   const sheet = top(page);
   await expect(sheet).toContainText("How to connect a Xiaomi band");
@@ -63,6 +64,7 @@ test("Watch & band: train with live heart rate from a band, and sync a Xiaomi ba
   await expect(sheet.getByTestId("zone-legend")).toBeVisible();
   await sheet.getByRole("button", { name: /^Close$/ }).click();
   await expect(page.getByTestId("devices-row")).toContainText("Xiaomi Smart Band 10");
+  await closeSettings(page);
 
   // The workout in progress shows the heart rate live, and keeps it when it ends.
   await page.evaluate(() => {
@@ -80,6 +82,7 @@ test("Watch & band: train with live heart rate from a band, and sync a Xiaomi ba
 
   // Sync with the health app: steps, sleep, resting heart rate and the run come in.
   await tab(page, "Profile");
+  await openSettings(page);
   await page.getByTestId("devices-row").click();
   await top(page).getByRole("switch", { name: /Sync with/ }).click();
   await expect(page.getByRole("status").filter({ hasText: "9,876 steps today" })).toBeVisible();
@@ -99,6 +102,7 @@ test("Watch & band: train with live heart rate from a band, and sync a Xiaomi ba
   await expect(page.getByRole("status").filter({ hasText: "Synced" })).toBeVisible();
   expect((await stored(page)).sessions.filter((x: { source?: string }) => x.source === "Mi Fitness")).toHaveLength(1);
   await top(page).getByRole("button", { name: /^Close$/ }).click();
+  await closeSettings(page);
 
   // Train: the run from the watch is in the history with its heart rate, and opens with zones.
   await tab(page, "Train");
@@ -112,6 +116,7 @@ test("Watch & band: train with live heart rate from a band, and sync a Xiaomi ba
 
   // Turning sync off stops it; the band can be forgotten.
   await tab(page, "Profile");
+  await openSettings(page);
   await page.getByTestId("devices-row").click();
   await top(page).getByRole("switch", { name: /Sync with/ }).click();
   await top(page).getByRole("button", { name: "Forget this band" }).click();
@@ -137,6 +142,7 @@ test("On iPhone there's no Apple Health: only Bluetooth, and a Xiaomi Smart Band
   });
   await page.reload();
   await tab(page, "Profile");
+  await openSettings(page);
   await page.getByTestId("devices-row").click();
   const sheet = top(page);
   await expect(sheet).toContainText("Pair a band, watch or chest strap that broadcasts heart rate");
@@ -168,6 +174,7 @@ test("Pairing lists bands already connected to the phone, puts the ones sending 
   });
   await page.reload();
   await tab(page, "Profile");
+  await openSettings(page);
   await page.getByTestId("devices-row").click();
   await top(page).getByTestId("pair-band").click();
   const picker = top(page);

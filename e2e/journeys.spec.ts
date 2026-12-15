@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { closeSettings, finishOnboarding, openSettings } from "./support/audit";
 
 // A Monday morning in Kuala Lumpur, so "today's plan" is deterministic.
 // 1x1 PNG used as a profile picture.
@@ -18,7 +19,7 @@ async function start(page: Page, { fakeClock = true, skipIntro = true, tips = fa
   // Keep the suite hermetic: no real calls to Open Food Facts.
   await page.route("https://world.openfoodfacts.org/**", (r) => r.fulfill({ json: { products: [] } }));
   // Each tab shows a one-time "New here?" tip; most journeys close it whenever it shows up.
-  if (!tips) await page.addLocatorHandler(page.getByTestId("tab-tip"), (tip) => tip.getByTestId("tab-tip-close").click());
+  if (!tips) await page.addLocatorHandler(page.locator(".page.current").getByTestId("tab-tip"), (tip) => tip.getByTestId("tab-tip-close").click());
   await page.goto("/");
   if (skipIntro) await page.getByRole("region", { name: "Welcome guide" }).getByRole("button", { name: "Skip" }).click();
 }
@@ -164,6 +165,9 @@ test("Aiman: cutting, logs a hawker breakfast and lunch, trains, comes back tomo
   expect(burned).toBeGreaterThanOrEqual(150);
   expect(burned).toBeLessThanOrEqual(158);
   await page.getByRole("button", { name: "Finish workout" }).click();
+  // Only one exercise of the plan done: it checks once before saving.
+  await expect(page.getByTestId("finish-warning")).toBeVisible();
+  await page.getByRole("button", { name: "Finish workout" }).click();
   await expect(page.getByRole("status").filter({ hasText: `Workout saved · ${burned} kcal` })).toBeVisible();
   await expect(page.locator(".row:visible", { hasText: "Full Body A" })).toContainText(`${burned} kcal`);
 
@@ -289,6 +293,7 @@ test("Mei Ling: vegetarian bulking, custom food and meal, body-part split, logs 
 
   // 6. Start over: delete all data returns to onboarding.
   await tab(page, "Profile");
+  await openSettings(page);
   page.once("dialog", (d) => d.accept());
   await page.getByRole("button", { name: "Delete all data" }).click();
   await expect(page.getByRole("heading", { name: "About you" })).toBeVisible();
@@ -312,7 +317,7 @@ test("Failures are explained, not silent", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Continue" })).toBeDisabled();
   await page.getByLabel("Weight").filter({ visible: true }).fill("70");
   await page.getByRole("button", { name: "Continue" }).click();
-  for (let i = 0; i < 3; i++) await page.getByRole("button", { name: /Continue|Build my plan/ }).click();
+  await finishOnboarding(page);
 
   // Online search down → clear message, local results still work.
   await page.unroute("https://world.openfoodfacts.org/**");
@@ -354,12 +359,12 @@ test("Farid: first-timer takes the quick tour, then uses Body check to set his p
 
   // 1. No tour pops up after setting up; a small tip offers help, and the ? button has the quick tour.
   const guide = (title: string | RegExp) => page.getByRole("dialog", { name: title });
-  await expect(page.getByTestId("tab-tip")).toContainText("Your day: calories left, water, meals and workouts.");
+  await expect(page.locator(".page.current").getByTestId("tab-tip")).toContainText("Your day: calories left, water, meals and workouts.");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.getByRole("button", { name: "How to use the app" }).click();
   await page.getByRole("dialog", { name: "Guides" }).getByRole("button", { name: /Quick tour/ }).click();
   await expect(guide("Welcome to Forge 👋")).toBeVisible();
-  await page.getByRole("button", { name: "Show me" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Show me" }).click();
 
   const expected: [string, string, string][] = [
     ["Your day at a glance", "Today", "summary"],
@@ -404,7 +409,7 @@ test("Farid: first-timer takes the quick tour, then uses Body check to set his p
   await page.reload();
   await expect(page.getByRole("heading", { name: /Good \w+, Farid/ })).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(page.getByTestId("tab-tip")).toHaveCount(0);
+  await expect(page.locator(".page.current").getByTestId("tab-tip")).toHaveCount(0);
 
   // …but the ? button replays it any time, from the guides menu.
   await page.getByRole("button", { name: "How to use the app" }).click();
@@ -448,7 +453,7 @@ test("Farid: first-timer takes the quick tour, then uses Body check to set his p
   await page.locator('[data-tour="clock-in"]').click();
   await page.getByRole("button", { name: "How to use the app" }).click();
   await page.getByRole("dialog", { name: "Guides" }).getByRole("button", { name: /Quick tour/ }).click();
-  await page.getByRole("button", { name: "Show me" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Show me" }).click();
   for (let i = 0; i < 6; i++) await page.getByRole("button", { name: "Next" }).click();
   await expect(guide("Clock in at the gym")).toBeVisible();
   await expect(page.locator('[data-tour="clock-out"]')).toBeInViewport({ ratio: 0.5 });
@@ -466,7 +471,8 @@ async function onboardWithoutSkipping(page: Page) {
   await page.getByLabel("Age").filter({ visible: true }).fill("30");
   await page.getByLabel("Height").filter({ visible: true }).fill("170");
   await page.getByLabel("Weight").filter({ visible: true }).fill("80");
-  for (let i = 0; i < 4; i++) await page.getByRole("button", { name: /Continue|Build my plan/ }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await finishOnboarding(page);
 }
 
 // ── Journey 4 ────────────────────────────────────────────
@@ -484,7 +490,8 @@ test("Nadia: no sign-up — adds a profile photo, backs up to a file and restore
   await page.getByLabel("Age").filter({ visible: true }).fill("26");
   await page.getByLabel("Height").filter({ visible: true }).fill("158");
   await page.getByLabel("Weight").filter({ visible: true }).fill("55");
-  for (let i = 0; i < 4; i++) await page.getByRole("button", { name: /Continue|Build my plan/ }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await finishOnboarding(page);
   await expect(page.getByRole("heading", { name: /Good \w+, Nadia/ })).toBeVisible();
   // Her photo shows on Today.
   await expect(page.locator(".title-actions img.avatar")).toBeVisible();
@@ -499,6 +506,7 @@ test("Nadia: no sign-up — adds a profile photo, backs up to a file and restore
   // 3. Profile: change the photo is there; back up to a file.
   await tab(page, "Profile");
   await expect(page.getByRole("button", { name: "Change photo" })).toBeVisible();
+  await openSettings(page);
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: /Back up to a file/ }).click();
   const file = await download;
@@ -510,7 +518,7 @@ test("Nadia: no sign-up — adds a profile photo, backs up to a file and restore
   const phone2 = await browser.newContext({ ...info.project.use, baseURL: info.project.use.baseURL });
   const page2 = await phone2.newPage();
   await page2.route("https://world.openfoodfacts.org/**", (r) => r.fulfill({ json: { products: [] } }));
-  await page2.addLocatorHandler(page2.getByTestId("tab-tip"), (tip) => tip.getByTestId("tab-tip-close").click());
+  await page2.addLocatorHandler(page2.locator(".page.current").getByTestId("tab-tip"), (tip) => tip.getByTestId("tab-tip-close").click());
   await page2.goto("/");
   await page2.getByRole("button", { name: "Skip" }).click();
   page2.once("dialog", (d) => d.accept());
@@ -521,8 +529,10 @@ test("Nadia: no sign-up — adds a profile photo, backs up to a file and restore
 
   // 5. Something that isn't a backup is refused, and nothing changes.
   await tab(page2, "Profile");
+  await openSettings(page2);
   await page2.getByLabel("Backup file").setInputFiles({ name: "notes.json", mimeType: "application/json", buffer: Buffer.from('{"hello":1}') });
   await expect(page2.getByRole("status").filter({ hasText: "That isn't a Forge backup file." })).toBeVisible();
+  await closeSettings(page2);
 
   // 6. Removing the photo goes back to the initial.
   await page2.getByRole("button", { name: "Remove photo" }).click();
@@ -645,6 +655,7 @@ test("Appearance: phone setting, light or dark, chosen with symbols only", async
   // Follows the phone by default (dark here).
   expect(await bg()).toBe("rgb(7, 10, 18)");
   await tab(page, "Profile");
+  await openSettings(page);
   const control = page.getByRole("tablist", { name: "Appearance" });
   await expect(control.getByRole("tab", { name: "Match phone setting" })).toHaveAttribute("aria-selected", "true");
   // Symbols only: no words on the buttons.
@@ -657,6 +668,7 @@ test("Appearance: phone setting, light or dark, chosen with symbols only", async
 
   await page.emulateMedia({ colorScheme: "light" });
   await tab(page, "Profile");
+  await openSettings(page);
   await page.getByRole("tablist", { name: "Appearance" }).getByRole("tab", { name: "Dark" }).click();
   await expect.poll(bg).toBe("rgb(7, 10, 18)");
   await expect(page.locator('meta[name="theme-color"]').first()).toHaveAttribute("content", "#070a12");
@@ -693,7 +705,7 @@ test("A dish can take your own custom food as an extra (regression: used to cras
 test("New here? Each tab offers its own short guide once, and closing it means it stays away", async ({ page }) => {
   await start(page, { tips: true });
   await onboardWithoutSkipping(page);
-  const tip = page.getByTestId("tab-tip");
+  const tip = page.locator(".page.current").getByTestId("tab-tip");
 
   // Today: "Not now" closes it.
   await expect(tip).toContainText("New here?");

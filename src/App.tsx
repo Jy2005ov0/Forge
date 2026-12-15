@@ -1,5 +1,5 @@
 import { CelebrationHost } from "./components/Celebrate";
-import { Activity, startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Activity, Suspense, lazy, startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { CalendarCheck, Dumbbell, Flame, Search, UserRound } from "lucide-react";
 import { IntroGuide } from "./components/IntroGuide";
 import { BodyCheckSheet } from "./components/BodyCheckSheet";
@@ -12,15 +12,17 @@ import { t, useLanguage } from "./i18n";
 import type { Food } from "./lib/types";
 import { HelpButton, HelpSheet, Tour, type Guide } from "./components/Tour";
 import { GUIDES } from "./components/guides";
-import { TabTip } from "./components/TabTip";
-import { ToastHost } from "./components/ui";
+import { onTipShow } from "./components/TabTip";
+import { ToastHost, hideToast } from "./components/ui";
 import { applyLook, applyTheme, onBackButton } from "./lib/platform";
 import { actions, useStore } from "./lib/store";
-import { FoodScreen } from "./screens/FoodScreen";
-import { Plan } from "./screens/Plan";
 import { Onboarding, ProfileScreen } from "./screens/Profile";
 import { Today } from "./screens/Today";
-import { Train } from "./screens/Train";
+
+// Food, Train and Plan load their code the first time they're needed, so the app starts on less.
+const FoodScreen = lazy(() => import("./screens/FoodScreen").then((m) => ({ default: m.FoodScreen })));
+const Train = lazy(() => import("./screens/Train").then((m) => ({ default: m.Train })));
+const Plan = lazy(() => import("./screens/Plan").then((m) => ({ default: m.Plan })));
 
 export type Tab = "today" | "food" | "train" | "plan" | "profile";
 export type SheetKind = "bodyCheck" | "barcode" | "progress" | null;
@@ -68,6 +70,7 @@ export default function App() {
   }, [lang]);
   // The guide showing (the quick tour after onboarding, or one picked from the ? menu).
   const [guide, setGuide] = useState<Guide | null>(null);
+  onTipShow((id) => setGuide(GUIDES.find((g) => g.id === id) ?? GUIDES[0]));
   const tour = guide !== null;
   const setTour = (on: boolean) => setGuide(on ? GUIDES[0] : null);
   const [help, setHelp] = useState(false);
@@ -103,6 +106,20 @@ export default function App() {
     return () => clearTimeout(id);
   }, [tab]);
   const at = TABS.findIndex((x) => x.id === tab);
+  // A screen is built the first time it's opened or comes next to the current one (ready to swipe
+  // to), then kept.
+  const [built, setBuilt] = useState<Set<Tab>>(() => new Set<Tab>(["today"]));
+  if (!built.has(tab)) setBuilt(new Set([...built, tab]));
+  // Today paints first on its own; straight after, the other screens' code loads and they're built
+  // out of sight, so a guide, a swipe or a tap finds them ready.
+  useEffect(() => {
+    const id = setTimeout(() => {
+      void Promise.all([import("./screens/FoodScreen"), import("./screens/Train"), import("./screens/Plan")])
+        .then(() => startTransition(() => setBuilt(new Set(TABS.map((x) => x.id)))))
+        .catch(() => {});
+    }, 300);
+    return () => clearTimeout(id);
+  }, []);
   // Made once, so changing tab (or anything else here) doesn't redraw every screen.
   const screens = useMemo(
     () => ({
@@ -126,6 +143,7 @@ export default function App() {
   const firstTab = useRef(true);
   useLayoutEffect(() => {
     window.scrollTo(0, 0);
+    hideToast();
     if (firstTab.current) firstTab.current = false;
     else swipe.enter();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -164,6 +182,7 @@ export default function App() {
           {TABS.map(({ id }, i) => {
             const side = Math.abs(i - at) === 1;
             const shown = id === tab || (side && (warm === tab || seen.prev === id));
+            if (shown && !built.has(id)) setBuilt((b) => new Set([...b, id]));
             return (
               <div
                 key={id}
@@ -175,7 +194,11 @@ export default function App() {
                 inert={id !== tab}
                 aria-hidden={id !== tab || undefined}
               >
-                <Activity mode={shown ? "visible" : "hidden"}>{screens[id]}</Activity>
+                {built.has(id) && (
+                  <Activity mode={shown ? "visible" : "hidden"}>
+                    <Suspense fallback={<div className="screen" />}>{screens[id]}</Suspense>
+                  </Activity>
+                )}
               </div>
             );
           })}
@@ -201,7 +224,6 @@ export default function App() {
         </div>
       </nav>
 
-      {!tour && !help && <TabTip tab={tab} onShow={() => setGuide(GUIDES.find((g) => g.id === tab) ?? GUIDES[0])} />}
       <HelpButton onClick={() => setHelp(true)} />
       <HelpSheet
         open={help}

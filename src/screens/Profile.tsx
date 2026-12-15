@@ -1,4 +1,6 @@
 import { DevicesRow } from "../components/Devices";
+import { clearCrashLog, crashReport, readCrashLog } from "../lib/crashLog";
+import { TabTip } from "../components/TabTip";
 import { BuddiesRow } from "../components/Buddies";
 import { LiftingProfileCard } from "../components/LiftingProfile";
 import { StatsCard } from "../components/Stats";
@@ -12,9 +14,9 @@ import { CycleCalendar } from "../components/CycleCalendar";
 import { CycleHistorySheet, LockedCycle, PillSettingsGroup, PinSheet } from "../components/CycleCare";
 import { lockNow, useCycleOpen } from "../lib/cycleLock";
 import { AnimatePresence, motion } from "motion/react";
-import { Activity, Bell, CalendarDays, CalendarHeart, ChevronRight, Dumbbell, FileDown, FileText, Flame, History, Languages, LineChart, Lock, Moon, MoonStar, Save, Upload, Scale, Sun, SunMoon, Target, Trash2, TrendingDown, TrendingUp, User } from "lucide-react";
+import { Activity, Bell, Bug, Settings, CalendarDays, CalendarHeart, ChevronRight, Dumbbell, FileDown, FileText, Flame, History, Languages, LineChart, Lock, Moon, MoonStar, Save, Upload, Scale, Sun, SunMoon, Target, Trash2, TrendingDown, TrendingUp, User } from "lucide-react";
 import { NumberInput, Segmented, SPRING, Sheet, Stepper, Switch, showToast } from "../components/ui";
-import { LANGUAGES, locale, t, useLanguage } from "../i18n";
+import { LANGUAGES, chooseLanguage, loadTranslations, locale, t, useLanguage } from "../i18n";
 import { ALLERGENS, DISLIKES, dislikeLabel, isPresetDislike, parseDislike } from "../lib/allergens";
 import { averageLength, cycleStatus } from "../lib/cycle";
 import { fromBackup, toBackup, toCsv, toPdf } from "../lib/export";
@@ -373,6 +375,7 @@ async function restoreBackup(file?: File) {
   const saved = fromBackup(await file.text());
   if (!saved) return showToast(t("That isn't a Forge backup file."));
   if (await confirmDialog(t("Restore this backup?"), t("Everything on this phone will be replaced with the backup from {date}.", { date: new Date(file.lastModified).toLocaleDateString(locale()) }), t("Restore"))) {
+    if (saved.language && saved.language !== "en") await loadTranslations();
     replaceState(saved);
     showToast(t("Backup restored"));
   }
@@ -382,64 +385,35 @@ function exportName(ext: string) {
   return `Forge-${todayKey()}.${ext}`;
 }
 
+let reopenSettings = false;
+
 export function ProfileScreen({ openSheet }: { openSheet: (k: SheetKind) => void }) {
   useLanguage();
   const openBodyCheck = () => openSheet("bodyCheck");
   const p = useStore((s) => s.profile);
+  // Changing the language rebuilds every screen; Settings stays open through it.
+  const [settings, setSettings] = useState(() => {
+    const again = reopenSettings;
+    reopenSettings = false;
+    return again;
+  });
   const personId = useStore((s) => s.personId);
-  const reminders = useStore((s) => s.reminders);
-  const language = useStore((s) => s.language);
-  const [exporting, setExporting] = useState<null | "csv" | "pdf" | "backup">(null);
-  const restoreInput = useRef<HTMLInputElement>(null);
-  const backUp = async () => {
-    setExporting("backup");
-    try {
-      await shareFile(exportName("json").replace("Forge-", "Forge-backup-"), new Blob([toBackup(getState())], { type: "application/json" }), t("Forge backup"));
-    } catch (e) {
-      if ((e as Error).name !== "AbortError") showToast(t("Couldn't export: {msg}", { msg: (e as Error).message }));
-    } finally {
-      setExporting(null);
-    }
-  };
-
-  const doExport = async (kind: "csv" | "pdf") => {
-    setExporting(kind);
-    try {
-      const s = getState();
-      const blob = kind === "csv" ? new Blob(["\uFEFF" + toCsv(s)], { type: "text/csv;charset=utf-8" }) : await toPdf(s, todayKey());
-      await shareFile(exportName(kind), blob, kind === "csv" ? t("Forge data (CSV)") : t("Forge 30-day report"));
-    } catch (e) {
-      if ((e as Error).name !== "AbortError") showToast(t("Couldn't export: {msg}", { msg: (e as Error).message }));
-    } finally {
-      setExporting(null);
-    }
-  };
   const tg = targets(p);
   const b = bmi(p);
-  const theme = useStore((s) => s.theme);
   return (
     <div className="screen">
       <div className="title-row" style={{ marginTop: 14, alignItems: "center" }}>
         <h1 className="large-title">{t("Profile")}</h1>
-        <Segmented
-          className="icon-seg"
-          ariaLabel={t("Appearance")}
-          value={theme}
-          onChange={actions.setTheme}
-          options={[
-            { value: "system", label: <SunMoon size={18} />, ariaLabel: t("Match phone setting") },
-            { value: "light", label: <Sun size={18} />, ariaLabel: t("Light") },
-            { value: "dark", label: <Moon size={18} />, ariaLabel: t("Dark") },
-          ]}
-        />
+        <button className="icon-btn settings-btn" aria-label={t("Settings")} data-testid="open-settings" onClick={() => setSettings(true)}>
+          <Settings size={20} />
+        </button>
       </div>
       <p className="subtitle screen-intro">{t("Your numbers drive every target and plan in the app.")}</p>
+      <TabTip tab="profile" />
 
-      <LookPicker />
       <StatsCard />
       <LiftingProfileCard />
       <div className="group" style={{ marginTop: 12 }}>
-        <DevicesRow />
         <BuddiesRow />
       </div>
 
@@ -616,6 +590,77 @@ export function ProfileScreen({ openSheet }: { openSheet: (k: SheetKind) => void
       {p.sex === "female" && <CycleSection />}
       <PregnancySection />
 
+      <SettingsSheet
+        open={settings}
+        onClose={() => {
+          reopenSettings = false;
+          setSettings(false);
+        }}
+      />
+    </div>
+  );
+}
+
+/** Settings: how the app looks and behaves, and your data. Kept apart from Profile, which is about you. */
+function SettingsSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  useLanguage();
+  const p = useStore((s) => s.profile);
+  const theme = useStore((s) => s.theme);
+  const reminders = useStore((s) => s.reminders);
+  const language = useStore((s) => s.language);
+  const [exporting, setExporting] = useState<null | "csv" | "pdf" | "backup">(null);
+  const restoreInput = useRef<HTMLInputElement>(null);
+  const backUp = async () => {
+    setExporting("backup");
+    try {
+      await shareFile(exportName("json").replace("Forge-", "Forge-backup-"), new Blob([toBackup(getState())], { type: "application/json" }), t("Forge backup"));
+    } catch (e) {
+      if ((e as Error).name !== "AbortError") showToast(t("Couldn't export: {msg}", { msg: (e as Error).message }));
+    } finally {
+      setExporting(null);
+    }
+  };
+
+  const doExport = async (kind: "csv" | "pdf") => {
+    setExporting(kind);
+    try {
+      const s = getState();
+      const blob = kind === "csv" ? new Blob(["\uFEFF" + toCsv(s)], { type: "text/csv;charset=utf-8" }) : await toPdf(s, todayKey());
+      await shareFile(exportName(kind), blob, kind === "csv" ? t("Forge data (CSV)") : t("Forge 30-day report"));
+    } catch (e) {
+      if ((e as Error).name !== "AbortError") showToast(t("Couldn't export: {msg}", { msg: (e as Error).message }));
+    } finally {
+      setExporting(null);
+    }
+  };
+  return (
+    <Sheet open={open} onClose={onClose} title={t("Settings")} full>
+      <div data-testid="settings">
+      <div className="section-header" style={{ marginTop: 0 }}>{t("Appearance")}</div>
+      <div className="group">
+        <div className="field">
+          <label>{t("Light or dark")}</label>
+            <Segmented
+              className="icon-seg"
+              ariaLabel={t("Appearance")}
+              value={theme}
+              onChange={actions.setTheme}
+              options={[
+                { value: "system", label: <SunMoon size={18} />, ariaLabel: t("Match phone setting") },
+                { value: "light", label: <Sun size={18} />, ariaLabel: t("Light") },
+                { value: "dark", label: <Moon size={18} />, ariaLabel: t("Dark") },
+              ]}
+            />
+        </div>
+      </div>
+      <LookPicker />
+      <TextSizeSection />
+
+      <div className="section-header">{t("Watch & band")}</div>
+      <div className="group">
+        <DevicesRow />
+      </div>
+
       <div className="section-header">
         <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
           <Bell size={14} /> {t("Reminders")}
@@ -656,14 +701,15 @@ export function ProfileScreen({ openSheet }: { openSheet: (k: SheetKind) => void
       </div>
       <div className="group">
         {LANGUAGES.map((l) => (
-          <button key={l.value} className="row" onClick={() => actions.setLanguage(l.value)} aria-pressed={language === l.value} lang={l.locale}>
+          <button key={l.value} className="row" onClick={() => {
+              if (l.value !== language) reopenSettings = true;
+              void chooseLanguage(l.value);
+            }} aria-pressed={language === l.value} lang={l.locale}>
             <span className="row-main row-title">{l.label}</span>
             {language === l.value && <span className="check-mark" aria-hidden>✓</span>}
           </button>
         ))}
       </div>
-
-      <TextSizeSection />
 
       <div className="section-header">{t("Data")}</div>
       <div className="group">
@@ -717,6 +763,7 @@ export function ProfileScreen({ openSheet }: { openSheet: (k: SheetKind) => void
           }}
         />
       </div>
+      <ProblemReportRow />
       <div className="group" style={{ marginTop: 12 }}>
         <button
           className="row"
@@ -732,6 +779,45 @@ export function ProfileScreen({ openSheet }: { openSheet: (k: SheetKind) => void
         </button>
       </div>
       <p className="footnote">{t("Everything is stored only on this phone, so back up to a file now and then. Progress photos stay on this phone and aren't included in backups.")}</p>
+      </div>
+    </Sheet>
+  );
+}
+
+/** If the app has hit errors, a report of them (kept only on this phone) to send to the developer. */
+function ProblemReportRow() {
+  useLanguage();
+  const [count, setCount] = useState(() => readCrashLog().length);
+  if (!count) return null;
+  return (
+    <div className="group" style={{ marginTop: 12 }} data-testid="problem-report">
+      <button
+        className="row with-icon"
+        onClick={async () => {
+          try {
+            await shareFile(exportName("txt").replace("Forge-", "Forge-problems-"), new Blob([crashReport()], { type: "text/plain" }), t("Forge problem report"));
+          } catch (e) {
+            if ((e as Error).name !== "AbortError") showToast(t("Couldn't export: {msg}", { msg: (e as Error).message }));
+          }
+        }}
+      >
+        <div className="icon-tile" style={{ background: "var(--orange)" }}>
+          <Bug size={17} />
+        </div>
+        <div className="row-main">
+          <div className="row-title">{t("Send a problem report")}</div>
+          <div className="row-sub">{count === 1 ? t("1 error was recorded on this phone") : t("{n} errors were recorded on this phone", { n: count })}</div>
+        </div>
+      </button>
+      <button
+        className="row"
+        onClick={() => {
+          clearCrashLog();
+          setCount(0);
+        }}
+      >
+        <span className="row-main link">{t("Clear the report")}</span>
+      </button>
     </div>
   );
 }
@@ -746,6 +832,7 @@ export function Onboarding() {
   // Someone new starts with blank numbers (not a made-up 25-year-old), so their targets are really theirs.
   const [p, setP] = useState<P>(() => (stored.onboarded ? { ...stored } : { ...stored, age: 0, heightCm: 0, weightKg: 0 }));
   const [sexPicked, setSexPicked] = useState(!!stored.onboarded);
+  const [activityPicked, setActivityPicked] = useState(!!stored.onboarded);
   const [step, setStep] = useState(0);
   const [lastPeriod, setLastPeriod] = useState("");
   const personId = useStore((s) => s.personId);
@@ -798,7 +885,25 @@ export function Onboarding() {
       ok: valid,
     },
     { title: t("Your goal"), sub: t("You can change this any time."), body: <OptionList options={GOALS} value={p.goal} onChange={(goal) => set({ goal })} />, ok: true },
-    { title: t("How active are you?"), sub: t("Outside of the workouts you'll log here."), body: <OptionList options={ACTIVITY} value={p.activity} onChange={(activity) => set({ activity })} />, ok: true },
+    {
+      title: t("How active are you?"),
+      sub: t("Outside of the workouts you'll log here."),
+      // Nothing picked for someone new: most people keep a default, and this one sets the calorie target.
+      body: (
+        <>
+          <OptionList
+            options={ACTIVITY}
+            value={activityPicked ? p.activity : (-1 as P["activity"])}
+            onChange={(activity) => {
+              setActivityPicked(true);
+              set({ activity });
+            }}
+          />
+          <p className="footnote">{t("Not sure? If you sit most of the day and go to the gym a few times a week, pick Lightly active. Workouts you log are added on top.")}</p>
+        </>
+      ),
+      ok: activityPicked,
+    },
     {
       title: t("Training"),
       sub: t("So we can build the right split for you."),
@@ -899,6 +1004,8 @@ export function Onboarding() {
             if (last) {
               // Cycle tracking only applies to women; the last period date is optional.
               const cycleOn = p.sex === "female" && p.cycle.on;
+              // Someone new starts with a shorter Today: the meal idea card is off until they turn it on.
+              if (!stored.onboarded && !getState().todayLayout) actions.setTodayLayout({ order: [], hidden: ["ideas"] });
               actions.updateProfile({ ...p, cycle: { ...p.cycle, on: cycleOn }, onboarded: true });
               if (cycleOn && lastPeriod) actions.logPeriod(lastPeriod);
             }

@@ -1,5 +1,5 @@
 import { devices, expect, test, type Browser } from "@playwright/test";
-import { audit, dayKey, seedState, type Issue } from "./support/audit";
+import { audit, closeSettings, dayKey, openSettings, seedState, type Issue } from "./support/audit";
 import { fakeMapTiles } from "./support/mapTiles";
 
 /**
@@ -44,12 +44,13 @@ async function scan(browser: Browser, device: (typeof DEVICES)[number], scheme: 
   await page.getByLabel("Weight").filter({ visible: true }).fill("75");
   await audit(page, "Onboarding · about you", issues);
   for (const s of ["goal", "activity", "training"]) {
+    if (s === "training") await page.getByRole("button", { name: /Lightly active/ }).filter({ visible: true }).click();
     await page.getByRole("button", { name: "Continue" }).click();
     await audit(page, `Onboarding · ${s}`, issues);
   }
   await page.getByRole("button", { name: "Build my plan" }).click();
   await audit(page, "Today · first tab tip", issues);
-  await page.getByTestId("tab-tip").getByRole("button", { name: "Show me" }).click();
+  await page.locator(".page.current").getByTestId("tab-tip").getByRole("button", { name: "Show me" }).click();
   await audit(page, "Today guide · step 1", issues);
   await page.getByRole("button", { name: "Skip" }).click();
 
@@ -216,15 +217,20 @@ async function scan(browser: Browser, device: (typeof DEVICES)[number], scheme: 
   // ── Profile ────────────────────────────────────────
   await tab("Profile");
   await audit(page, "Profile", issues);
-  for (const [row, name] of [["devices-row", "Watch & band"], ["buddies-row", "Workout buddies"]] as const) {
-    await page.getByTestId(row).click();
-    await audit(page, name, issues);
-    await page.getByRole("dialog").last().getByRole("button", { name: /^Close$/ }).click();
+  await page.getByTestId("buddies-row").click();
+  await audit(page, "Workout buddies", issues);
+  await page.getByRole("dialog").last().getByRole("button", { name: /^Close$/ }).click();
+  await page.locator(".section-header", { hasText: "Allergies" }).first().scrollIntoViewIfNeeded();
+  await audit(page, "Profile · Allergies", issues);
+  await openSettings(page);
+  for (const section of ["Appearance", "Reminders", "Language", "Data"]) {
+    await page.getByTestId("settings").locator(".section-header", { hasText: section }).first().scrollIntoViewIfNeeded();
+    await audit(page, `Settings · ${section}`, issues);
   }
-  for (const section of ["Allergies", "Reminders", "Language", "Data"]) {
-    await page.locator(".section-header", { hasText: section }).first().scrollIntoViewIfNeeded();
-    await audit(page, `Profile · ${section}`, issues);
-  }
+  await page.getByTestId("devices-row").click();
+  await audit(page, "Watch & band", issues);
+  await page.getByRole("dialog").last().getByRole("button", { name: /^Close$/ }).click();
+  await closeSettings(page);
   await page.getByRole("tab", { name: "Ramadan" }).click();
   await audit(page, "Profile · Ramadan times", issues);
   await tab("Today");
@@ -237,7 +243,10 @@ async function scan(browser: Browser, device: (typeof DEVICES)[number], scheme: 
   const nav = page.getByRole("navigation").getByRole("button");
   for (const [lang, label] of [["Malay", "Bahasa Melayu"], ["Chinese", "中文"]] as const) {
     await nav.last().click();
+    await openSettings(page);
     await page.getByRole("button", { name: label }).click();
+    await audit(page, `${lang} · Settings`, issues);
+    await closeSettings(page);
     await audit(page, `${lang} · Profile`, issues);
     for (let i = 0; i < 4; i++) {
       await nav.nth(i).click();
@@ -245,12 +254,13 @@ async function scan(browser: Browser, device: (typeof DEVICES)[number], scheme: 
     }
   }
   await nav.last().click();
+  await openSettings(page);
   await page.getByRole("button", { name: "English" }).click();
+  // Settings with the backup rows.
+  await page.getByTestId("settings").locator(".section-header", { hasText: "Data" }).scrollIntoViewIfNeeded();
+  await audit(page, "Settings · data and backup", issues);
+  await closeSettings(page);
   await page.getByRole("tab", { name: "Off" }).click();
-
-  // Profile with a photo, and the backup rows.
-  await page.locator(".section-header", { hasText: "Data" }).scrollIntoViewIfNeeded();
-  await audit(page, "Profile · data and backup", issues);
 
   // A late period: the advice on Today, with reasons from her logs (she's now fasting 16:8).
   await page.evaluate((periods) => {
@@ -313,17 +323,22 @@ async function scan(browser: Browser, device: (typeof DEVICES)[number], scheme: 
   await page.getByRole("radio", { name: "Pregnant · 2nd trimester" }).click();
   await audit(page, "Profile · pregnancy", issues);
   await page.getByRole("radio", { name: "Off" }).click();
+  await openSettings(page);
   await page.getByRole("tab", { name: "Extra large" }).click();
+  await closeSettings(page);
   await tab("Today");
   await audit(page, "Today · extra large text", issues);
   await page.getByTestId("meal-ideas").scrollIntoViewIfNeeded();
   await audit(page, "Today · meal ideas, extra large text", issues);
   await tab("Profile");
+  await openSettings(page);
   await page.getByRole("tab", { name: "Normal" }).click();
+  await closeSettings(page);
   // The new screens in Chinese and Malay.
   for (const [lang, label, settings] of [["Chinese", "中文", "餐点建议设置"], ["Malay", "Bahasa Melayu", "Tetapan idea hidangan"]] as const) {
-    await page.locator(".section-header", { hasText: /Language|语言|Bahasa/ }).first().scrollIntoViewIfNeeded();
+    await openSettings(page);
     await page.getByRole("button", { name: label }).click();
+    await closeSettings(page);
     await page.getByRole("navigation").getByRole("button").first().click();
     await page.getByTestId("meal-ideas").scrollIntoViewIfNeeded();
     await audit(page, `${lang} · meal ideas`, issues);
@@ -333,7 +348,9 @@ async function scan(browser: Browser, device: (typeof DEVICES)[number], scheme: 
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await page.getByRole("navigation").getByRole("button").last().click();
   }
+  await openSettings(page);
   await page.getByRole("button", { name: "English" }).click();
+  await closeSettings(page);
 
   await ctx.close();
   return issues;

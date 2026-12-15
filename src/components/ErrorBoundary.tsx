@@ -1,5 +1,6 @@
 import { Component, type ReactNode } from "react";
 import { t } from "../i18n";
+import { recordCrash } from "../lib/crashLog";
 
 /** If a screen ever throws, show a way back instead of a blank app. Saved data is untouched. */
 export class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
@@ -11,6 +12,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error: E
 
   componentDidCatch(error: Error) {
     console.error("Forge crashed:", error);
+    recordCrash("screen", error);
   }
 
   render() {

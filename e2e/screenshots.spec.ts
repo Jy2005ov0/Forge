@@ -1,4 +1,5 @@
 import { devices, expect, test, type Page } from "@playwright/test";
+import { closeSettings, finishOnboarding, openSettings } from "./support/audit";
 import { FOOD_BY_NAME } from "../src/data/foods";
 import { scale } from "../src/lib/nutrition";
 import { EXERCISE_BY_NAME } from "../src/data/exercises";
@@ -174,7 +175,7 @@ for (const set of SETS) {
     };
     // The one-time "New here?" tab tips are shown in one shot, then closed wherever they appear.
     let tipsOff = false;
-    const closeTips = (pg: Page) => pg.addLocatorHandler(pg.getByTestId("tab-tip"), (tip) => tip.getByTestId("tab-tip-close").click());
+    const closeTips = (pg: Page) => pg.addLocatorHandler(pg.locator(".page.current").getByTestId("tab-tip"), (tip) => tip.getByTestId("tab-tip-close").click());
     let page = await open();
     let n = 0;
     const shot = async (name: string, settle = 900) => {
@@ -204,9 +205,9 @@ for (const set of SETS) {
     await shot("onboarding-about-you");
     await page.getByRole("button", { name: "Continue" }).click();
     await shot("onboarding-goal");
-    for (let i = 0; i < 3; i++) await page.getByRole("button", { name: /Continue|Build my plan/ }).click();
+    await finishOnboarding(page);
     // No long tour after setting up: a tip offers a short guide to the tab instead.
-    await page.getByTestId("tab-tip").getByRole("button", { name: "Show me" }).click();
+    await page.locator(".page.current").getByTestId("tab-tip").getByRole("button", { name: "Show me" }).click();
     await page.getByRole("dialog").getByRole("button", { name: /Show me|Next/ }).click();
     // Let the highlight glide and the card slide into place.
     await page.waitForTimeout(1200);
@@ -436,8 +437,11 @@ for (const set of SETS) {
     await scrollTo("Foods I don't eat");
     await shot("foods-i-dont-eat");
     await page.getByRole("button", { name: "Vegetables", exact: true }).click();
-    await scrollTo("Reminders");
+    await openSettings(page);
+    await page.getByTestId("settings").locator(".section-header", { hasText: "Reminders" }).first().scrollIntoViewIfNeeded();
     await shot("profile-reminders-language");
+    await closeSettings(page);
+    await page.evaluate(() => window.scrollTo(0, 0));
 
     // Cycle tracking
     await page.getByRole("switch", { name: "Track my cycle" }).click();

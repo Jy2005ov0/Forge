@@ -12,6 +12,9 @@ test("Stats: from logged workouts, rising with a new workout, explained in the s
   page.on("pageerror", (e) => errors.push(e.message));
   await page.route("https://world.openfoodfacts.org/**", (r) => r.fulfill({ json: { products: [] } }));
   const state = seedState();
+  // A workout from 10 days ago, so there's a week to compare with (no arrows on a first estimate).
+  const old = Date.now() - 10 * 864e5;
+  state.sessions.push({ id: "old", date: dayKey(-10), title: "Upper", startedAt: old, endedAt: old + 3.6e6, kcal: 250, exercises: [{ id: "b", exerciseId: "b", name: "Barbell bench press", kind: "strength", met: 6, sets: [{ reps: 8, weightKg: 45, done: true }] }] } as (typeof state.sessions)[number]);
   await page.addInitScript((s) => {
     if (location.protocol.startsWith("http") && !sessionStorage.getItem("seeded")) {
       localStorage.setItem("calories-detector:v1", s);

@@ -4,7 +4,16 @@
 
 **Forge** is a training-record app that also counts your calories. It takes everything from the best gym apps (the recovery map of Fitbod, the program library of Boostcamp, the training blocks of RP Hypertrophy, the fast logging of Strong and Hevy) and puts it next to a full calorie, food and health tracker, in English, Malay and Chinese.
 
-**New in 1.1** (latest: [v1.1.5](https://github.com/Jy2005ov0/Forge/releases/latest))
+**New in 1.1** (latest: [v1.1.6](https://github.com/Jy2005ov0/Forge/releases/latest))
+
+- **Settings in one place (1.1.6):** a gear on Profile opens Settings: light or dark, the look, text size, watch & band, reminders, language, and backups and reports. Profile is now just about you: body numbers, goal, stats, food you avoid, cycle and family.
+- **One way to clock in (1.1.6):** with a plan for today, its card is the one big button; "Free workout" is a quiet row under it. A **check before finishing** a workout with most sets still to do ("You've done 1 of 6 sets…") stops a slip of the finger; a second tap saves it.
+- **Simpler for beginners (1.1.6):** no RPE column until you're past "New to the gym", "Plate calculator" spelled out, and activity level isn't pre-picked in setup (with a "Not sure?" hint), since it sets your calorie target. A new user's Today starts without the meal idea card; Customise says how many cards are off.
+- **Honest stats (1.1.6):** the first 3 workouts show as "First estimate from 1 of 3 workouts" with bars only, and no "+12 this week" until there's a week to compare.
+- **Better meal ideas (1.1.6):** ideas favour protein per calorie and avoid very fatty dishes, more so when you're losing weight.
+- **Easier to read and tap (1.1.6):** bigger food list tabs (Recent, Favourites, My Meals, My Foods, Browse) that scroll, taller two- and three-way toggles, slightly larger small text, ingredient names that wrap, and a fade on the Plan split chips that shows there's more. Tips sit under the title instead of over the screen, and toasts clear when you change tabs.
+- **Problem report (1.1.6):** if something goes wrong, Settings → Data offers *Send a problem report*: the errors, kept only on your phone, as a text file you choose to share.
+- **Faster start (1.1.6):** Food, Train and Plan load when first opened and translations only when you use Malay or Chinese, so the main script is about 27% smaller.
 
 - **Quicker start (1.1.5):** the welcome guide is 3 pages that always fit the screen, setup starts straight at "About you" with empty fields (no made-up 70 kg) and says what's missing, and there's no 13-step tour afterwards. Instead each tab shows a small one-time "New here?" tip with **Show me** for that tab's own short guide.
 - **Edit Today (1.1.5):** turn off the cards you don't use (water, check-in, meal idea, body check, limits, workouts) and move the rest up or down. The calorie summary stays first; the log bar and meals are always on.
@@ -12,10 +21,10 @@
 - **Daily check-in (1.1.5):** sleep stays empty until you set it (no pretend 11 pm–7 am), mood and energy can be saved on their own, and after noon an empty check-in folds to one line.
 - **Asian BMI scale explained (1.1.5):** a BMI of 23–25 now says "Overweight on the Asian scale (healthy is under 23)" instead of a bare "Overweight".
 - **Smaller fixes (1.1.5):** toasts no longer block taps under them and go away sooner, no "Clocked in" toast, no "· 0 kcal" on exercises before they're done, and Stats explains what it needs when it's empty.
-- **Stats:** Strength, Muscle, Endurance and Consistency from 0 to 100 on Profile, worked out from what you log (best lifts against body weight, hard sets a week, cardio minutes, training days and streak), with an overall level, the change over the last week, and a tip for your lowest stat.
+- **Stats:** Strength, Muscle, Endurance and Consistency from 0 to 100 on Profile, worked out from what you log (best lifts against body weight, hard sets a week, cardio minutes, training days and streak), with an overall level, the change over the last week (once there's a week of history; the first 3 workouts show as a first estimate), and a tip for your lowest stat.
 - **Watch & band (Android):** connects to Health Connect, where Mi Fitness (Xiaomi Smart Band), Zepp (Amazfit), Huawei, Samsung, Garmin, Fitbit and Apple Watch save their data. Steps, sleep, resting heart rate, weigh-ins and watch workouts (with heart rate) come in; weights you log go out.
 - **Live heart rate:** pair a band, watch or chest strap over Bluetooth (the standard heart-rate broadcast) to see your heart rate and zone in workouts, runs and the interval timer. The pairing list includes bands already connected to the phone (a band connected to Mi Fitness stops advertising, so a plain scan can't see it), puts the ones sending heart rate first, and marks the ones that can't (Xiaomi Smart Band 9 / 9 Pro and older have no Heart rate broadcast; the Band 10 and 10 Pro do). Each workout keeps its average, peak and time in 5 zones; Train shows weekly cardio points (goal 150) and resting heart rate.
-- **Camera coach:** prop the phone up and Forge recognises squats, lunges, push-ups, plank, sit-ups, glute bridges, curls, shoulder presses, lateral raises, jumping jacks and deadlifts, counts reps and gives form tips. It runs on the phone with MediaPipe Pose (bundled, works offline, on the CPU at up to ~15 frames a second so the app stays responsive); the picture box takes the camera's own shape. Nothing is recorded or uploaded. It can also check a video.
+- **Camera coach:** prop the phone up and Forge recognises squats, lunges, push-ups, plank, sit-ups, glute bridges, curls, shoulder presses, lateral raises, jumping jacks and deadlifts, counts reps and gives form tips. It runs on the phone with MediaPipe Pose (bundled so it works offline at the gym, about 9 MB of the download; loaded only when you open it, on the CPU at up to ~15 frames a second so the app stays responsive); the picture box takes the camera's own shape. Nothing is recorded or uploaded. It can also check a video.
 - **Weekly recap card:** on Sunday and Monday, a picture of your week (workouts, time, calories, new records, protein days, weight) to share.
 - **Workout buddies:** swap buddy codes with friends to see each other's streaks and workouts, and send a cheer. No accounts or server.
 - **Record celebrations:** a new personal record gets a full-screen moment, and Train has a timeline of every record.
@@ -47,9 +56,9 @@ Runs on **iOS and Android** three ways:
 
 ### Forge's own screens
 
-The Volt look (lime on ink). Profile → Look switches to Ember (orange on charcoal). A 2½-minute tour of every feature: [docs/demo/forge-intro.mp4](docs/demo/forge-intro.mp4).
+The Volt look (lime on ink). Profile → Settings (gear) → Look switches to Ember (orange on charcoal). A 2½-minute tour of every feature: [docs/demo/forge-intro.mp4](docs/demo/forge-intro.mp4).
 
-<table><tr><td align="center" width="200"><img src="docs/screenshots/forge/today.png" width="190" alt="Today"><br><sub>Today</sub></td><td align="center" width="200"><img src="docs/screenshots/forge/heat.png" width="190" alt="Muscle heat"><br><sub>Muscle heat</sub></td><td align="center" width="200"><img src="docs/screenshots/forge/train.png" width="190" alt="Train"><br><sub>Train</sub></td><td align="center" width="200"><img src="docs/screenshots/forge/train2.png" width="190" alt="Smart workout, timer and tools"><br><sub>Smart workout, timer and tools</sub></td></tr><tr><td align="center" width="200"><img src="docs/screenshots/forge/food.png" width="190" alt="Food"><br><sub>Food</sub></td><td align="center" width="200"><img src="docs/screenshots/forge/plan.png" width="190" alt="Plan: programs and blocks"><br><sub>Plan: programs and blocks</sub></td><td align="center" width="200"><img src="docs/screenshots/forge/profile.png" width="190" alt="Profile and the look picker"><br><sub>Profile and the look picker</sub></td><td align="center" width="200"><img src="docs/screenshots/forge/today2.png" width="190" alt="Today, further down"><br><sub>Today, further down</sub></td></tr><tr><td align="center" width="200"><img src="docs/screenshots/forge/today-light.png" width="190" alt="Light mode"><br><sub>Light mode</sub></td><td align="center" width="200"><img src="docs/screenshots/forge/plan-light.png" width="190" alt="Plan in light mode"><br><sub>Plan in light mode</sub></td><td align="center" width="200"><img src="docs/screenshots/forge/stats.png" width="190" alt="Stats"><br><sub>Stats</sub></td><td align="center" width="200"><img src="docs/screenshots/forge/stats-sheet.png" width="190" alt="What each stat means"><br><sub>What each stat means</sub></td></tr></table>
+<table><tr><td align="center" width="200"><img src="docs/screenshots/forge/today.png" width="190" alt="Today"><br><sub>Today</sub></td><td align="center" width="200"><img src="docs/screenshots/forge/heat.png" width="190" alt="Muscle heat"><br><sub>Muscle heat</sub></td><td align="center" width="200"><img src="docs/screenshots/forge/train.png" width="190" alt="Train"><br><sub>Train</sub></td><td align="center" width="200"><img src="docs/screenshots/forge/train2.png" width="190" alt="Smart workout, timer and tools"><br><sub>Smart workout, timer and tools</sub></td></tr><tr><td align="center" width="200"><img src="docs/screenshots/forge/food.png" width="190" alt="Food"><br><sub>Food</sub></td><td align="center" width="200"><img src="docs/screenshots/forge/plan.png" width="190" alt="Plan: programs and blocks"><br><sub>Plan: programs and blocks</sub></td><td align="center" width="200"><img src="docs/screenshots/forge/profile.png" width="190" alt="Profile"><br><sub>Profile</sub></td><td align="center" width="200"><img src="docs/screenshots/forge/today2.png" width="190" alt="Today, further down"><br><sub>Today, further down</sub></td></tr><tr><td align="center" width="200"><img src="docs/screenshots/forge/today-light.png" width="190" alt="Light mode"><br><sub>Light mode</sub></td><td align="center" width="200"><img src="docs/screenshots/forge/plan-light.png" width="190" alt="Plan in light mode"><br><sub>Plan in light mode</sub></td><td align="center" width="200"><img src="docs/screenshots/forge/stats.png" width="190" alt="Stats"><br><sub>Stats</sub></td><td align="center" width="200"><img src="docs/screenshots/forge/stats-sheet.png" width="190" alt="What each stat means"><br><sub>What each stat means</sub></td></tr></table>
 
 ## Install
 
@@ -168,7 +177,7 @@ iPhone in light mode. The Android set, in dark mode, is below it. Regenerate bot
 <table><tr>
 <td align="center" valign="top" width="200"><img src="docs/screenshots/ios/46-profile.jpg" width="190" alt="Profile and appearance"><br><sub>Profile and appearance</sub></td>
 <td align="center" valign="top" width="200"><img src="docs/screenshots/ios/47-profile-allergies-fasting.jpg" width="190" alt="Allergies, halal and fasting"><br><sub>Allergies, halal and fasting</sub></td>
-<td align="center" valign="top" width="200"><img src="docs/screenshots/ios/49-profile-reminders-language.jpg" width="190" alt="Reminders, goals, language, export"><br><sub>Reminders, goals, language, export</sub></td>
+<td align="center" valign="top" width="200"><img src="docs/screenshots/ios/49-profile-reminders-language.jpg" width="190" alt="Settings: reminders, language, export"><br><sub>Settings: reminders, language, export</sub></td>
 <td align="center" valign="top" width="200"><img src="docs/screenshots/ios/53-switch-person.jpg" width="190" alt="Family members on one phone"><br><sub>Family members on one phone</sub></td>
 <td align="center" valign="top" width="200"><img src="docs/screenshots/ios/70-swipe-photo-to-switch.jpg" width="190" alt="Swipe your photo down to switch person"><br><sub>Swipe your photo down to switch person</sub></td>
 <td align="center" valign="top" width="200"><img src="docs/screenshots/ios/54-ramadan-today.jpg" width="190" alt="Ramadan: countdown to iftar"><br><sub>Ramadan: countdown to iftar</sub></td>
@@ -281,7 +290,7 @@ iPhone in light mode. The Android set, in dark mode, is below it. Regenerate bot
 <table><tr>
 <td align="center" valign="top" width="200"><img src="docs/screenshots/android/46-profile.jpg" width="190" alt="Profile and appearance"><br><sub>Profile and appearance</sub></td>
 <td align="center" valign="top" width="200"><img src="docs/screenshots/android/47-profile-allergies-fasting.jpg" width="190" alt="Allergies, halal and fasting"><br><sub>Allergies, halal and fasting</sub></td>
-<td align="center" valign="top" width="200"><img src="docs/screenshots/android/49-profile-reminders-language.jpg" width="190" alt="Reminders, goals, language, export"><br><sub>Reminders, goals, language, export</sub></td>
+<td align="center" valign="top" width="200"><img src="docs/screenshots/android/49-profile-reminders-language.jpg" width="190" alt="Settings: reminders, language, export"><br><sub>Settings: reminders, language, export</sub></td>
 <td align="center" valign="top" width="200"><img src="docs/screenshots/android/53-switch-person.jpg" width="190" alt="Family members on one phone"><br><sub>Family members on one phone</sub></td>
 <td align="center" valign="top" width="200"><img src="docs/screenshots/android/70-swipe-photo-to-switch.jpg" width="190" alt="Swipe your photo down to switch person"><br><sub>Swipe your photo down to switch person</sub></td>
 <td align="center" valign="top" width="200"><img src="docs/screenshots/android/54-ramadan-today.jpg" width="190" alt="Ramadan: countdown to iftar"><br><sub>Ramadan: countdown to iftar</sub></td>
@@ -375,9 +384,9 @@ iPhone in light mode. The Android set, in dark mode, is below it. Regenerate bot
 | **Foods I don't eat** | Tap a group (vegetables, beef, chicken, pork, lamb, seafood, mushrooms, spicy food) or type it your way — "I don't eat vege", "tak makan sayur", "不吃牛肉", "durian". The meal plan and food suggestions leave them out and make up the calories with other foods (fruit takes the place of vegetables). It's a preference, not an allergy, so those foods can still be searched and logged. |
 | **Water your way** | Tap the cup to drink: the water drains as the cup is counted, then the cup fills back up. Hold it to take a cup back, or Undo. Each tap is your own cup or bottle size (100 ml to 1 L, or any amount you type), and a one-off amount can be added too. |
 | **No sign-up** | Create a profile (with an optional picture from your photo library) and start — no email or password. Data stays on the phone. |
-| **Backup & restore** | Save everyone's data to one file and restore it on a new phone, from Profile or the first setup page. |
+| **Backup & restore** | Save everyone's data to one file and restore it on a new phone, from Profile → Settings or the first setup page. |
 | **Export & share** | Export everything as CSV, or a 30-day PDF report for a coach or doctor. Share a finished workout as an image card. |
-| **Languages** | English, Bahasa Melayu and 中文 (Simplified Chinese), switchable in Profile. |
+| **Languages** | English, Bahasa Melayu and 中文 (Simplified Chinese), switchable in Profile → Settings. |
 
 ## Design
 
@@ -394,8 +403,8 @@ The UI follows [emilkowalski/skills → apple-design](https://github.com/emilkow
 
 There are no accounts. On first launch you go from the short guide straight to creating your profile: name, sex, age, height, weight, an optional **profile picture** from the photo library, then goal, activity, experience and diet. Everything is stored on the phone (and in iOS/Android storage the OS doesn't clear) and works offline.
 
-- **Back up to a file** (Profile → Data) saves everyone's data — every family member's profile, photo, logs, workouts, weight and cycle — into one `Forge-backup-YYYY-MM-DD.json` file, shared or saved wherever you like.
-- **Restore from a file** brings a backup back, from Profile or from the first setup page on a new phone ("Have a backup? Restore it"), so moving phones doesn't mean starting over.
+- **Back up to a file** (Profile → Settings → Data) saves everyone's data — every family member's profile, photo, logs, workouts, weight and cycle — into one `Forge-backup-YYYY-MM-DD.json` file, shared or saved wherever you like.
+- **Restore from a file** brings a backup back, from Profile → Settings or from the first setup page on a new phone ("Have a backup? Restore it"), so moving phones doesn't mean starting over.
 - **Export data (CSV)** and the **30-day report (PDF)** are for spreadsheets, a coach or a doctor.
 - **Delete all data** wipes the phone and starts profile setup again.
 

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { dayKey, seedState } from "./support/audit";
+import { closeSettings, dayKey, openSettings, seedState } from "./support/audit";
 
 // Forge's own features: muscle heat, set types and RPE, sets this week, smart workouts, programs,
 // training blocks, the interval timer, run history and the lifting profile.
@@ -159,6 +159,8 @@ test("Training block: week 2 adds a set to every lift, and finishing a planned w
   await page.locator(".check").filter({ visible: true }).first().click();
   await clockOut(page);
   await top(page).getByRole("button", { name: "Finish workout" }).click();
+  await expect(top(page).getByTestId("finish-warning")).toBeVisible();
+  await top(page).getByRole("button", { name: "Finish workout" }).click();
   const feedback = page.getByRole("dialog", { name: "How did it go?" });
   await expect(feedback).toBeVisible();
   await feedback.getByRole("tab", { name: "Barely" }).click();
@@ -244,8 +246,10 @@ test("Look: Ember and Volt both show every tab in full", async ({ page }) => {
   ];
   for (const look of ["Ember", "Volt"]) {
     await tab(page, "Profile");
+    await openSettings(page);
     await page.getByRole("radio", { name: new RegExp(look) }).click();
     await expect(page.locator("html")).toHaveAttribute("data-look", look.toLowerCase());
+    await closeSettings(page);
     for (const [name, el] of checks) {
       await tab(page, name);
       await page.evaluate(() => window.scrollTo(0, 0));

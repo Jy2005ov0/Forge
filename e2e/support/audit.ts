@@ -92,7 +92,7 @@ export async function audit(page: Page, screen: string, issues: Issue[]) {
     };
     // Areas that scroll sideways on purpose.
     // (and the run map, whose street tiles run past its edges by design).
-    const sideScroll = (el: Element) => !!el.closest(".chips, .intro-viewport, .run-map");
+    const sideScroll = (el: Element) => !!el.closest(".chips, .list-tabs, .intro-viewport, .run-map");
 
     if (document.documentElement.scrollWidth > vw + 1) out.push({ kind: "page-overflow", detail: `page is ${document.documentElement.scrollWidth}px wide on a ${vw}px screen` });
 
@@ -105,7 +105,7 @@ export async function audit(page: Page, screen: string, issues: Issue[]) {
       const he = el as HTMLElement;
       const cs = getComputedStyle(el);
       // (≤10px is a deliberately extended tap area; .chips scroll edge-to-edge on purpose.)
-      if (he.scrollWidth > he.clientWidth + 10 && !el.querySelector(".chips") && cs.overflowX === "visible" && he.clientWidth > 0 && !["svg", "path", "circle"].includes(el.tagName.toLowerCase())) {
+      if (he.scrollWidth > he.clientWidth + 10 && !el.querySelector(".chips, .list-tabs") && cs.overflowX === "visible" && he.clientWidth > 0 && !["svg", "path", "circle"].includes(el.tagName.toLowerCase())) {
         out.push({ kind: "spills", detail: `${desc(el)} content ${he.scrollWidth}px in ${he.clientWidth}px box` });
       }
     }
@@ -216,3 +216,21 @@ export async function audit(page: Page, screen: string, issues: Issue[]) {
   }
 }
 
+
+/** From the goal step of setting up: keeps the default goal, picks an activity level (nothing is pre-picked), keeps the training defaults and builds the plan. */
+export async function finishOnboarding(page: Page) {
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: /Lightly active/ }).filter({ visible: true }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: "Build my plan" }).click();
+}
+
+/** Reminders, language, appearance, watch & band and data live in a Settings sheet on Profile. */
+export async function openSettings(page: Page) {
+  await page.locator(".page.current").getByTestId("open-settings").click();
+  await page.getByTestId("settings").waitFor();
+}
+export async function closeSettings(page: Page) {
+  await page.keyboard.press("Escape");
+  await page.getByTestId("settings").waitFor({ state: "detached" });
+}

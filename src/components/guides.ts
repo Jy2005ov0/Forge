@@ -172,9 +172,7 @@ const PROFILE: Step[] = [
   { tab: "profile", targets: ["header:Cycle"], optional: true, women: true, title: "Cycle", body: "Turn on cycle tracking for phase tips, period predictions, symptoms, the pill and a privacy lock." },
   { tab: "profile", targets: ["header:Steps"], optional: true, title: "Steps", body: "Count steps with your phone's motion sensor, set a goal, and add the calories you burn walking." },
   { tab: "profile", targets: ["row:Supplements & medicine"], optional: true, title: "Supplements and medicine", body: "Add what you take and when, with a reminder for each dose." },
-  { tab: "profile", targets: ["header:Reminders"], title: "Reminders", body: "Meals, water and gym reminders at the times you choose." },
-  { tab: "profile", targets: ["header:Language"], title: "Language and look", body: "English, Bahasa Melayu or 中文, light or dark, and bigger text if you like." },
-  { tab: "profile", targets: ["header:Data"], title: "Backup and reports", body: "Back up everyone's data to a file and restore it on a new phone. Share a PDF report (for a doctor or coach) or a spreadsheet." },
+  { tab: "profile", targets: ["css:[data-testid=open-settings]"], title: "Settings", body: "Reminders, language, light or dark, the look, text size, your watch or band, and backups and reports are all behind this button." },
 ];
 
 const CYCLE: Step[] = [
