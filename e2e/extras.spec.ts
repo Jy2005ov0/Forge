@@ -524,8 +524,8 @@ test("Training splits: more split types, train at home, swap an exercise, and my
 
 /** Press and hold an element, then drag it onto another one. */
 async function holdAndDrag(page: Page, from: Locator, to: Locator) {
-  await to.scrollIntoViewIfNeeded();
-  await from.scrollIntoViewIfNeeded();
+  // Start away from the screen edges, where the list scrolls by itself while dragging.
+  await from.evaluate((el) => el.scrollIntoView({ block: "center" }));
   const a = (await from.boundingBox())!;
   const b = (await to.boundingBox())!;
   await page.mouse.move(a.x + a.width / 2, a.y + Math.min(30, a.height / 2));
@@ -550,9 +550,28 @@ test("Plan: press and hold to put shoulders before legs and exercises in my own 
   // Close the open day so the cards are short.
   const opened = page.locator("[data-testid=plan-day] [aria-expanded=true]");
   if (await opened.count()) await opened.first().click();
+  await page.waitForTimeout(800);
 
-  // Press and hold Shoulder Day, drag it onto Leg Day.
-  await holdAndDrag(page, days.filter({ hasText: "Shoulder Day" }), days.filter({ hasText: "Leg Day" }));
+  // Press and hold Shoulder Day, then drag it up until it sits above Leg Day, and let go there
+  // (the cards differ in height, the day marked Today is taller, so no fixed distance works).
+  const lifted = days.filter({ hasText: "Shoulder Day" });
+  await lifted.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  const a = (await lifted.boundingBox())!;
+  const x = a.x + a.width / 2;
+  let y = a.y + Math.min(30, a.height / 2);
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.waitForTimeout(600);
+  for (let i = 0; i < 60; i++) {
+    y -= 6;
+    await page.mouse.move(x, y, { steps: 2 });
+    await page.waitForTimeout(20);
+    const now = await dayTitles();
+    if (now.indexOf("Shoulder Day") < now.indexOf("Leg Day")) break;
+  }
+  await page.waitForTimeout(200);
+  await page.mouse.up();
+  await page.waitForTimeout(400);
   const after = await dayTitles();
   expect(after.indexOf("Shoulder Day")).toBe(legs);
   expect(after.indexOf("Leg Day")).toBe(legs + 1);
@@ -565,6 +584,7 @@ test("Plan: press and hold to put shoulders before legs and exercises in my own 
 
   // Exercises: hold the first and drag it below the second.
   await days.filter({ hasText: "Shoulder Day" }).getByRole("button", { expanded: false }).first().click();
+  await page.waitForTimeout(800);
   const rows = days.filter({ hasText: "Shoulder Day" }).getByTestId("plan-exercise");
   const names = () => rows.getByRole("button", { name: /^How to do / }).evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")!.replace(/^How to do /, "")));
   const [first, second, third] = await names();

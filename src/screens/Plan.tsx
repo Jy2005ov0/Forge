@@ -100,6 +100,9 @@ function TrainingPlan({ go }: { go: (t: Tab) => void }) {
     showToast(tr("Removed {name}", { name: exName(e.name) }), { label: tr("Undo"), run: () => actions.swapExercise(key, before) });
   };
   const today = weekdayOf(useTodayKey());
+  // Bumped when a day finishes opening or folding: the re-render lets the drag-to-reorder list
+  // measure the cards at their new heights (otherwise a hold right after folding a day jumps).
+  const [, setSettled] = useState(0);
   const [open, setOpen] = useState<string | null>(plan.days.find((d) => d.weekday === today)?.key ?? plan.days[0]?.key ?? null);
 
   const start = (d: PlannedDay) => {
@@ -174,6 +177,7 @@ function TrainingPlan({ go }: { go: (t: Tab) => void }) {
             onSwap={setSwapping}
             onRemove={remove}
             onStart={() => start(d)}
+            onSettle={() => setSettled((n) => n + 1)}
           />
         ))}
       </Reorder.Group>
@@ -419,6 +423,7 @@ function DayCard({
   onSwap,
   onRemove,
   onStart,
+  onSettle,
 }: {
   day: PlannedDay;
   today: number;
@@ -430,6 +435,7 @@ function DayCard({
   onSwap: (e: PlannedExercise) => void;
   onRemove: (e: PlannedExercise) => void;
   onStart: () => void;
+  onSettle: () => void;
 }) {
   const hold = useHoldToMove(onKeyMove);
   const keys = d.exercises.map((e) => e.swapKey ?? e.name);
@@ -472,9 +478,16 @@ function DayCard({
           <ChevronDown size={20} />
         </motion.span>
       </button>
-      <AnimatePresence initial={false}>
+      <AnimatePresence initial={false} onExitComplete={onSettle}>
         {isOpen && (
-          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={SPRING} style={{ overflow: "hidden" }}>
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={SPRING}
+            style={{ overflow: "hidden" }}
+            onAnimationComplete={onSettle}
+          >
             <div style={{ padding: "0 16px 16px" }}>
               <Reorder.Group as="div" axis="y" values={keys} onReorder={onOrderExercises}>
                 {d.exercises.map((e, ei) => (
