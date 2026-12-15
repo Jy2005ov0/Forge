@@ -192,6 +192,9 @@ export function FoodScreen({ openSheet }: { openSheet: (k: SheetKind) => void })
         {/* The meal new foods go to: the time of day picks it, or choose another. */}
         <label className="pill meal-pick">
           <MealIcon meal={meal} ramadan={profile.fasting === "ramadan"} />
+          <span className="meal-pick-name" aria-hidden>
+            {mealLabel(meal)}
+          </span>
           <select
             value={meal}
             aria-label={t("Add foods to")}

@@ -696,7 +696,10 @@ export function Today({
       <RecapBanner />
 
       {/* Calories: what's left in the middle, eaten and burned either side, and the sum spelled out. */}
-      <div className="card today-hero" data-tour="summary">
+      <div className="card today-hero">
+        {/* The guides point at the gauge and its sum, not the macros: on a small phone the whole
+            card and a guide card don't both fit on screen. */}
+        <div data-tour="summary">
         <div className="hero-row">
           <div className="stat hero-side">
             <span className="stat-value tabular">{round(eaten.kcal)}</span>
@@ -724,6 +727,7 @@ export function Today({
           <span aria-hidden> − </span>
           <span className="sr-only"> − </span>
           <b>{round(eaten.kcal)}</b> {t("eaten")} + <b>{round(burned)}</b> {t("burned")}
+        </div>
         </div>
         <MacroBars n={eaten} t={tg} />
       </div>

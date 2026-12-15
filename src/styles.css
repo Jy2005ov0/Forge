@@ -5950,12 +5950,7 @@ button.day-tile-sub {
 .title-line > .pill {
   min-width: 0;
 }
-.meal-pick select {
-  min-width: 0;
-  /* Sized by its longest meal name otherwise ("Makan tengah hari"). */
-  max-width: 8.5em;
-  text-overflow: ellipsis;
-}
+
 .pill {
   display: inline-flex;
   align-items: center;
@@ -5981,16 +5976,23 @@ button.day-tile-sub {
 .meal-pick svg:first-child {
   flex: none;
 }
+/* The select lies invisibly over the whole pill; the name beside the icon is what shows. */
 .meal-pick select {
   appearance: none;
   -webkit-appearance: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
   border: 0;
-  background: none;
   font: inherit;
-  color: inherit;
-  padding: 6px 0;
-  margin: -6px 0;
   cursor: pointer;
+}
+.meal-pick-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .meal-pick select:focus-visible {
   outline: none;
