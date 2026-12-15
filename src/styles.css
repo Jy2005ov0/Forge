@@ -6445,9 +6445,10 @@ button.day-tile-sub {
 }
 .water-card-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 4px 8px;
 }
 .water-kicker {
   display: inline-flex;
