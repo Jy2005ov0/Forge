@@ -261,6 +261,8 @@ async function scan(browser: Browser, device: (typeof DEVICES)[number], scheme: 
   await audit(page, "Settings · data and backup", issues);
   await closeSettings(page);
   await page.getByRole("tab", { name: "Off" }).click();
+  // (Let that change save before the stored data is edited below.)
+  await page.waitForTimeout(800);
 
   // A late period: the advice on Today, with reasons from her logs (she's now fasting 16:8).
   await page.evaluate((periods) => {
