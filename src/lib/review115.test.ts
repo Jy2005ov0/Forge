@@ -25,13 +25,13 @@ describe("starterWeight", () => {
 
 describe("todayOrder", () => {
   it("uses the default order with no layout", () => {
-    expect(todayOrder(undefined)).toEqual(["water", "checkin", "log", "ideas", "body", "limits", "meals", "workouts"]);
+    expect(todayOrder(undefined)).toEqual(["log", "meals", "water", "workouts", "body", "checkin", "ideas", "limits"]);
   });
   it("keeps the saved order, hides turned-off cards but never the fixed ones", () => {
     const order = todayOrder({ order: ["workouts", "meals", "log", "water", "checkin", "ideas", "body", "limits"], hidden: ["ideas", "meals", "log"] });
     expect(order).toEqual(["workouts", "meals", "log", "water", "checkin", "body", "limits"]);
   });
   it("puts cards missing from an older saved order after the card they usually follow", () => {
-    expect(todayOrder({ order: ["meals", "water", "log"], hidden: [] }, true)).toEqual(["meals", "workouts", "water", "checkin", "log", "ideas", "body", "limits"]);
+    expect(todayOrder({ order: ["meals", "water", "log"], hidden: [] }, true)).toEqual(["meals", "water", "workouts", "body", "checkin", "ideas", "limits", "log"]);
   });
 });

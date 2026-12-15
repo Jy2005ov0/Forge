@@ -94,10 +94,22 @@ export function CalorieTargetSheet({ open, onClose }: { open: boolean; onClose: 
 }
 
 /** Today's "Daily target" figure: tap it to change the target. */
-export function DailyTargetButton({ kcal }: { kcal: number }) {
+export function DailyTargetButton({ kcal, inline = false }: { kcal: number; inline?: boolean }) {
   useLanguage();
   const own = useStore((s) => s.profile.kcalTarget !== undefined);
   const [open, setOpen] = useState(false);
+  if (inline)
+    return (
+      <>
+        <button className="stat stat-button stat-inline" onClick={() => setOpen(true)} aria-label={t("Daily target {n} kcal, change", { n: kcal })}>
+          <b className="stat-value">{kcal}</b>{" "}
+          <span className="stat-label">
+            {own ? t("My target") : t("Daily target")} <Pencil size={11} aria-hidden />
+          </span>
+        </button>
+        <CalorieTargetSheet open={open} onClose={() => setOpen(false)} />
+      </>
+    );
   return (
     <>
       <button className="stat stat-button" onClick={() => setOpen(true)} aria-label={t("Daily target {n} kcal, change", { n: kcal })}>

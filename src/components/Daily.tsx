@@ -56,6 +56,51 @@ export function StepsRing({ today, size = 112 }: { today: string; size?: number 
   );
 }
 
+/** Steps as a tile on Today: count, goal bar and the calories walking burned. */
+export function StepsTile({ today }: { today: string }) {
+  useLanguage();
+  const profile = useStore((s) => s.profile);
+  const steps = useStore((s) => s.days.find((d) => d.id === today)?.steps ?? 0);
+  if (!stepsSupported()) return null;
+  const goal = profile.stepGoal || DEFAULT_STEP_GOAL;
+  const on = !!profile.stepsOn;
+  return (
+    <div className="card day-tile" data-testid="steps-card">
+      <div className="day-tile-head" style={{ color: "var(--teal)" }}>
+        <Footprints size={16} aria-hidden /> <span className="day-tile-name">{t("Steps")}</span>
+      </div>
+      {on ? (
+        <>
+          <div className="day-tile-big tabular">
+            {steps.toLocaleString()}
+            <small>/ {goal.toLocaleString()}</small>
+          </div>
+          <span className="sr-only">{t("{n} steps", { n: steps.toLocaleString() })}. </span>
+          <div className="day-tile-bar" aria-hidden>
+            <span style={{ width: `${Math.min(100, (steps / goal) * 100)}%` }} />
+          </div>
+          <div className="day-tile-sub tabular">≈ {round(stepKcal(steps, profile.weightKg))} kcal</div>
+        </>
+      ) : (
+        <>
+          <div className="day-tile-sub" style={{ marginTop: 6 }}>{t("Count your steps toward a daily goal")}</div>
+          <button
+            className="btn small secondary day-tile-action"
+            onClick={async () => {
+              if (await enableSteps()) {
+                actions.updateProfile({ stepsOn: true });
+                haptic("success");
+              } else showToast(t("Steps aren't available: allow motion & fitness access in your phone's settings."));
+            }}
+          >
+            {t("Turn on")}
+          </button>
+        </>
+      )}
+    </div>
+  );
+}
+
 // A selector must return the same value each time it's read, or React re-renders forever.
 const NONE: string[] = [];
 

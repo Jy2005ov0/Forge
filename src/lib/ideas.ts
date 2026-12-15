@@ -286,6 +286,10 @@ const RAMADAN_SHARES: Record<MealType, number> = {
   dinner: 0.45,
   snack: 0.15,
 };
+/** The share of the day's calories a meal usually takes (for its budget on Today). */
+export function mealShare(fasting: string | undefined, meal: MealType): number {
+  return (fasting === "ramadan" ? RAMADAN_SHARES : SHARES)[meal] ?? 0;
+}
 /** Until when (minutes after midnight) a meal is still ahead. */
 const UNTIL: Record<MealType, number> = {
   breakfast: 11 * 60,

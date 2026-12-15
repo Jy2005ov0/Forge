@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { PHOTO_URL, closeSettings, dayKey, openSettings, seedState } from "./support/audit";
+import { PHOTO_URL, closeSettings, dayKey, openMeal, openSettings, seedState } from "./support/audit";
 import { finger, fingerSwipe } from "./support/touch";
 
 // Journeys for the on-phone extras: faster logging, steps, check-in, supplements, weekly report,
@@ -37,7 +37,7 @@ const sheet = (page: Page, name: string) => page.getByRole("dialog", { name });
 const close = async (page: Page) => {
   await page.getByRole("dialog").last().getByRole("button", { name: "Close", exact: true }).click();
 };
-const kcalLeft = async (page: Page) => Number((await page.locator("[data-tour=summary] .stat-value").first().innerText()).replace(/\D/g, ""));
+const kcalLeft = async (page: Page) => Number((await page.locator("[data-tour=summary] .gauge-num").first().innerText()).replace(/\D/g, ""));
 
 test("Faster logging: quick add, saying a meal, copying yesterday's breakfast and favourites", async ({ page }) => {
   const state = seedState();
@@ -306,7 +306,7 @@ test("Body: measurements give a body-fat estimate, and two progress photos can b
   const state = seedState();
   state.profile = { ...state.profile, sex: "male", name: "Arif", cycle: { on: false, length: 28, periodDays: 5, remind: true } } as typeof state.profile;
   const errors = await open(page, state);
-  await page.getByRole("button", { name: /streaks Progress$/ }).click();
+  await page.getByRole("button", { name: /^Progress Weight, water and streaks$/ }).click();
   const progress = sheet(page, "Progress");
   await progress.getByLabel("Waist").filter({ visible: true }).fill("84");
   await progress.getByLabel("Neck").filter({ visible: true }).fill("38");
@@ -736,14 +736,13 @@ test("My own exercise: create it from a search, train with it, swap it into the 
   expect(errors).toEqual([]);
 });
 
-test("Steps inside the calorie card with water right after it, and the library has thousands of exercises in every language", async ({ page }) => {
+test("Steps sit beside water under Your day, and the library has thousands of exercises in every language", async ({ page }) => {
   const state = { ...seedState(), profile: { ...seedState().profile, stepsOn: true } };
   const errors = await open(page, state, { steps: 4200 });
-  // Steps sit inside the calorie summary card, and water logging comes straight after it.
-  const summary = page.locator(".card:visible", { has: page.locator("[data-tour=summary]") });
-  await expect(summary.getByTestId("steps-card")).toContainText("4,200 steps");
-  const next = await summary.evaluate((el) => el.nextElementSibling?.getAttribute("data-tour"));
-  expect(next).toBe("water");
+  // Steps and water are tiles side by side under "Your day".
+  const tiles = page.locator(".page.current .day-tiles");
+  await expect(tiles.getByTestId("steps-card")).toContainText("4,200 steps");
+  await expect(tiles.getByTestId("water")).toBeVisible();
   await page.getByRole("button", { name: /^Add \d+ ml of water$/ }).click();
 
   await tab(page, "Train");
@@ -811,6 +810,7 @@ test("Swipe between tabs: left and right, not past the ends, and never by accide
   expect(await current(page)).toMatch(/^Today/);
 
   // Swiping a logged food left deletes it (with Undo), and stays on Today.
+  await openMeal(page);
   const row = page.locator(".swipe-row").first();
   await row.scrollIntoViewIfNeeded();
   const rows = await page.locator(".swipe-row").count();

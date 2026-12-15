@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { audit, openSettings, seedState, type Issue } from "./support/audit";
+import { audit, openMeal, openSettings, seedState, type Issue } from "./support/audit";
 
 /**
  * Harder checks than the scripted journeys:
@@ -107,7 +107,7 @@ const SHEETS: { name: string; open: (page: Page) => Promise<void> }[] = [
   { name: "Switch person", open: async (p) => p.getByRole("button", { name: "Switch person" }).click() },
   { name: "Meal ideas", open: async (p) => p.getByTestId("meal-ideas").getByRole("button", { name: "Meal idea settings" }).click() },
   { name: "Barcode", open: async (p) => p.locator('[data-tour="barcode"]').click() },
-  { name: "Edit a logged food", open: async (p) => p.locator(".log-edit").first().click() },
+  { name: "Edit a logged food", open: async (p) => { await openMeal(p); await p.locator(".log-edit").first().click(); } },
   {
     name: "Food",
     open: async (p) => {
@@ -279,7 +279,7 @@ for (const language of ["ms", "zh"] as const) {
     await sheet("Progress", () => page.locator(".progress-link").first().click());
     await sheet("Cup size", () => page.locator(".water-cup").click());
     await sheet("Period calendar", () => page.getByTestId("period-calendar-btn").filter({ visible: true }).click());
-    await sheet("Edit a logged food", () => page.locator(".log-edit").first().click());
+    await sheet("Edit a logged food", async () => { await openMeal(page); await page.locator(".log-edit").first().click(); });
     await tab(page, 1);
     await audit(page, "Food", issues);
     await sheet("Cook a recipe", () => page.getByTestId("recipe-tile").click());

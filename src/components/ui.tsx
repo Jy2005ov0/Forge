@@ -297,6 +297,7 @@ export function MacroBars({ n, t: goal }: { n: Nutrients; t?: { protein: number;
           <span className="stat-label">
             <span className="dot" style={{ background: m.color }} />
             {t(m.k)}
+            {m.max && m.v > m.max * 1.05 ? <span className="macro-over">+{round(m.v - m.max)} g</span> : null}
           </span>
           <span className="stat-value" style={{ fontSize: "1.0625rem" }}>
             {round(m.v)}

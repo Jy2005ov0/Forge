@@ -109,11 +109,11 @@ export const QUICK_STEPS: Step[] = [
 ];
 
 const TODAY: Step[] = [
-  { tab: "today", targets: ["summary"], title: "Calories and steps", body: "The big ring is what's left of today's calories: food fills it, workouts and walking give some back. The small ring counts your steps towards your goal." },
+  { tab: "today", targets: ["summary"], title: "Calories today", body: "The big gauge is what's left of today's calories: food fills it, workouts and walking give some back. Eaten and burned sit either side, and the line below adds them up." },
   { tab: "today", targets: ["css:.stat-button"], title: "Your calorie target", body: "Tap Daily target to set your own number of calories, or leave it on automatic: worked out from your body, activity and goal." },
   { tab: "today", targets: ["css:[data-testid=avatar-switch]"], optional: true, title: "Everyone on this phone", body: "Tap your photo to see everyone who uses Forge on this phone. Swipe it down to switch straight to the next person." },
   { tab: "today", targets: ["css:.streak-chip"], optional: true, title: "Your streak", body: "Days in a row you've logged food. Tap it to see your weight, water and streaks." },
-  { tab: "today", targets: ["water-cup"], title: "Water", body: "Tap the cup when you drink; hold it to take one back. Tap the cup size to change it to your own glass or bottle." },
+  { tab: "today", targets: ["water-cup"], title: "Water", body: "Tap + when you drink and − to take a cup back. Tap the cup size to change it to your own glass or bottle." },
   { tab: "today", targets: ["css:.progress-link"], title: "Progress and weekly report", body: "Progress has your weight chart, water history and streaks. The weekly report sums up your eating and training for the week." },
   { tab: "today", targets: ["css:[data-testid=fast-card]"], optional: true, title: "Fasting", body: "During Ramadan or 16:8 fasting this counts down to iftar, sahur or your eating window." },
   { tab: "today", targets: ["css:[data-testid=cycle-card]", "css:[data-testid=cycle-locked]"], optional: true, women: true, title: "Your cycle", body: "Cycle day and phase, with what it means for training and food. There's a full Cycle guide behind the ? button." },
@@ -121,9 +121,9 @@ const TODAY: Step[] = [
   { tab: "today", targets: ["log-tiles"], title: "Four ways to log food", body: "Search the food list, scan a barcode, say what you ate (\"two roti canai and teh tarik\"), or just add calories." },
   { tab: "today", targets: ["css:[data-testid=meal-ideas]"], optional: true, title: "Meal ideas", body: "Ideas for your next meal that fit the calories you have left and learn what you like. Log one in a tap, or swap it." },
   { tab: "today", targets: ["css:[data-testid=supplements-today]"], optional: true, title: "Supplements and medicine", body: "Tick off each dose as you take it. Add them, with reminders, in Profile." },
-  { tab: "today", targets: ["body-check"], title: "Body check", body: "Your BMI and a healthy weight range, with a recommendation for training and food that you can apply in one tap." },
+  { tab: "today", targets: ["body-check"], title: "Body check", body: "Your weight over the last 30 days and your BMI. Tap it for a healthy weight range and a plan for training and food you can apply in one tap." },
   { tab: "today", targets: ["header:Today's limits"], title: "Today's limits", body: "Sugar, salt, saturated fat and fibre against what's healthy for a day." },
-  { tab: "today", targets: ["css:.meal-head"], title: "Your meals", body: "Everything you log, by meal. Tap a food to change the amount or meal; swipe it left to delete (with Undo). Copy yesterday repeats a meal in one tap." },
+  { tab: "today", targets: ["css:.meal-head"], title: "Your meals", body: "Each meal's calories against its share of the day. Tap a meal to see its foods: tap a food to change it, swipe it left to delete (with Undo). Copy yesterday repeats a meal in one tap." },
   { tab: "today", title: "Swipe between tabs", body: "Swipe left or right anywhere on a screen to move to the next tab, as well as tapping the tab bar." },
 ];
 

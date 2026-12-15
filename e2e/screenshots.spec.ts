@@ -222,7 +222,10 @@ for (const set of SETS) {
     await page.context().close();
     page = await open(seed());
     await shot("today");
-    await page.evaluate(() => window.scrollTo(0, 620));
+    // A meal opens to show its foods.
+    await page.locator(".meal-head[aria-expanded]").first().click();
+    await page.locator("[data-tour=meals]").evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 110));
+    await page.waitForTimeout(300);
     await shot("today-meals");
     await page.locator(".log-edit").first().click();
     await page.waitForTimeout(500);
@@ -282,7 +285,7 @@ for (const set of SETS) {
 
     // Progress and water
     await page.getByRole("button", { name: /^Add \d+ ml of water$/ }).click();
-    await page.getByRole("button", { name: /streaks Progress$/ }).click();
+    await page.getByRole("button", { name: /^Progress Weight, water and streaks$/ }).click();
     await shot("progress-weight");
     await page.locator(".sheet-body").evaluate((el) => el.scrollTo(0, 640));
     await shot("progress-water");
@@ -366,6 +369,8 @@ for (const set of SETS) {
     await page.getByRole("button", { name: "Clock out" }).click();
     await shot("clock-out");
     await page.getByRole("button", { name: "Finish workout" }).click();
+    // Fewer than half the planned sets: a second tap saves it anyway.
+    if (await page.getByTestId("finish-warning").count()) await page.getByRole("button", { name: "Finish workout" }).click();
     await expect(page.locator(".toast")).toHaveCount(0, { timeout: 15_000 });
     await shot("workout-done-records");
     await page.getByRole("button", { name: /Gym tools/ }).click();
@@ -475,11 +480,17 @@ for (const set of SETS) {
 
     // Languages
     const nav = page.getByRole("navigation").getByRole("button");
+    await openSettings(page);
     await page.getByRole("button", { name: "Bahasa Melayu" }).click();
+    await page.getByTestId("settings").waitFor();
+    await closeSettings(page);
     await nav.first().click();
     await shot("language-malay");
     await nav.last().click();
+    await openSettings(page);
     await page.getByRole("button", { name: "中文" }).click();
+    await page.getByTestId("settings").waitFor();
+    await closeSettings(page);
     await nav.first().click();
     await shot("language-chinese");
     await nav.nth(2).click();
@@ -487,8 +498,6 @@ for (const set of SETS) {
     await page.waitForTimeout(800);
     await shot("exercise-chinese");
     await page.keyboard.press("Escape");
-    await nav.last().click();
-    await page.getByRole("button", { name: "English" }).click();
     await page.context().close();
 
     // A late period, on a fresh copy of the seeded day: irregular recent cycles, 8 days late.

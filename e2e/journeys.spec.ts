@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { closeSettings, finishOnboarding, openSettings } from "./support/audit";
+import { closeSettings, finishOnboarding, openMeal, openSettings } from "./support/audit";
 
 // A Monday morning in Kuala Lumpur, so "today's plan" is deterministic.
 // 1x1 PNG used as a profile picture.
@@ -81,7 +81,8 @@ async function searchAndOpen(page: Page, query: string, exactName: string) {
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-const mealHeader = (page: Page, meal: string) => page.locator(".section-header", { hasText: new RegExp(`^${meal}`) });
+// A meal's calories on Today ("883 / 574 kcal").
+const mealHeader = (page: Page, meal: string) => page.locator(".meal-block", { has: page.locator(".meal-name", { hasText: new RegExp(`^${meal}`) }) }).locator(".meal-kcal");
 
 // ── Journey 1 ────────────────────────────────────────────
 
@@ -120,13 +121,14 @@ test("Aiman: cutting, logs a hawker breakfast and lunch, trains, comes back tomo
   await page.getByRole("button", { name: "Add to Breakfast" }).click();
 
   await tab(page, "Today");
-  await expect(mealHeader(page, "Breakfast")).toContainText("883 kcal");
+  await expect(mealHeader(page, "Breakfast")).toHaveText(/^883\b/);
 
   // 3. Slip and undo: delete the teh tarik, then undo.
+  await openMeal(page, "Breakfast");
   await page.getByRole("button", { name: "Remove Teh tarik" }).click();
-  await expect(mealHeader(page, "Breakfast")).toContainText("698 kcal");
+  await expect(mealHeader(page, "Breakfast")).toHaveText(/^698\b/);
   await page.getByRole("status").getByRole("button", { name: "Undo" }).click();
-  await expect(mealHeader(page, "Breakfast")).toContainText("883 kcal");
+  await expect(mealHeader(page, "Breakfast")).toHaveText(/^883\b/);
 
   // 4. Lunch: a plate of nasi lemak, built from its parts (506 kcal).
   await searchAndOpen(page, "nasi lemak", "Nasi lemak (with sambal, egg, anchovies, peanuts)");
@@ -134,7 +136,7 @@ test("Aiman: cutting, logs a hawker breakfast and lunch, trains, comes back tomo
   await page.getByRole("dialog").getByRole("tab", { name: "Lunch" }).click();
   await page.getByRole("button", { name: "Add to Lunch" }).click();
   await tab(page, "Today");
-  await expect(mealHeader(page, "Lunch")).toContainText("506 kcal");
+  await expect(mealHeader(page, "Lunch")).toHaveText(/^506\b/);
   expect(await statValue(page, "Eaten")).toBe(1389);
 
   // 5. Monday is Full Body A for a 3-day beginner. Clock in from the plan, do 3 sets, train 45 min.
@@ -186,7 +188,7 @@ test("Aiman: cutting, logs a hawker breakfast and lunch, trains, comes back tomo
   await page.clock.setSystemTime(new Date("2026-10-13T07:30:00+08:00")); // Tuesday morning
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   await expect.poll(() => statValue(page, "Eaten")).toBe(0);
-  await expect(mealHeader(page, "Breakfast")).not.toContainText("kcal");
+  await expect(mealHeader(page, "Breakfast")).toHaveText(/^0\b/);
 });
 
 // ── Journey 2 ────────────────────────────────────────────
@@ -501,7 +503,7 @@ test("Nadia: no sign-up — adds a profile photo, backs up to a file and restore
   await page.getByRole("dialog").getByRole("tab", { name: "Breakfast" }).click();
   await page.getByRole("button", { name: "Add to Breakfast" }).click();
   await tab(page, "Today");
-  await expect(mealHeader(page, "Breakfast")).toContainText("185 kcal");
+  await expect(mealHeader(page, "Breakfast")).toHaveText(/^185\b/);
 
   // 3. Profile: change the photo is there; back up to a file.
   await tab(page, "Profile");
@@ -524,7 +526,7 @@ test("Nadia: no sign-up — adds a profile photo, backs up to a file and restore
   page2.once("dialog", (d) => d.accept());
   await page2.getByLabel("Backup file").setInputFiles(backup);
   await expect(page2.getByRole("heading", { name: /Good \w+, Nadia/ })).toBeVisible();
-  await expect(mealHeader(page2, "Breakfast")).toContainText("185 kcal");
+  await expect(mealHeader(page2, "Breakfast")).toHaveText(/^185\b/);
   await expect(page2.locator(".title-actions img.avatar")).toBeVisible();
 
   // 5. Something that isn't a backup is refused, and nothing changes.
@@ -633,7 +635,7 @@ test("Hafiz: customises his nasi lemak — extra egg, no peanuts, add rendang", 
   const row = page.locator(".row:visible", { hasText: "Nasi lemak (with sambal, egg, anchovies, peanuts) (customised)" });
   await expect(row).toContainText("Boiled egg: 1 egg · no Peanuts · + Beef rendang");
   await expect(row).toContainText("715");
-  await expect(mealHeader(page, "Lunch")).toContainText("715 kcal");
+  await expect(mealHeader(page, "Lunch")).toHaveText(/^715\b/);
 
   // Reset restores the standard plate.
   await searchAndOpen(page, "nasi lemak", "Nasi lemak (with sambal, egg, anchovies, peanuts)");

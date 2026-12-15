@@ -12,7 +12,6 @@ import {
   LineChart,
   Mic,
   MoonStar,
-  NotebookPen,
   Plus,
   Scale,
   Search,
@@ -24,9 +23,9 @@ import {
 import { locale, t, useLanguage } from "../i18n";
 import { exName, useExerciseNames } from "../i18n/exercises";
 import { mealLabel, mealOptions } from "../lib/api";
+import { mealShare } from "../lib/ideas";
 import {
   formatDuration,
-  plural,
   sessionKcal,
   sessionMinutes,
 } from "../lib/fitness";
@@ -36,6 +35,7 @@ import {
   cycleStatus,
   lateAdvice,
   periodDue,
+  periodLength,
   phaseName,
   phaseTip,
 } from "../lib/cycle";
@@ -46,14 +46,13 @@ import type { LogEntry, MealType } from "../lib/types";
 import {
   Bar,
   MacroBars,
-  Ring,
   SPRING,
   Sheet,
   haptic,
   showToast,
   useNow,
 } from "../components/ui";
-import { WaterControl } from "../components/ProgressSheet";
+import { WaterTile } from "../components/ProgressSheet";
 import { LogEntrySheet, deleteLogEntry } from "../components/LogEntrySheet";
 import { CycleCalendar } from "../components/CycleCalendar";
 import { CycleHistorySheet, LockedCycle, PeriodFoodIdea, PillCard, QadaCard, SymptomSheet, SymptomSummary } from "../components/CycleCare";
@@ -62,7 +61,7 @@ import { useCycleOpen } from "../lib/cycleLock";
 import { LateAdviceSheetBody } from "../components/LateAdviceSheet";
 import { PeopleSheet, householdSize } from "../components/People";
 import { QuickAddSheet, VoiceLogSheet } from "../components/QuickLog";
-import { CheckInCard, StepsRing, SupplementsCard } from "../components/Daily";
+import { CheckInCard, StepsTile, SupplementsCard } from "../components/Daily";
 import { DailyTargetButton } from "../components/CalorieTarget";
 import { AvatarSwitch } from "../components/AvatarSwitch";
 import { WeeklyReportSheet } from "../components/WeeklyReport";
@@ -127,6 +126,22 @@ const longDate = (key: string) => {
     month: "short",
   });
 };
+
+/** The whole cycle at a glance: period days, the fertile window (if shown) and today. */
+function CycleDots({ day, length, periodDays, fertile }: { day: number; length: number; periodDays: number; fertile: boolean }) {
+  const n = Math.min(45, Math.max(20, length));
+  const ovulation = length - 14;
+  return (
+    <div className="cycle-dots" aria-hidden>
+      {Array.from({ length: n }, (_, k) => {
+        const d = k + 1;
+        const cls =
+          d === day ? "now" : d <= periodDays ? "p" : fertile && d >= ovulation - 5 && d <= ovulation + 1 ? "f" : undefined;
+        return <i key={d} className={cls} />;
+      })}
+    </div>
+  );
+}
 
 /** Cycle day, phase and what it means for training and food; a one-tap "Period started" when it's due. */
 function CycleCard({ today }: { today: string }) {
@@ -254,6 +269,7 @@ function CycleCard({ today }: { today: string }) {
           <div className="row-main">
             <div className="tile-title">{title}</div>
             <div className="tile-sub">{next}</div>
+            <CycleDots day={c.day} length={c.length} periodDays={periodLength(periods, cycle.periodDays)} fertile={!!cycle.fertile} />
             {fertileNow && (
               <div className="tile-sub fertile-note" data-testid="fertile-now">
                 {t("Fertile window (estimate, not birth control)")}
@@ -366,6 +382,71 @@ function LogRow({ e, onEdit }: { e: LogEntry; onEdit: () => void }) {
   );
 }
 
+/** A 270° gauge: the day's calories, open at the bottom. */
+function Gauge({ progress, children }: { progress: number; children: ReactNode }) {
+  const p = Math.max(0, Math.min(1, progress));
+  const arc = "M 29.5 129.5 A 70 70 0 1 1 128.5 129.5";
+  return (
+    <div className="gauge">
+      <svg viewBox="0 0 158 150" aria-hidden>
+        <path d={arc} stroke="var(--bg-fill)" strokeWidth={13} fill="none" strokeLinecap="round" />
+        <motion.path
+          d={arc}
+          stroke={progress > 1 ? "var(--red)" : "var(--ring, var(--ember))"}
+          strokeWidth={13}
+          fill="none"
+          strokeLinecap="round"
+          initial={{ pathLength: 0 }}
+          animate={{ pathLength: p, opacity: p > 0 ? 1 : 0 }}
+          transition={{ type: "spring", bounce: 0, duration: 0.9 }}
+        />
+      </svg>
+      <div className="gauge-center">{children}</div>
+    </div>
+  );
+}
+
+/** A small ring around a meal's icon: how much of its share of the day it has used. */
+function MealRing({ progress }: { progress: number }) {
+  if (progress <= 0) return null;
+  const over = progress > 1.05;
+  return (
+    <svg className="meal-ring" viewBox="0 0 50 50" aria-hidden>
+      <circle
+        cx={25}
+        cy={25}
+        r={23}
+        fill="none"
+        stroke={over ? "var(--red)" : "var(--ring, var(--ember))"}
+        strokeWidth={2.5}
+        strokeLinecap="round"
+        pathLength={100}
+        strokeDasharray={`${Math.min(100, progress * 100)} 100`}
+        transform="rotate(-90 25 25)"
+      />
+    </svg>
+  );
+}
+
+/** Weight over the last 30 days as a tiny line. */
+function Sparkline({ values }: { values: number[] }) {
+  if (values.length < 2) return null;
+  const lo = Math.min(...values);
+  const hi = Math.max(...values);
+  const span = hi - lo || 1;
+  const pts = values
+    .map((v, i) => `${round((i / (values.length - 1)) * 140, 1)},${round(3 + (1 - (v - lo) / span) * 20, 1)}`)
+    .join(" ");
+  return (
+    <svg className="spark" viewBox="0 0 140 26" preserveAspectRatio="none" aria-hidden>
+      <polyline points={pts} fill="none" stroke="var(--orange)" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+    </svg>
+  );
+}
+
+/** Today's tiles that sit side by side under "Your day". */
+const TILE_BLOCKS: TodayBlock[] = ["water", "workouts", "body"];
+
 export function Today({
   go,
   openSheet,
@@ -381,11 +462,10 @@ export function Today({
   const profile = useStore((s) => s.profile);
   const log = useStore((s) => s.log);
   const sessions = useStore((s) => s.sessions);
+  const weights = useStore((s) => s.weights);
   const activeId = useStore((s) => s.activeSessionId);
   const now = useNow(activeId ? 1000 : 30_000);
   const today = useTodayKey();
-  // Small phones (iPhone SE 1st gen): smaller rings so calories and steps stay side by side.
-  const narrow = typeof window !== "undefined" && window.innerWidth < 360;
   // Before a period, a little more if the person asked for it.
   const periods = useStore((s) => s.periods);
   const base = targets(profile);
@@ -402,11 +482,11 @@ export function Today({
   useStepUpdates(today);
   const stepsToday = useStore((s) => s.days.find((d) => d.id === today)?.steps ?? 0);
   const walkKcal = profile.stepsOn && profile.stepsInBudget ? stepKcal(stepsToday, profile.weightKg) : 0;
-  const burned =
-    todaysSessions.reduce(
-      (a, s) => a + (s.endedAt ? s.kcal : sessionKcal(s, profile.weightKg, now)),
-      0,
-    ) + walkKcal;
+  const workoutKcal = todaysSessions.reduce(
+    (a, s) => a + (s.endedAt ? s.kcal : sessionKcal(s, profile.weightKg, now)),
+    0,
+  );
+  const burned = workoutKcal + walkKcal;
   const remaining = tg.kcal - eaten.kcal + burned;
 
   const personId = useStore((s) => s.personId);
@@ -424,9 +504,9 @@ export function Today({
   ];
 
   const date = new Date().toLocaleDateString(locale(), {
-    weekday: "long",
+    weekday: "short",
     day: "numeric",
-    month: "long",
+    month: "short",
   });
   const hour = new Date().getHours();
   const greet =
@@ -435,9 +515,14 @@ export function Today({
       : hour < 18
         ? t("Good afternoon")
         : t("Good evening");
+  // First name only, so the greeting stays on one line.
+  const firstName = (profile.name ?? "").trim().split(/\s+/)[0];
 
   const [editing, setEditing] = useState<LogEntry | null>(null);
   const [quick, setQuick] = useState<"add" | "voice" | "report" | null>(null);
+  const [openMeals, setOpenMeals] = useState<MealType[]>([]);
+  const toggleMeal = (m: MealType) =>
+    setOpenMeals((o) => (o.includes(m) ? o.filter((x) => x !== m) : [...o, m]));
   const yesterday = addDays(today, -1);
   const copyYesterday = (m: MealType) => {
     const ids = actions.copyMeal(yesterday, today, m);
@@ -449,36 +534,104 @@ export function Today({
     });
   };
 
+  // Weight over the last 30 days, for the weight tile.
+  const monthAgo = addDays(today, -30);
+  const recentWeights = weights.filter((w) => w.date >= monthAgo && w.date <= today).map((w) => w.kg);
+  const weightChange = recentWeights.length >= 2 ? round(recentWeights[recentWeights.length - 1] - recentWeights[0], 1) : null;
+  const asianOverweight = bmiValue >= 23 && bmiValue < 25;
+  const bandText = asianOverweight ? t("Overweight (Asian scale)") : t(bmiBand(bmiValue).label);
+  const bodyLabel = `${t("Body check · BMI {bmi}", { bmi: bmiValue.toFixed(1) })} · ${
+    asianOverweight
+      ? t("Overweight on the Asian scale (healthy is under 23) · see what to train and eat")
+      : t("{band} · see what to train and eat", { band: t(bmiBand(bmiValue).label) })
+  }`;
+
+  const limits = [
+    { k: t("Sugar"), v: eaten.sugar, max: tg.sugarMax, unit: "g", color: "var(--purple)", goal: false },
+    { k: t("Saturated fat"), v: eaten.satFat, max: tg.satFatMax, unit: "g", color: "var(--yellow)", goal: false },
+    // Salt is what people know; 1 g of sodium is 2.5 g of salt.
+    { k: t("Salt"), v: eaten.sodium / 400, max: round(tg.sodiumMax / 400, 1), unit: "g", color: "var(--teal)", goal: false, decimals: 1 },
+    { k: t("Fibre (goal)"), v: eaten.fiber, max: tg.fiber, unit: "g", color: "var(--green)", goal: true },
+  ];
+  const overLimits = limits.filter((x) => !x.goal && x.v > x.max * 1.05).length;
+
+  const tiles: Record<"water" | "workouts" | "body", ReactNode> = {
+    water: <WaterTile />,
+    workouts: (
+      <button className="card day-tile pressable" onClick={() => go("train")} data-testid="workout-tile">
+        <span className="day-tile-head" style={{ color: "var(--orange)" }}>
+          <Dumbbell size={16} aria-hidden /> <span className="day-tile-name">{t("Workout")}</span>
+          <ChevronRight size={16} className="chev day-tile-chev" aria-hidden />
+        </span>
+        {todaysSessions.length === 0 ? (
+          <>
+            <span className="day-tile-sub" style={{ marginTop: "auto" }}>{t("No workouts today")}</span>
+            <span className="day-tile-link">{t("Clock in")}</span>
+          </>
+        ) : (
+          <>
+            <span className="day-tile-big tabular">
+              {round(workoutKcal)}
+              <small>kcal</small>
+            </span>
+            {todaysSessions.slice(-1).map((s) => (
+              <span className="day-tile-sub" key={s.id}>
+                {exName(s.title)} · {formatDuration(sessionMinutes(s, now))}
+                {s.endedAt ? "" : ` · ${t("in progress")}`}
+                {todaysSessions.length > 1 ? ` · +${todaysSessions.length - 1}` : ""}
+              </span>
+            ))}
+          </>
+        )}
+      </button>
+    ),
+    body: (
+      <button className="card day-tile pressable" data-tour="body-check" onClick={() => openSheet("bodyCheck")} aria-label={bodyLabel}>
+        <span className="day-tile-head" style={{ color: "var(--orange)" }}>
+          <Scale size={16} aria-hidden /> <span className="day-tile-name">{t("Weight")}</span>
+          <ChevronRight size={16} className="chev day-tile-chev" aria-hidden />
+        </span>
+        <span className="day-tile-big tabular">
+          {profile.weightKg ? round(profile.weightKg, 1).toFixed(1) : "–"}
+          <small>kg</small>
+        </span>
+        <Sparkline values={recentWeights} />
+        <span className="day-tile-sub">
+          {weightChange !== null && weightChange !== 0 && (
+            <>
+              {t("{kg} kg in 30 days", { kg: `${weightChange > 0 ? "+" : "−"}${Math.abs(weightChange)}` })}
+              <br />
+            </>
+          )}
+          <span style={{ color: bmiBand(bmiValue).color }}>●</span> {t("BMI {bmi}", { bmi: bmiValue.toFixed(1) })} · {bandText}
+        </span>
+      </button>
+    ),
+  };
+
+  const yourDay = (ids: TodayBlock[]) => (
+    <Fragment key="your-day">
+      <div className="section-header today-section">{t("Your day")}</div>
+      <div className="day-tiles">
+        {ids.map((id) => (
+          <Fragment key={id}>{tiles[id as "water" | "workouts" | "body"]}</Fragment>
+        ))}
+        <StepsTile today={today} />
+      </div>
+    </Fragment>
+  );
+
   return (
-    <div className="screen">
+    <div className="screen today">
       <PeopleSheet open={peopleOpen} onClose={() => setPeopleOpen(false)} />
       <LogEntrySheet entry={editing} onClose={() => setEditing(null)} />
       <QuickAddSheet open={quick === "add"} onClose={() => setQuick(null)} />
       <VoiceLogSheet open={quick === "voice"} onClose={() => setQuick(null)} />
       <WeeklyReportSheet open={quick === "report"} onClose={() => setQuick(null)} />
-      <p
-        className="subtitle"
-        style={{
-          margin: "8px 0 0",
-          textTransform: "uppercase",
-          fontSize: 13,
-          fontWeight: 600,
-          letterSpacing: "0.02em",
-        }}
-      >
-        {date}
-      </p>
-      <div className="title-row">
-        <h1 className="large-title">
-          {greet}
-          {profile.name ? `, ${profile.name}` : ""}
-        </h1>
+      <div className="today-top">
+        <p className="today-date">{date}</p>
         {(household > 1 || !!profile.photo || streak > 0) && (
-          // Stacked on the right, so a long name and "Good afternoon" never push them off a small screen.
           <div className="title-actions">
-            {(household > 1 || !!profile.photo) && (
-<AvatarSwitch id={personId} name={profile.name} photo={profile.photo} onOpen={() => setPeopleOpen(true)} />
-            )}
             {streak > 0 && (
               <button
                 className="streak-chip pressable"
@@ -488,10 +641,18 @@ export function Today({
                 <Flame size={15} /> {streak}
               </button>
             )}
+            {(household > 1 || !!profile.photo) && (
+              <AvatarSwitch id={personId} name={profile.name} photo={profile.photo} onOpen={() => setPeopleOpen(true)} />
+            )}
           </div>
         )}
       </div>
-      <div className="spacer" />
+      <div className="title-row">
+        <h1 className="large-title today-title">
+          {greet}
+          {firstName ? `, ${firstName}` : ""}
+        </h1>
+      </div>
       <TabTip tab="today" />
 
       {active && (
@@ -518,317 +679,175 @@ export function Today({
 
       <RecapBanner />
 
-      <div className="card">
-        <div
-          data-tour="summary"
-          className="summary"
-        >
-          <div className="ring-col">
-            <Ring
-              progress={eaten.kcal / (tg.kcal + burned)}
-              size={narrow ? 116 : 136}
-              stroke={narrow ? 12 : 14}
-            >
-              <div>
-                <div
-                  className="stat-value"
-                  style={{
-                    fontSize: 28,
-                    color: remaining < 0 ? "var(--red)" : undefined,
-                  }}
-                >
-                  {Math.abs(round(remaining))}
-                </div>
-                <div className="stat-label" style={{ justifyContent: "center" }}>
-                  {remaining < 0 ? t("kcal over") : t("kcal left")}
-                </div>
-              </div>
-            </Ring>
-          </div>
-          <StepsRing today={today} size={narrow ? 92 : 112} />
-        </div>
-        <div className="summary-stats row3">
-          <div className="stat">
+      {/* Calories: what's left in the middle, eaten and burned either side, and the sum spelled out. */}
+      <div className="card today-hero" data-tour="summary">
+        <div className="hero-row">
+          <div className="stat hero-side">
+            <span className="stat-value tabular">{round(eaten.kcal)}</span>
             <span className="stat-label">
-              <Utensils size={13} /> {t("Eaten")}
-            </span>
-            <span className="stat-value">
-              {round(eaten.kcal)}
-              <small>kcal</small>
+              <Utensils size={13} aria-hidden /> {t("Eaten")}
             </span>
           </div>
-          <div className="stat">
+          <Gauge progress={eaten.kcal / Math.max(1, tg.kcal + burned)}>
+            <div className="stat-value gauge-num tabular" style={{ color: remaining < 0 ? "var(--red)" : undefined }}>
+              {Math.abs(round(remaining))}
+            </div>
+            <div className="stat-label" style={{ justifyContent: "center" }}>
+              {remaining < 0 ? t("kcal over") : t("kcal left")}
+            </div>
+          </Gauge>
+          <div className="stat hero-side">
+            <span className="stat-value tabular">{round(burned)}</span>
             <span className="stat-label">
-              <Flame size={13} color="var(--orange)" /> {t("Burned")}
-            </span>
-            <span className="stat-value">
-              {round(burned)}
-              <small>kcal</small>
+              <Flame size={13} color="var(--orange)" aria-hidden /> {t("Burned")}
             </span>
           </div>
-          <DailyTargetButton kcal={tg.kcal} />
         </div>
-        <div className="spacer" />
-        <div className="spacer" />
+        <div className="hero-sum tabular">
+          <DailyTargetButton kcal={tg.kcal} inline />
+          <span aria-hidden> − </span>
+          <span className="sr-only"> − </span>
+          <b>{round(eaten.kcal)}</b> {t("eaten")} + <b>{round(burned)}</b> {t("burned")}
+        </div>
         <MacroBars n={eaten} t={tg} />
       </div>
 
       {(() => {
         const blocks: Record<TodayBlock, ReactNode> = {
-          water: <>
-      <div className="card" style={{ marginTop: 12 }} data-tour="water">
-        <WaterControl compact />
-        <div className="hairline" />
-        <button
-          className="progress-link pressable"
-          onClick={() => openSheet("progress")}
-        >
-          <LineChart size={17} color="var(--green)" />
-          <span className="row-main" style={{ textAlign: "left" }}>
-            {t("Weight, water and streaks")}
-          </span>
-          <span className="link" style={{ fontSize: 15 }}>
-            {t("Progress")}
-          </span>
-          <ChevronRight size={16} className="chev" />
-        </button>
-        <div className="hairline" />
-        <button
-          className="progress-link pressable"
-          onClick={() => setQuick("report")}
-        >
-          <CalendarDays size={17} color="var(--blue)" />
-          <span className="row-main" style={{ textAlign: "left" }}>
-            {t("Your week at a glance")}
-          </span>
-          <span className="link" style={{ fontSize: 15 }}>
-            {t("Weekly report")}
-          </span>
-          <ChevronRight size={16} className="chev" />
-        </button>
-      </div>
-</>,
+          water: null,
+          workouts: null,
+          body: null,
           checkin: <CheckInCard today={today} />,
-          log: <>
-      {/* Log food: one bar to search, with barcode, voice and quick add beside it. */}
-      <div className="log-bar" data-tour="log-tiles">
-        <button className="log-bar-search pressable" onClick={() => go("food")} aria-label={t("Search food")}>
-          <Search size={18} aria-hidden />
-          <span>{t("What did you eat?")}</span>
-        </button>
-        <button className="log-bar-btn pressable" onClick={() => openSheet("barcode")} aria-label={t("Scan barcode")} data-tour="barcode">
-          <Barcode size={19} />
-        </button>
-        <button className="log-bar-btn pressable" onClick={() => setQuick("voice")} aria-label={t("Say it")}>
-          <Mic size={19} />
-        </button>
-        <button className="log-bar-btn pressable" onClick={() => setQuick("add")} aria-label={t("Quick add")}>
-          <NotebookPen size={19} />
-        </button>
-      </div>
-</>,
-          ideas: <>
-      <MealIdeasCard today={today} meals={meals} burned={burned} now={now} />
-
-      <SupplementsCard today={today} />
-</>,
-          body: <>
-      <button
-        className="card pressable"
-        data-tour="body-check"
-        onClick={() => openSheet("bodyCheck")}
-        style={{
-          width: "100%",
-          textAlign: "left",
-          display: "flex",
-          alignItems: "center",
-          gap: 12,
-          marginTop: 12,
-        }}
-      >
-        <div
-          className="icon-tile"
-          style={{ background: bmiBand(bmiValue).color }}
-        >
-          <Scale size={18} />
-        </div>
-        <div className="row-main">
-          <div className="tile-title">
-            {t("Body check · BMI {bmi}", { bmi: bmiValue.toFixed(1) })}
-          </div>
-          <div className="tile-sub">
-            {bmiValue >= 23 && bmiValue < 25
-              ? // Overweight on the Asia-Pacific scale but not on the international one: say which.
-                t("Overweight on the Asian scale (healthy is under 23) · see what to train and eat")
-              : t("{band} · see what to train and eat", {
-                  band: t(bmiBand(bmiValue).label),
-                })}
-          </div>
-        </div>
-        <ChevronRight size={18} className="chev" />
-      </button>
-</>,
-          limits: <>
-      <div className="section-header">{t("Today's limits")}</div>
-      <div className="card">
-        {[
-          {
-            k: t("Sugar"),
-            icon: "🍬",
-            v: eaten.sugar,
-            max: tg.sugarMax,
-            unit: "g",
-            color: "var(--purple)",
-          },
-          {
-            k: t("Saturated fat"),
-            icon: "🧈",
-            v: eaten.satFat,
-            max: tg.satFatMax,
-            unit: "g",
-            color: "var(--yellow)",
-          },
-          {
-            k: t("Sodium"),
-            icon: "🧂",
-            v: eaten.sodium,
-            max: tg.sodiumMax,
-            unit: "mg",
-            color: "var(--teal)",
-          },
-          {
-            k: t("Fibre (goal)"),
-            icon: "🌾",
-            v: eaten.fiber,
-            max: tg.fiber,
-            unit: "g",
-            color: "var(--green)",
-          },
-        ].map((x, i) => (
-          <div key={x.k} style={{ marginTop: i ? 12 : 0 }}>
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                fontSize: 15,
-                marginBottom: 6,
-              }}
-            >
-              <span>
-                <span className="chip-emoji" data-emoji={x.icon} aria-hidden />
-                {x.k}
-              </span>
-              <span className="muted tabular">
-                {round(x.v)} / {x.max} {x.unit}
-              </span>
+          log: (
+            /* One clear way to log: the main button, with barcode, voice and quick add beside it. */
+            <div className="log-bar" data-tour="log-tiles">
+              <button className="log-bar-search pressable" onClick={() => go("food")} aria-label={t("Search food")}>
+                <Search size={19} aria-hidden />
+                <span>{t("Log food")}</span>
+              </button>
+              <button className="log-bar-btn pressable" onClick={() => openSheet("barcode")} aria-label={t("Scan barcode")} data-tour="barcode">
+                <Barcode size={19} />
+              </button>
+              <button className="log-bar-btn pressable" onClick={() => setQuick("voice")} aria-label={t("Say it")}>
+                <Mic size={19} />
+              </button>
+              <button className="log-bar-btn pressable" onClick={() => setQuick("add")} aria-label={t("Quick add")}>
+                <Plus size={20} />
+              </button>
             </div>
-            <Bar value={x.v} max={x.max} color={x.color} />
-          </div>
-        ))}
-      </div>
-</>,
-          meals: <>
-      {/* The day's meals as one timeline: each meal's calories and share of the day, then its foods. */}
-      <div className="card meal-day" data-tour="meals">
-        {meals.map((m) => {
-          const list = entries.filter((e) => e.meal === m);
-          const kcal = list.reduce((a, e) => a + e.nutrients.kcal, 0);
-          const share = tg.kcal > 0 ? Math.min(1, kcal / tg.kcal) : 0;
-          return (
-            <section key={m} className={`meal-block${list.length ? "" : " no-food"}`}>
-              <div className="section-header meal-line">
-                <span className="meal-head">
-                  <span className="meal-dot" aria-hidden>
-                    <MealIcon meal={m} ramadan={profile.fasting === "ramadan"} />
-                  </span>
-                  <span className="meal-text">
-                    <span className="meal-name">{mealLabel(m)}</span>
-                    {list.length > 0 && <span className="meal-kcal tabular">{`${round(kcal)} kcal`}</span>}
-                  </span>
-                </span>
-                <span className="meal-actions">
-                  {list.length === 0 &&
-                    log.some((e) => e.date === yesterday && e.meal === m) && (
-                      <button
-                        onClick={() => copyYesterday(m)}
-                        aria-label={t("Copy yesterday's {meal}", {
-                          meal: mealLabel(m),
-                        })}
-                      >
-                        {t("Copy yesterday")}
-                      </button>
-                    )}
-                  <button className="meal-add" onClick={() => go("food")} aria-label={t("Add to {meal}", { meal: mealLabel(m) })}>
-                    <Plus size={15} aria-hidden /> {t("Add")}
-                  </button>
-                </span>
+          ),
+          ideas: (
+            <>
+              <MealIdeasCard today={today} meals={meals} burned={burned} now={now} />
+              <SupplementsCard today={today} />
+            </>
+          ),
+          limits: (
+            <>
+              <div className="section-header today-section">
+                {t("Today's limits")}
+                {overLimits > 0 && <span className="limits-over">{t("{n} over", { n: overLimits })}</span>}
               </div>
-              {list.length > 0 && (
-                <>
-                  <div className="meal-share" aria-hidden>
-                    <span style={{ width: `${share * 100}%` }} />
-                  </div>
-                  <div className="meal-items">
-                    {list.map((e) => (
-                      <LogRow key={e.id} e={e} onEdit={() => setEditing(e)} />
-                    ))}
-                  </div>
-                </>
-              )}
-            </section>
-          );
-        })}
-      </div>
-</>,
-          workouts: <>
-      <div className="section-header">
-        {t("Workouts")}
-        <button onClick={() => go("train")}>
-          {active ? t("Open") : t("Clock in")}
-        </button>
-      </div>
-      <div className="group">
-        {todaysSessions.length === 0 ? (
-          <div className="row muted" style={{ fontSize: 15 }}>
-            {t("No workouts today")}
-          </div>
-        ) : (
-          todaysSessions.map((s) => (
-            <button
-              className="row with-icon"
-              key={s.id}
-              onClick={() => go("train")}
-            >
-              <div
-                className="icon-tile"
-                style={{
-                  background: s.endedAt ? "var(--orange)" : "var(--green)",
-                }}
-              >
-                <Dumbbell size={17} />
+              <div className="card limits-grid">
+                {limits.map((x) => {
+                  const over = !x.goal && x.v > x.max * 1.05;
+                  return (
+                    <div key={x.k} className={`limit${over ? " over" : ""}`}>
+                      <div className="limit-line">
+                        <span className="limit-name">{x.k}</span>
+                        <span className="limit-val tabular">
+                          {x.decimals ? round(x.v, 1) : round(x.v)} / {x.max} {x.unit}
+                        </span>
+                      </div>
+                      <Bar value={x.v} max={x.max} color={x.color} />
+                    </div>
+                  );
+                })}
               </div>
-              <div className="row-main">
-                <div className="row-title">{exName(s.title)}</div>
-                <div className="row-sub">
-                  {formatDuration(sessionMinutes(s, now))} ·{" "}
-                  {plural(s.exercises.length, "exercise")}{" "}
-                  {s.endedAt ? "" : `· ${t("in progress")}`}
-                </div>
+            </>
+          ),
+          meals: (
+            <>
+              <div className="section-header today-section">{t("Meals")}</div>
+              {/* One line per meal: calories against its share of the day and what's in it. Tap to see the foods. */}
+              <div className="card meal-day" data-tour="meals">
+                {meals.map((m) => {
+                  const list = entries.filter((e) => e.meal === m);
+                  const kcal = list.reduce((a, e) => a + e.nutrients.kcal, 0);
+                  const budget = Math.round(tg.kcal * mealShare(profile.fasting, m));
+                  const over = budget > 0 && kcal > budget * 1.05;
+                  const open = list.length > 0 && openMeals.includes(m);
+                  const canCopy = list.length === 0 && log.some((e) => e.date === yesterday && e.meal === m);
+                  const head = (
+                    <>
+                      <span className="meal-ic" aria-hidden>
+                        <MealIcon meal={m} ramadan={profile.fasting === "ramadan"} />
+                        <MealRing progress={budget > 0 ? kcal / budget : 0} />
+                      </span>
+                      <span className="meal-text">
+                        <span className="meal-name">
+                          {mealLabel(m)}{" "}
+                          <span className="meal-kcal tabular">
+                            <span className={over ? "over" : undefined}>{round(kcal)}</span>
+                            {budget > 0 ? ` / ${budget}` : ""} kcal
+                          </span>
+                        </span>
+                        {list.length > 0 && (
+                          <span className="meal-foods">{list.map((e) => e.name).join(", ")}</span>
+                        )}
+                      </span>
+                    </>
+                  );
+                  return (
+                    <section key={m} className={`meal-block${list.length ? "" : " no-food"}${open ? " open" : ""}`}>
+                      <div className="meal-row">
+                        {list.length > 0 ? (
+                          <button
+                            className="meal-head pressable"
+                            onClick={() => toggleMeal(m)}
+                            aria-expanded={open}
+                            aria-label={t("{meal}: {n} foods, {kcal} kcal", { meal: mealLabel(m), n: list.length, kcal: round(kcal) })}
+                          >
+                            {head}
+                            <ChevronRight size={16} className="chev meal-chev" aria-hidden />
+                          </button>
+                        ) : (
+                          <div className="meal-head">
+                            {head}
+                            <span className="meal-empty">
+                              {canCopy ? (
+                                <button
+                                  className="link"
+                                  onClick={() => copyYesterday(m)}
+                                  aria-label={t("Copy yesterday's {meal}", { meal: mealLabel(m) })}
+                                >
+                                  {t("Copy yesterday")}
+                                </button>
+                              ) : (
+                                t("Nothing yet")
+                              )}
+                            </span>
+                          </div>
+                        )}
+                        <button className="meal-add" onClick={() => go("food")} aria-label={t("Add to {meal}", { meal: mealLabel(m) })}>
+                          <Plus size={20} aria-hidden />
+                        </button>
+                      </div>
+                      {open && (
+                        <div className="meal-items">
+                          {list.map((e) => (
+                            <LogRow key={e.id} e={e} onEdit={() => setEditing(e)} />
+                          ))}
+                        </div>
+                      )}
+                    </section>
+                  );
+                })}
               </div>
-              <span className="row-value">
-                {round(
-                  s.endedAt ? s.kcal : sessionKcal(s, profile.weightKg, now),
-                )}{" "}
-                kcal
-              </span>
-            </button>
-          ))
-        )}
-      </div>
-</>,
+            </>
+          ),
         };
-        // Fasting, cycle and pill cards only show when they apply; they stay right after water
-        // (or at the top when water is turned off).
+        // Fasting, cycle and pill cards only show when they apply; they sit right after the day's tiles.
         const context = (
           <Fragment key="context">
             <FastCard now={now} />
@@ -838,11 +857,31 @@ export function Today({
           </Fragment>
         );
         const ids = todayOrder(layout);
-        const at = ids.indexOf("water") + 1;
-        const cards = ids.map((id) => <Fragment key={id}>{blocks[id]}</Fragment>);
-        cards.splice(at, 0, context);
+        const tileIds = ids.filter((id) => TILE_BLOCKS.includes(id));
+        const cards: ReactNode[] = [];
+        let placed = false;
+        for (const id of ids) {
+          if (TILE_BLOCKS.includes(id)) {
+            if (!placed) cards.push(yourDay(tileIds), context);
+            placed = true;
+          } else cards.push(<Fragment key={id}>{blocks[id]}</Fragment>);
+        }
+        if (!placed) cards.unshift(context, yourDay([]));
         return cards;
       })()}
+
+      <div className="today-links">
+        <button className="card progress-link pressable" onClick={() => openSheet("progress")}>
+          <LineChart size={18} color="var(--green)" aria-hidden />
+          <span className="link-title">{t("Progress")}</span>
+          <span className="link-sub">{t("Weight, water and streaks")}</span>
+        </button>
+        <button className="card progress-link pressable" onClick={() => setQuick("report")}>
+          <CalendarDays size={18} color="var(--blue)" aria-hidden />
+          <span className="link-title">{t("Weekly report")}</span>
+          <span className="link-sub">{t("Your week at a glance")}</span>
+        </button>
+      </div>
       <button className="link bold tap today-edit" onClick={() => setCustomise(true)} data-testid="customise-today">
         <SlidersHorizontal size={15} aria-hidden /> {t("Customise Today")}
         {offCount > 0 && <span className="muted"> · {offCount === 1 ? t("1 card off") : t("{n} cards off", { n: offCount })}</span>}

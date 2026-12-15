@@ -105,7 +105,9 @@ test("Check-in: folds to one line in the afternoon, and mood alone can be saved 
 test("BMI 23–25 is explained as overweight on the Asian scale", async ({ page }) => {
   // Aisyah: 162 cm, 61 kg → BMI 23.2.
   const errors = await open(page);
-  await expect(page.getByRole("button", { name: /Body check · BMI 23\.2/ })).toContainText("Overweight on the Asian scale (healthy is under 23)");
+  const body = page.getByRole("button", { name: /Body check · BMI 23\.2/ });
+  await expect(body).toContainText("Overweight (Asian scale)");
+  await expect(body).toHaveAccessibleName(/Overweight on the Asian scale \(healthy is under 23\)/);
   await tab(page, "Profile");
   await expect(page.getByText("Overweight (Asian scale)").filter({ visible: true }).first()).toBeVisible();
   expect(errors).toEqual([]);

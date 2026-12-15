@@ -234,3 +234,9 @@ export async function closeSettings(page: Page) {
   await page.keyboard.press("Escape");
   await page.getByTestId("settings").waitFor({ state: "detached" });
 }
+
+/** Open a meal on Today so its foods (edit, swipe to delete, remove) show. */
+export async function openMeal(page: Page, meal?: string) {
+  const head = page.locator(".page.current .meal-head[aria-expanded=false]", meal ? { hasText: new RegExp(`^${meal}`) } : undefined).first();
+  if (await head.count()) await head.click();
+}

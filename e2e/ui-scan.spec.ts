@@ -1,5 +1,5 @@
 import { devices, expect, test, type Browser } from "@playwright/test";
-import { audit, closeSettings, dayKey, openSettings, seedState, type Issue } from "./support/audit";
+import { audit, closeSettings, dayKey, openMeal, openSettings, seedState, type Issue } from "./support/audit";
 import { fakeMapTiles } from "./support/mapTiles";
 
 /**
@@ -103,7 +103,7 @@ async function scan(browser: Browser, device: (typeof DEVICES)[number], scheme: 
 
   // Water and progress
   await page.getByRole("button", { name: /^Add \d+ ml of water$/ }).click();
-  await page.getByRole("button", { name: /streaks Progress$/ }).click();
+  await page.getByRole("button", { name: /^Progress Weight, water and streaks$/ }).click();
   await audit(page, "Progress · weight", issues);
   await page.locator(".sheet-body").evaluate((el) => el.scrollTo(0, el.scrollHeight));
   await audit(page, "Progress · water", issues);
@@ -114,6 +114,7 @@ async function scan(browser: Browser, device: (typeof DEVICES)[number], scheme: 
   await page.getByTestId("cycle-card").getByRole("button", { name: "Period calendar" }).click();
   await audit(page, "Period calendar", issues);
   await close();
+  await openMeal(page);
   await page.locator(".log-edit").first().click();
   await audit(page, "Edit a logged food", issues);
   await close();

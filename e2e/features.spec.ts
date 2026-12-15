@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { closeSettings, openSettings } from "./support/audit";
+import { closeSettings, openMeal, openSettings } from "./support/audit";
 
 // User journeys for barcode scanning, progress, fasting, allergies, rest timer and
 // personal records, export, reminders and languages. Runs on iPhone 14, iPhone SE and Pixel 7.
@@ -144,7 +144,7 @@ test("Wei: scans a barcode, logs it, tracks water and weight, and builds a strea
   await expect(page.getByText(/^1\.08 of 2\.75 L water$/).filter({ visible: true })).toBeVisible();
 
   // Progress: a few weigh-ins over two weeks draw the chart and the trend. (No step counting.)
-  await page.getByRole("button", { name: /streaks Progress$/ }).click();
+  await page.getByRole("button", { name: /^Progress Weight, water and streaks$/ }).click();
   const progress = sheet(page, "Progress");
   await expect(progress.getByText(/steps/i).filter({ visible: true })).toHaveCount(0);
   await progress.getByLabel("Weight in kg").filter({ visible: true }).fill("82");
@@ -153,12 +153,12 @@ test("Wei: scans a barcode, logs it, tracks water and weight, and builds a strea
 
   for (const kg of ["81.4", "80.9"]) {
     await advance(page, 7 * 86400000);
-    await page.getByRole("button", { name: /streaks Progress$/ }).click();
+    await page.getByRole("button", { name: /^Progress Weight, water and streaks$/ }).click();
     await progress.getByLabel("Weight in kg").filter({ visible: true }).fill(kg);
     await progress.locator(".field", { hasText: "kg" }).getByRole("button", { name: "Save" }).click();
     await progress.getByRole("button", { name: "Close", exact: true }).click();
   }
-  await page.getByRole("button", { name: /streaks Progress$/ }).click();
+  await page.getByRole("button", { name: /^Progress Weight, water and streaks$/ }).click();
   await expect(progress.getByRole("img", { name: /Weight from 82.0 kg/ })).toHaveAttribute("aria-label", /to 80.9 kg/);
   await expect(progress).toContainText("Losing 0.5 kg a week");
   await expect(progress).toContainText("That's on track for your goal.");
@@ -531,7 +531,7 @@ test("Scrolling still works after closing stacked sheets (regression: the page s
   await expect.poll(() => page.evaluate(() => document.body.style.overflow)).toBe("");
   // Open and close a few sheets in different orders; the page must always scroll again.
   await tab(page, "Today");
-  await page.getByRole("button", { name: /streaks Progress$/ }).click();
+  await page.getByRole("button", { name: /^Progress Weight, water and streaks$/ }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Close", exact: true }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => document.body.style.overflow)).toBe("");
@@ -551,8 +551,9 @@ test("Fixing a mistake: rice added to dinner by accident is edited, moved, delet
   await food.getByRole("tab", { name: "Dinner" }).click();
   await food.getByRole("button", { name: /^Add to Dinner/ }).click();
   await tab(page, "Today");
-  const dinner = page.locator(".section-header", { hasText: /^Dinner/ });
-  await expect(dinner).toContainText("kcal");
+  const dinner = page.locator(".meal-block", { has: page.locator(".meal-name", { hasText: /^Dinner/ }) }).locator(".meal-kcal");
+  await expect(dinner).not.toHaveText(/^0\b/);
+  await openMeal(page, "Dinner");
   const riceRow = page.locator(".swipe-row", { hasText: /rice/i }).first();
   const riceName = (await riceRow.locator(".row-title").innerText()).trim();
 
@@ -568,8 +569,9 @@ test("Fixing a mistake: rice added to dinner by accident is edited, moved, delet
   await edit.getByRole("tab", { name: "Lunch" }).click();
   await edit.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Moved to Lunch" })).toBeVisible();
-  await expect(dinner).not.toContainText("kcal");
-  await expect(page.locator(".section-header", { hasText: /^Lunch/ })).toContainText(`${after} kcal`);
+  await expect(dinner).toHaveText(/^0\b/);
+  await expect(page.locator(".meal-block", { has: page.locator(".meal-name", { hasText: /^Lunch/ }) }).locator(".meal-kcal")).toHaveText(new RegExp(`^${after}\\b`));
+  await openMeal(page, "Lunch");
 
   // Delete it from the edit sheet, then undo.
   await page.locator(".swipe-row", { hasText: riceName }).getByRole("button", { name: `Edit ${riceName}` }).click();

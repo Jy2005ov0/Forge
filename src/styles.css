@@ -4639,12 +4639,164 @@ html[data-text="xlarge"] body {
   overflow-wrap: anywhere;
 }
 
-/* ── Today: log food bar ── */
+/* ── Today (1.1.6 redesign) ── */
+.today-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  /* Room for the fixed ? button at the top right. */
+  padding-right: 44px;
+}
+.today-date {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--label-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.today-top .title-actions {
+  flex-direction: row;
+  align-items: center;
+  max-width: none;
+}
+.today-top .streak-chip {
+  margin: 0;
+}
+.title-row > .large-title.today-title {
+  font-size: 2rem;
+  margin: 2px 0 14px;
+}
+[data-look="volt"] .title-row > .large-title.today-title {
+  font-size: 1.375rem;
+  line-height: 1.15;
+}
+.today .section-header.today-section {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 22px 4px 10px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--label-2);
+}
+.today .card {
+  border-radius: var(--radius-lg);
+}
+
+/* Hero: gauge with eaten / burned either side. */
+.today-hero {
+  padding: 16px 16px 14px !important;
+}
+.hero-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 4px;
+}
+.hero-side.stat {
+  align-items: center;
+  text-align: center;
+  gap: 2px;
+}
+.hero-side .stat-value {
+  font-size: 1.375rem;
+  order: 0;
+}
+.hero-side .stat-label {
+  order: 1;
+  justify-content: center;
+}
+.gauge {
+  position: relative;
+  width: min(158px, 40vw);
+  aspect-ratio: 158 / 150;
+}
+.gauge svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.gauge-center {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 33%;
+  text-align: center;
+}
+.gauge-num.stat-value {
+  display: block;
+  font-size: 2.125rem;
+  line-height: 1;
+}
+@media (max-width: 360px) {
+  .gauge-num.stat-value {
+    font-size: 1.75rem;
+  }
+  .hero-side .stat-value {
+    font-size: 1.125rem;
+  }
+}
+.hero-sum {
+  margin: 2px 0 12px;
+  text-align: center;
+  font-size: 0.8125rem;
+  color: var(--label-3);
+  line-height: 1.6;
+}
+.hero-sum b {
+  color: var(--label-2);
+  font-weight: 600;
+}
+.stat-inline.stat {
+  display: inline;
+  padding: 0;
+  margin: 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  color: inherit;
+}
+.stat-inline .stat-value {
+  display: inline;
+  font: inherit;
+  font-weight: 600;
+  color: var(--label-2);
+}
+.stat-inline .stat-label {
+  display: inline;
+  font-size: inherit;
+  color: var(--blue);
+  text-transform: lowercase;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+.today-hero .macro-row {
+  padding-top: 12px;
+  border-top: 1px solid var(--separator);
+}
+.macro-over {
+  margin-left: auto;
+  padding-left: 4px;
+  color: var(--red);
+  font-weight: 700;
+}
+
+/* Log food: the main button, with barcode, voice and quick add. */
 .log-bar {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto auto;
   gap: 8px;
-  margin-top: 16px;
+  margin-top: 12px;
 }
 .log-bar-search,
 .log-bar-btn {
@@ -4662,143 +4814,143 @@ html[data-text="xlarge"] body {
   padding: 0 16px;
   min-width: 0;
   font: inherit;
-  font-size: 1rem;
+  font-size: 1.0625rem;
+  font-weight: 700;
   text-align: left;
+  background: var(--accent-fill);
+  color: var(--on-accent, #fff);
+  border-color: transparent;
 }
 .log-bar-search span {
-  color: var(--label-2);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .log-bar-search svg {
   flex: none;
-  color: var(--blue);
 }
 .log-bar-btn {
-  width: 46px;
+  width: 50px;
   display: grid;
   place-items: center;
 }
 @media (max-width: 360px) {
   .log-bar-btn {
-    width: 42px;
+    width: 44px;
   }
   .log-bar-search {
     padding: 0 12px;
   }
 }
 
-/* ── Today: the day's meals as a timeline ── */
+/* Meals: one line each, foods listed in a line; tap to open. */
 .meal-day {
-  margin-top: 16px;
-  padding: 4px 16px !important;
-}
-.meal-block {
-  position: relative;
-  padding: 14px 0;
+  padding: 2px 0 !important;
 }
 .meal-block + .meal-block {
   border-top: 1px solid var(--separator);
 }
-/* The thread that joins one meal to the next. */
-.meal-block:not(:last-child)::after {
-  content: "";
-  position: absolute;
-  left: 15px;
-  top: 48px;
-  bottom: -14px;
-  width: 2px;
-  border-radius: 1px;
-  background: var(--separator);
-}
-.meal-block.no-food::after {
-  top: 46px;
-}
-.meal-day .section-header.meal-line {
-  margin: 0;
-  text-transform: none;
-  letter-spacing: 0;
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--label);
+.meal-row {
+  display: flex;
   align-items: center;
   gap: 8px;
+  padding: 0 14px 0 0;
 }
-.meal-line .meal-head {
-  gap: 10px;
+.meal-row .meal-head {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0 12px 14px;
+  background: none;
+  border: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
 }
-.meal-dot {
-  width: 32px;
-  height: 32px;
+.meal-ic {
+  position: relative;
   flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: var(--bg-fill-2);
+  font-size: 22px;
+}
+.meal-ring {
+  position: absolute;
+  inset: -3px;
+  width: 50px;
+  height: 50px;
+}
+.meal-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.meal-name {
+  font-weight: 700;
+  font-size: 1.0625rem;
+}
+.meal-kcal {
+  font-weight: 500;
+  font-size: 0.875rem;
+  color: var(--label-2);
+  white-space: nowrap;
+}
+.meal-kcal .over {
+  color: var(--red);
+  font-weight: 700;
+}
+.meal-foods,
+.meal-empty {
+  font-size: 0.875rem;
+  color: var(--label-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 1px;
+}
+.meal-row .meal-head > .meal-empty {
+  flex: none;
+  margin: 0;
+  color: var(--label-3);
+}
+.meal-empty .link {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.meal-chev {
+  flex: none;
+  transition: transform 0.2s;
+}
+.meal-block.open .meal-chev {
+  transform: rotate(90deg);
+}
+.meal-add {
+  flex: none;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
   display: grid;
   place-items: center;
   background: var(--bg-fill);
-  position: relative;
-  z-index: 1;
-}
-.meal-block.no-food .meal-name {
-  color: var(--label-2);
-  font-weight: 500;
-}
-/* Name and calories share a line, and the calories drop below on a narrow phone. */
-.meal-text {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: 8px;
-  min-width: 0;
-  line-height: 1.25;
-}
-.meal-kcal {
-  color: var(--label-2);
-  font-weight: 500;
-  font-size: 0.875rem;
-  white-space: nowrap;
-}
-.meal-actions {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex: none;
-}
-.meal-actions button {
-  font-size: 0.875rem;
-  font-weight: 600;
   color: var(--blue);
 }
-.meal-add {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  min-height: 32px;
-  padding: 0 12px;
-  border-radius: 999px;
-  background: var(--bg-fill);
-}
-.meal-share {
-  margin: 10px 0 2px 42px;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--bg-fill);
-  overflow: hidden;
-}
-.meal-share span {
+.meal-add svg {
   display: block;
-  height: 100%;
-  border-radius: 2px;
-  background: var(--ring, var(--orange));
 }
 .meal-items {
-  margin-left: 30px;
+  padding: 0 14px 8px 70px;
 }
 .meal-items .swipe-row .row {
-  padding-left: 12px;
+  padding-left: 0;
   background: var(--bg-elev);
 }
-
 .meal-items .row-title {
   white-space: normal;
   display: -webkit-box;
@@ -4809,32 +4961,237 @@ html[data-text="xlarge"] body {
 .meal-items .row-value {
   font-weight: 600;
 }
-/* Small phones: the foods use the card's full width so their names have room. */
-@media (max-width: 380px) {
-  .meal-items {
-    margin-left: 0;
-  }
-  .meal-items .swipe-row .row {
-    padding-left: 0;
-    padding-right: 0;
-    gap: 10px;
-  }
-  .meal-items .icon-btn.log-remove {
-    width: 28px;
-  }
-  .meal-block:not(:last-child)::after {
-    display: none;
-  }
-}
-/* The bin stays for taps and screen readers, but quietly (swipe left also deletes). */
 .meal-items .log-remove {
   background: transparent;
   color: var(--label-3);
   width: 32px;
 }
-.meal-add svg {
+@media (max-width: 380px) {
+  .meal-items {
+    padding-left: 14px;
+  }
+  .meal-items .swipe-row .row {
+    gap: 10px;
+  }
+  .meal-items .icon-btn.log-remove {
+    width: 28px;
+  }
+}
+
+/* Your day: tiles side by side. */
+.day-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.day-tiles > .card,
+.today-links > .card {
+  margin: 0 !important;
+}
+.day-tiles > :last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.day-tile.card {
+  margin: 0;
+  padding: 14px;
+  min-height: 132px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  width: 100%;
+}
+.day-tile-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  min-height: 28px;
+}
+.day-tile-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.day-tile-chev {
+  margin-left: auto;
+}
+.day-tile-btns {
+  margin-left: auto;
+  display: flex;
+  gap: 6px;
+}
+.mini-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--bg-fill);
+  color: var(--label-2);
+}
+.mini-btn.add {
+  color: var(--blue);
+}
+.day-tile-big {
+  margin-top: auto;
+  padding-top: 8px;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+[data-look="volt"] .day-tile-big {
+  font-family: "Unbounded", system-ui, sans-serif;
+  letter-spacing: -0.02em;
+}
+.day-tile-big small {
+  margin-left: 3px;
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--label-2);
+  letter-spacing: 0;
+}
+[data-look="volt"] .day-tile-big small {
+  font-family: "Space Grotesk", system-ui, sans-serif;
+}
+.day-tile-sub {
   display: block;
-  flex: none;
+  margin-top: 3px;
+  font-size: 0.8125rem;
+  color: var(--label-2);
+  line-height: 1.35;
+}
+button.day-tile-sub {
+  text-align: left;
+  padding: 0;
+}
+.day-tile-link {
+  margin-top: 4px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--blue);
+}
+.day-tile-action {
+  margin-top: auto !important;
+  align-self: flex-start;
+}
+.water-cups,
+.day-tile-bar {
+  display: flex;
+  gap: 4px;
+  margin-top: 10px;
+}
+.water-cups i {
+  flex: 1;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--bg-fill);
+}
+.water-cups i.full {
+  background: var(--water);
+}
+.day-tile-bar {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--bg-fill);
+  overflow: hidden;
+}
+.day-tile-bar span {
+  display: block;
+  border-radius: 4px;
+  background: var(--teal);
+}
+.spark {
+  display: block;
+  width: 100%;
+  height: 26px;
+  margin-top: 6px;
+}
+
+/* Cycle: the whole cycle at a glance. */
+.cycle-dots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin-top: 8px;
+}
+.cycle-dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--bg-fill);
+}
+.cycle-dots i.p {
+  background: var(--pink);
+}
+.cycle-dots i.f {
+  background: rgba(77, 141, 255, 0.6);
+}
+.cycle-dots i.now {
+  width: 14px;
+  background: var(--purple);
+}
+
+/* Limits: a compact 2 × 2. */
+.limits-over {
+  color: var(--red);
+  letter-spacing: 0.02em;
+}
+.limits-grid.card {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+  padding: 14px 16px;
+}
+.limit-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  column-gap: 6px;
+  font-size: 0.875rem;
+  margin-bottom: 6px;
+}
+.limit-val {
+  color: var(--label-2);
+}
+.limit.over .limit-name,
+.limit.over .limit-val {
+  color: var(--red);
+  font-weight: 700;
+}
+
+/* Progress and weekly report. */
+.today-links {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 22px;
+}
+.today-links .progress-link.card {
+  margin: 0;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  min-height: 0;
+}
+.link-title {
+  font-weight: 700;
+  font-size: 0.9375rem;
+}
+.link-sub {
+  font-size: 0.8125rem;
+  color: var(--label-2);
 }
 
 /* ── Watch & band ─────────────────────────────────────── */

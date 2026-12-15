@@ -7,14 +7,14 @@ export type TodayBlock = "water" | "checkin" | "log" | "ideas" | "body" | "limit
 
 /** Today's cards below the calorie summary, in their usual order. */
 export const TODAY_BLOCKS: { id: TodayBlock; label: string; sub: string; fixed?: boolean }[] = [
-  { id: "water", label: "Water and progress", sub: "Glasses of water, weight and the weekly report" },
-  { id: "checkin", label: "Daily check-in", sub: "Sleep, mood and energy" },
   { id: "log", label: "Log food bar", sub: "Search, barcode, say it, quick add", fixed: true },
-  { id: "ideas", label: "Meal idea", sub: "A meal that fits what's left today, and supplements" },
-  { id: "body", label: "Body check", sub: "BMI and what to train and eat" },
-  { id: "limits", label: "Today's limits", sub: "Sugar, saturated fat, sodium and fibre" },
   { id: "meals", label: "Meals", sub: "Breakfast, lunch, dinner and snacks", fixed: true },
+  { id: "water", label: "Water", sub: "Cups of water against your goal" },
   { id: "workouts", label: "Workouts", sub: "Today's workouts" },
+  { id: "body", label: "Weight and body check", sub: "Weight trend, BMI and what to train and eat" },
+  { id: "checkin", label: "Daily check-in", sub: "Sleep, mood and energy" },
+  { id: "ideas", label: "Meal idea", sub: "A meal that fits what's left today, and supplements" },
+  { id: "limits", label: "Today's limits", sub: "Sugar, saturated fat, salt and fibre" },
 ];
 const IDS = TODAY_BLOCKS.map((b) => b.id);
 
