@@ -89,7 +89,7 @@ function FitsIdeas({ meal, budget, onOpen }: { meal: MealType; budget: ReturnTyp
           const main = idea.items[0].food;
           return (
             <button key={idea.key} className="card fits-card pressable" onClick={() => onOpen(main)}>
-              <FoodIcon name={main.name} category={main.category} size={40} />
+              <FoodIcon name={main.name} category={main.category} size={36} />
               <span className="fits-name">{idea.key}</span>
               <span className="fits-sub tabular">
                 {round(total.kcal)} kcal · {t("{p} g protein", { p: round(total.protein) })}

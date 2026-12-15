@@ -535,7 +535,9 @@ test("Scrolling still works after closing stacked sheets (regression: the page s
   await page.getByRole("dialog").getByRole("button", { name: "Close", exact: true }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => document.body.style.overflow)).toBe("");
+  await page.evaluate(() => window.scrollTo(0, 0));
   const before = await page.evaluate(() => window.scrollY);
+  await page.mouse.move(200, 300);
   await page.mouse.wheel(0, 600);
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(before);
 });

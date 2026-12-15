@@ -4750,7 +4750,7 @@ html[data-text="xlarge"] body {
   margin: 2px 0 12px;
   text-align: center;
   font-size: 0.8125rem;
-  color: var(--label-3);
+  color: var(--label-2);
   line-height: 1.6;
 }
 .hero-sum b {
@@ -4758,9 +4758,10 @@ html[data-text="xlarge"] body {
   font-weight: 600;
 }
 .stat-inline.stat {
-  display: inline;
-  padding: 0;
-  margin: 0;
+  /* A comfortable tap height without moving the line it sits in. */
+  display: inline-block;
+  padding: 4px 0;
+  margin: -4px 0;
   background: none;
   border: 0;
   font: inherit;
@@ -4918,7 +4919,7 @@ html[data-text="xlarge"] body {
 .meal-row .meal-head > .meal-empty {
   flex: none;
   margin: 0;
-  color: var(--label-3);
+  color: var(--label-2);
 }
 .meal-empty .link {
   font-size: 0.875rem;
@@ -5962,7 +5963,8 @@ button.day-tile-sub {
   background: none;
   font: inherit;
   color: inherit;
-  padding: 0;
+  padding: 6px 0;
+  margin: -6px 0;
   cursor: pointer;
 }
 .meal-pick select:focus-visible {
@@ -6030,30 +6032,23 @@ button.day-tile-sub {
   color: var(--blue);
 }
 .fits-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  margin: 0 -16px;
-  padding: 2px 16px 4px;
-  scroll-snap-type: x mandatory;
-}
-.fits-row::-webkit-scrollbar {
-  display: none;
 }
 .fits-card.card {
-  flex: none;
-  width: 156px;
+  min-width: 0;
   margin: 0 !important;
-  padding: 12px !important;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
+  padding: 10px 12px !important;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: 10px;
+  row-gap: 2px;
+  align-items: center;
   text-align: left;
   font: inherit;
   color: inherit;
-  scroll-snap-align: start;
 }
 .fits-name {
   font-weight: 700;
@@ -6063,11 +6058,15 @@ button.day-tile-sub {
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  margin-top: 4px;
+  align-self: end;
+}
+.fits-card > :first-child {
+  grid-row: 1 / span 2;
 }
 .fits-sub {
   font-size: 0.8125rem;
   color: var(--label-2);
+  align-self: start;
 }
 /* Food lists: underlined tabs. */
 [data-tour="food-lists"] .list-tabs {

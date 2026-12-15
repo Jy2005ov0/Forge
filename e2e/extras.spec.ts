@@ -739,10 +739,10 @@ test("My own exercise: create it from a search, train with it, swap it into the 
 test("Steps sit beside water under Your day, and the library has thousands of exercises in every language", async ({ page }) => {
   const state = { ...seedState(), profile: { ...seedState().profile, stepsOn: true } };
   const errors = await open(page, state, { steps: 4200 });
-  // Steps and water are tiles side by side under "Your day".
+  // Water leads "Your day"; steps is one of the tiles under it.
   const tiles = page.locator(".page.current .day-tiles");
   await expect(tiles.getByTestId("steps-card")).toContainText("4,200 steps");
-  await expect(tiles.getByTestId("water")).toBeVisible();
+  await expect(page.locator(".page.current [data-testid=water]")).toBeVisible();
   await page.getByRole("button", { name: /^Add \d+ ml of water$/ }).click();
 
   await tab(page, "Train");
@@ -781,9 +781,26 @@ const current = (page: Page) => page.getByRole("navigation").locator("[aria-curr
 test("Swipe between tabs: left and right, not past the ends, and never by accident", async ({ page }) => {
   const errors = await open(page);
   const { width, height } = page.viewportSize()!;
-  const mid = Math.round(height * 0.7);
-  const left = (): Promise<void> => drag(page, [width - 40, mid], [40, mid + 6]);
-  const right = (): Promise<void> => drag(page, [40, mid], [width - 40, mid + 6]);
+  // A height with no sideways-scrolling row (chips, the food ideas) under the finger: those scroll first.
+  const clear = () =>
+    page.evaluate(
+      ({ w, h }) => {
+        for (const f of [0.7, 0.62, 0.78, 0.55, 0.45]) {
+          const y = h * f;
+          if (![0.15, 0.5, 0.85].some((x) => document.elementFromPoint(w * x, y)?.closest(".chips, .fits-row, .segmented, [role=tablist]"))) return y;
+        }
+        return h * 0.7;
+      },
+      { w: width, h: height },
+    );
+  const left = async (): Promise<void> => {
+    const mid = await clear();
+    await drag(page, [width - 40, mid], [40, mid + 6]);
+  };
+  const right = async (): Promise<void> => {
+    const mid = await clear();
+    await drag(page, [40, mid], [width - 40, mid + 6]);
+  };
 
   expect(await current(page)).toMatch(/^Today/);
   await left();
@@ -806,6 +823,7 @@ test("Swipe between tabs: left and right, not past the ends, and never by accide
   // Up-and-down is a scroll, a short nudge sideways is nothing.
   await drag(page, [width / 2, height * 0.75], [width / 2 - 30, height * 0.25]);
   expect(await current(page)).toMatch(/^Today/);
+  const mid = await clear();
   await drag(page, [width / 2, mid], [width / 2 - 30, mid]);
   expect(await current(page)).toMatch(/^Today/);
 
@@ -831,6 +849,7 @@ test("Swipe between tabs: left and right, not past the ends, and never by accide
   // A swipe that starts on a button doesn't press it.
   await tab(page, "Food");
   const food = page.locator("button.food-row-main:visible").first();
+  await food.evaluate((el) => el.scrollIntoView({ block: "center" }));
   const f = (await food.boundingBox())!;
   await drag(page, [f.x + f.width - 20, f.y + f.height / 2], [20, f.y + f.height / 2]);
   expect(await current(page)).toMatch(/^Train/);
@@ -961,6 +980,7 @@ test("Finger swipes (real touch) turn the page at natural angles on every tab, e
   // A row of chips scrolls first; once it's at its end, the next swipe turns the page.
   await tab(page, "Plan");
   const chips = page.locator("[data-tour=split]");
+  await chips.scrollIntoViewIfNeeded();
   const cb = (await chips.boundingBox())!;
   const cy = cb.y + cb.height / 2;
   await fingerSwipe(page, [width * 0.8, cy], [width * 0.3, cy + 6]);
@@ -1121,12 +1141,12 @@ test("A swipe never leaves the page stuck: let go off the screen, or the thing u
   // finger's events to the removed row, out of the app's sight, so the swipe is called off and the
   // page springs back into place (and the next swipe works as normal).
   await tab(page, "Food");
-  const row = page.locator("button.food-row-main:visible").first();
-  const b = (await row.boundingBox())!;
+  const row = await page.locator("button.food-row-main:visible").first().elementHandle();
+  const b = (await row!.boundingBox())!;
   const f = await finger(page);
   await f.down(b.x + b.width * 0.8, b.y + b.height / 2);
   await f.move(b.x + b.width * 0.5, b.y + b.height / 2 + 4, 4);
-  await row.evaluate((el) => el.remove());
+  await row!.evaluate((el) => el.closest(".food-row")!.remove());
   await f.move(b.x + 10, b.y + b.height / 2 + 8, 6);
   await f.up();
   await page.waitForTimeout(900);
