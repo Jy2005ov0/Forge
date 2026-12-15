@@ -4695,6 +4695,20 @@ html[data-text="xlarge"] body {
 /* Hero: gauge with eaten / burned either side. */
 .today-hero {
   padding: 16px 16px 14px !important;
+  container: hero / inline-size;
+}
+/* Very large text: the gauge gets its own row, eaten and burned sit side by side under it. */
+@container hero (max-width: 19em) {
+  .hero-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    row-gap: 10px;
+  }
+  .hero-row > .gauge {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    justify-self: center;
+    width: min(158px, 70%);
+  }
 }
 .hero-row {
   display: grid;
