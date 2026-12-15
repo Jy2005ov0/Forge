@@ -1,6 +1,6 @@
 import { RecapBanner } from "../components/Recap";
 import { TabTip } from "../components/TabTip";
-import { Fragment, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { motion, useMotionValue, useTransform } from "motion/react";
 import {
   Barcode,
@@ -522,6 +522,18 @@ export function Today({
   const [editing, setEditing] = useState<LogEntry | null>(null);
   const [quick, setQuick] = useState<"add" | "voice" | "report" | null>(null);
   const [openMeals, setOpenMeals] = useState<MealType[]>([]);
+  // A meal opens when something new is logged to it, so the food just added is in view.
+  const seenLog = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    if (!seenLog.current) {
+      seenLog.current = new Set(log.map((e) => e.id));
+      return;
+    }
+    const added = log.filter((e) => !seenLog.current!.has(e.id));
+    for (const e of log) seenLog.current.add(e.id);
+    const meals = [...new Set(added.filter((e) => e.date === today).map((e) => e.meal))];
+    if (meals.length) setOpenMeals((o) => [...o, ...meals.filter((m) => !o.includes(m))]);
+  }, [log, today]);
   const toggleMeal = (m: MealType) =>
     setOpenMeals((o) => (o.includes(m) ? o.filter((x) => x !== m) : [...o, m]));
   const yesterday = addDays(today, -1);

@@ -240,7 +240,7 @@ test("Look: Ember and Volt both show every tab in full", async ({ page }) => {
   const checks: [string, () => ReturnType<Page["getByTestId"]>][] = [
     ["Today", () => page.locator("[data-tour=summary]").filter({ visible: true })],
     ["Food", () => page.getByLabel("Search foods").filter({ visible: true })],
-    ["Train", () => page.getByTestId("heat-card").filter({ visible: true })],
+    ["Train", () => page.locator("[data-tour=todays-plan]").filter({ visible: true })],
     ["Plan", () => page.getByTestId("program-card").filter({ visible: true })],
     ["Profile", () => page.getByTestId("stats-card").filter({ visible: true })],
   ];

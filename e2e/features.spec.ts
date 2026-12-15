@@ -56,8 +56,8 @@ test("Siti: halal, peanut allergy and Ramadan — warnings, filters, sahur/iftar
   // Today: the fast card counts down to iftar, and meals become Sahur / Iftar / Moreh.
   await tab(page, "Today");
   await expect(page.getByTestId("fast-card")).toContainText("Iftar in 11h 20m");
-  for (const m of ["Sahur", "Iftar", "Moreh"]) await expect(page.locator(".section-header", { hasText: new RegExp(`^${m}`) })).toBeVisible();
-  await expect(page.locator(".section-header", { hasText: /^Lunch/ })).toHaveCount(0);
+  for (const m of ["Sahur", "Iftar", "Moreh"]) await expect(page.locator(".meal-block .meal-name", { hasText: new RegExp(`^${m}`) })).toBeVisible();
+  await expect(page.locator(".meal-block .meal-name", { hasText: /^Lunch/ })).toHaveCount(0);
 
   // Food: satay (peanut sauce) and pork dishes are hidden until she chooses to see them.
   await tab(page, "Food");

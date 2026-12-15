@@ -830,7 +830,7 @@ test("Swipe between tabs: left and right, not past the ends, and never by accide
 
   // A swipe that starts on a button doesn't press it.
   await tab(page, "Food");
-  const food = page.locator("button.row:visible").first();
+  const food = page.locator("button.food-row-main:visible").first();
   const f = (await food.boundingBox())!;
   await drag(page, [f.x + f.width - 20, f.y + f.height / 2], [20, f.y + f.height / 2]);
   expect(await current(page)).toMatch(/^Train/);
@@ -933,7 +933,7 @@ test("Finger swipes (real touch) turn the page at natural angles on every tab, e
       ({ first, w, h }) => {
         for (const f of [first, 0.56, 0.62, 0.68, 0.44, 0.38]) {
           const y = h * f;
-          const row = [0.2, 0.5, 0.8].some((x) => document.elementFromPoint(w * x, y)?.closest(".chips, .segmented, .chip-wrap, [role=tablist]"));
+          const row = [0.2, 0.5, 0.8].some((x) => document.elementFromPoint(w * x, y)?.closest(".chips, .segmented, .chip-wrap, .fits-row, [role=tablist]"));
           if (!row) return y;
         }
         return h * first;
@@ -986,7 +986,7 @@ test("Finger swipes (real touch) turn the page at natural angles on every tab, e
   expect(await at()).toBe("Food");
   expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
   // A tap still taps.
-  await page.locator("button.row:visible").first().tap();
+  await page.locator("button.food-row-main:visible").first().tap();
   await expect(page.getByRole("dialog")).toHaveCount(1);
   expect(errors).toEqual([]);
 });
@@ -1121,7 +1121,7 @@ test("A swipe never leaves the page stuck: let go off the screen, or the thing u
   // finger's events to the removed row, out of the app's sight, so the swipe is called off and the
   // page springs back into place (and the next swipe works as normal).
   await tab(page, "Food");
-  const row = page.locator("button.row:visible").first();
+  const row = page.locator("button.food-row-main:visible").first();
   const b = (await row.boundingBox())!;
   const f = await finger(page);
   await f.down(b.x + b.width * 0.8, b.y + b.height / 2);

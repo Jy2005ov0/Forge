@@ -120,14 +120,14 @@ const SHEETS: { name: string; open: (page: Page) => Promise<void> }[] = [
     name: "Meal builder",
     open: async (p) => {
       await tab(p, 1);
-      await p.locator('[data-tour="food-tools"] .tile').nth(1).click();
+      await p.locator('[data-tour="food-tools"] .food-tool').nth(1).click();
     },
   },
   {
     name: "New food",
     open: async (p) => {
       await tab(p, 1);
-      await p.locator('[data-tour="food-tools"] .tile').nth(2).click();
+      await p.locator('[data-tour="food-tools"] .food-tool').nth(3).click();
     },
   },
   {
@@ -283,7 +283,7 @@ for (const language of ["ms", "zh"] as const) {
     await tab(page, 1);
     await audit(page, "Food", issues);
     await sheet("Cook a recipe", () => page.getByTestId("recipe-tile").click());
-    await page.getByLabel(/.+/).filter({ visible: true }).first().fill("nasi");
+    await page.locator("[data-tour=food-search] input").filter({ visible: true }).first().fill("nasi");
     await audit(page, "Food · search", issues);
     await sheet("Food · item", () => page.locator(".row:visible").first().click());
     await tab(page, 2);
