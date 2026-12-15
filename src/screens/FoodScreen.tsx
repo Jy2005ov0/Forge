@@ -1,20 +1,23 @@
 import { memo, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { TabTip } from "../components/TabTip";
-import { AlertTriangle, Barcode, ChevronRight, CookingPot, Globe, PencilLine, Plus, Search, Star, Trash2, UtensilsCrossed, X } from "lucide-react";
+import { AlertTriangle, Barcode, ChevronDown, CookingPot, Globe, Mic, PencilLine, Plus, Search, Star, Trash2, UtensilsCrossed, X } from "lucide-react";
 import { locale, t, useLanguage } from "../i18n";
 import { foodConflicts, hasRestrictions } from "../lib/allergens";
 import { useUsda, useWorldFoods } from "../lib/usda";
 import type { SheetKind } from "../App";
 import { FOODS, FOOD_CATEGORIES } from "../data/foods";
-import { defaultMeal, mealLabel, searchOnline } from "../lib/api";
+import { defaultMeal, mealLabel, mealOptions, pickMeal, searchOnline } from "../lib/api";
+import { mealBudgets, mealIdeas, type IdeaContext } from "../lib/ideas";
+import { useDayBudget } from "../lib/dayBudget";
+import { VoiceLogSheet } from "../components/QuickLog";
 import { plural } from "../lib/fitness";
 import { healthReport, isWholeProduce, round, scale, searchFoods, sum } from "../lib/nutrition";
 import { actions, todayKey, useStore } from "../lib/store";
-import type { CustomMeal, Food } from "../lib/types";
+import type { CustomMeal, Food, MealType } from "../lib/types";
 import { FoodSheet } from "../components/FoodSheet";
 import { CustomFoodSheet, MealBuilder, RecipeBuilder } from "../components/MealBuilder";
 import { Empty, GRADE_COLORS, GRADE_TEXT, haptic, showToast, useShowMore } from "../components/ui";
-import { FoodIcon } from "../components/FoodIcon";
+import { FoodIcon, MealIcon } from "../components/FoodIcon";
 
 type View = "recent" | "favorites" | "meals" | "mine" | "browse";
 
@@ -25,29 +28,79 @@ const FoodRow = memo(function FoodRow({ f, onClick }: { f: Food; onClick: (f: Fo
   const s = f.servings[0];
   const kcal = round((f.per100.kcal * s.grams) / 100);
   const grade = healthReport(scale(f.per100, s.grams), { intrinsicSugar: isWholeProduce(f) }).grade;
+  // One tap logs the usual serving to the meal being added to, with Undo.
+  const quickLog = () => {
+    const meal = defaultMeal();
+    const ids = actions.addLog([{ date: todayKey(), meal, name: f.name, grams: s.grams, nutrients: scale(f.per100, s.grams), source: f.source }]);
+    actions.touchRecent(f.id);
+    haptic("success");
+    showToast(`${f.name} → ${mealLabel(meal)} · ${kcal} kcal`, { label: t("Undo"), run: () => actions.removeLogs(ids) });
+  };
   return (
-    <button className="row" onClick={() => onClick(f)}>
-      <FoodIcon name={f.name} category={f.category} />
-      <div className="row-main">
-        <div className="row-title">{f.name}</div>
-        <div className="row-sub">
-          {f.brand ? `${f.brand} · ` : ""}
-          {f.dataset === "usda" ? "USDA · " : ""}
-          {s.label} · {kcal} kcal
-        </div>
-      </div>
-      {avoid.length > 0 && (
-        <span className="avoid-flag" role="img" aria-label={avoid.map((c) => c.text).join(". ")} title={avoid.map((c) => c.text).join(" · ")}>
-          <AlertTriangle size={15} />
+    <div className="row food-row">
+      <button className="row-main food-row-main" onClick={() => onClick(f)}>
+        <FoodIcon name={f.name} category={f.category} />
+        <span className="row-main">
+          <span className="row-title">{f.name}</span>
+          <span className="row-sub">
+            {f.brand ? `${f.brand} · ` : ""}
+            {f.dataset === "usda" ? "USDA · " : ""}
+            {s.label} · {kcal} kcal
+          </span>
         </span>
-      )}
-      <span className="badge" style={{ background: GRADE_COLORS[grade], color: GRADE_TEXT[grade], minWidth: 22, justifyContent: "center" }}>
-        {grade}
-      </span>
-      <ChevronRight size={16} className="chev" />
-    </button>
+        {avoid.length > 0 && (
+          <span className="avoid-flag" role="img" aria-label={avoid.map((c) => c.text).join(". ")} title={avoid.map((c) => c.text).join(" · ")}>
+            <AlertTriangle size={15} />
+          </span>
+        )}
+        <span className="grade-chip" style={{ background: GRADE_COLORS[grade], color: GRADE_TEXT[grade] }}>
+          {grade}
+        </span>
+      </button>
+      <button className="food-quick" onClick={quickLog} aria-label={t("Log {name}", { name: `${f.name} · ${s.label}` })}>
+        <Plus size={18} aria-hidden />
+      </button>
+    </div>
   );
 });
+
+/** Dishes that fit the calories left for the meal being added to. Tap one to see it and log it. */
+function FitsIdeas({ meal, budget, onOpen }: { meal: MealType; budget: ReturnType<typeof useDayBudget>; onOpen: (f: Food) => void }) {
+  const profile = useStore((s) => s.profile);
+  const log = useStore((s) => s.log);
+  const prefs = useStore((s) => s.mealPrefs);
+  const hour = new Date().getHours();
+  const left = Math.max(0, Math.round(budget.left / 50) * 50);
+  const ideas = useMemo(() => {
+    if (!prefs.on || left < 150) return [];
+    const ctx: IdeaContext = { profile, targets: budget.targets, log, today: budget.today, burned: budget.burned, prefs, minutes: hour * 60 };
+    const b = mealBudgets(ctx, [meal])[0];
+    const kcal = Math.min(left, Math.max(250, b?.kcal ?? left));
+    return mealIdeas(ctx, meal, { kcal, protein: b?.protein ?? 25 }, [], 4);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [meal, left, prefs, profile, budget.today, hour]);
+  if (!ideas.length) return null;
+  return (
+    <>
+      <div className="section-header today-section">{t("Fits your {n} kcal", { n: round(budget.left) })}</div>
+      <div className="fits-row" data-testid="fits-ideas">
+        {ideas.map((idea) => {
+          const total = sum(idea.items.map((i) => i.nutrients));
+          const main = idea.items[0].food;
+          return (
+            <button key={idea.key} className="card fits-card pressable" onClick={() => onOpen(main)}>
+              <FoodIcon name={main.name} category={main.category} size={40} />
+              <span className="fits-name">{idea.key}</span>
+              <span className="fits-sub tabular">
+                {round(total.kcal)} kcal · {t("{p} g protein", { p: round(total.protein) })}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </>
+  );
+}
 
 export function FoodScreen({ openSheet }: { openSheet: (k: SheetKind) => void }) {
   useLanguage();
@@ -67,6 +120,9 @@ export function FoodScreen({ openSheet }: { openSheet: (k: SheetKind) => void })
   const [recipe, setRecipe] = useState(false);
   const [builder, setBuilder] = useState<{ open: boolean; meal: CustomMeal | null }>({ open: false, meal: null });
   const [newFood, setNewFood] = useState(false);
+  const [voice, setVoice] = useState(false);
+  const [meal, setMeal] = useState<MealType>(() => defaultMeal());
+  const budget = useDayBudget();
   const [online, setOnline] = useState<{ loading: boolean; items: Food[]; error?: string }>({ loading: false, items: [] });
 
   const usda = useUsda();
@@ -126,58 +182,78 @@ export function FoodScreen({ openSheet }: { openSheet: (k: SheetKind) => void })
 
   return (
     <div className="screen">
-      <h1 className="large-title" style={{ marginTop: 14 }}>
-        {t("Food")}
-      </h1>
+      <div className="today-top">
+        <p className="today-date">
+          {mealLabel(meal)} · {budget.left >= 0 ? t("{n} kcal left", { n: round(budget.left) }) : t("{n} kcal over", { n: round(-budget.left) })}
+        </p>
+      </div>
+      <div className="title-line">
+        <h1 className="large-title">{t("Food")}</h1>
+        {/* The meal new foods go to: the time of day picks it, or choose another. */}
+        <label className="pill meal-pick">
+          <MealIcon meal={meal} ramadan={profile.fasting === "ramadan"} />
+          <select
+            value={meal}
+            aria-label={t("Add foods to")}
+            onChange={(e) => {
+              pickMeal(e.target.value as MealType);
+              setMeal(e.target.value as MealType);
+              haptic();
+            }}
+          >
+            {mealOptions().map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+          <ChevronDown size={15} aria-hidden />
+        </label>
+      </div>
       <p className="subtitle screen-intro">{t("{foods} foods from {groups} cuisines and groups, plus millions of packaged products online.", { foods: (FOODS.length + world.length + usda.length).toLocaleString(locale()), groups: FOOD_CATEGORIES.length })}</p>
       <TabTip tab="food" />
-
-      <div className="search" data-tour="food-search">
-        <Search size={17} />
-        <input
-          placeholder={t("Search nasi lemak, chicken breast, Milo…")}
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          enterKeyHint="search"
-          aria-label={t("Search foods")}
-        />
-        {q && (
-          <button className="search-clear" onClick={() => setQ("")} aria-label={t("Clear search")}>
-            <X size={17} />
-          </button>
-        )}
+      <div className="food-search-row">
+        <div className="search" data-tour="food-search">
+          <Search size={18} />
+          <input
+            placeholder={t("Search nasi lemak, chicken breast, Milo…")}
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            enterKeyHint="search"
+            aria-label={t("Search foods")}
+          />
+          {q && (
+            <button className="search-clear" onClick={() => setQ("")} aria-label={t("Clear search")}>
+              <X size={17} />
+            </button>
+          )}
+        </div>
+        <button className="food-scan pressable" onClick={() => openSheet("barcode")} aria-label={t("Barcode")}>
+          <Barcode size={20} aria-hidden />
+        </button>
       </div>
-
       {!q && (
         <>
-          <div className="tiles four" data-tour="food-tools" style={{ marginTop: 14 }}>
-            <button className="tile" onClick={() => openSheet("barcode")}>
-              <div className="icon-tile" style={{ background: "var(--purple)" }}>
-                <Barcode size={17} />
-              </div>
-              <div className="tile-title">{t("Barcode")}</div>
+          <div className="food-tools" data-tour="food-tools">
+            <button className="card food-tool pressable" onClick={() => setVoice(true)}>
+              <span className="food-tool-ic"><Mic size={18} aria-hidden /></span>
+              {t("Say it")}
             </button>
-            <button className="tile" onClick={() => setBuilder({ open: true, meal: null })}>
-              <div className="icon-tile" style={{ background: "var(--green)" }}>
-                <UtensilsCrossed size={17} />
-              </div>
-              <div className="tile-title">{t("Build meal")}</div>
+            <button className="card food-tool pressable" onClick={() => setBuilder({ open: true, meal: null })}>
+              <span className="food-tool-ic"><UtensilsCrossed size={18} aria-hidden /></span>
+              {t("Build meal")}
             </button>
-            <button className="tile" onClick={() => setRecipe(true)} data-testid="recipe-tile">
-              <div className="icon-tile" style={{ background: "var(--orange)" }}>
-                <CookingPot size={17} />
-              </div>
-              <div className="tile-title">{t("Recipe")}</div>
+            <button className="card food-tool pressable" onClick={() => setRecipe(true)} data-testid="recipe-tile">
+              <span className="food-tool-ic"><CookingPot size={18} aria-hidden /></span>
+              {t("Recipe")}
             </button>
-            <button className="tile" onClick={() => setNewFood(true)}>
-              <div className="icon-tile" style={{ background: "var(--pink)" }}>
-                <PencilLine size={17} />
-              </div>
-              <div className="tile-title">{t("New food")}</div>
+            <button className="card food-tool pressable" onClick={() => setNewFood(true)}>
+              <span className="food-tool-ic"><PencilLine size={18} aria-hidden /></span>
+              {t("New food")}
             </button>
           </div>
-
-          <div style={{ marginTop: 22 }} data-tour="food-lists">
+          <FitsIdeas meal={meal} budget={budget} onOpen={setSelected} />
+          <div style={{ marginTop: 20 }} data-tour="food-lists">
             {/* Full-size tabs that scroll sideways, instead of five squeezed into one bar. */}
             <div className="list-tabs" role="tablist" aria-label={t("Food lists")}>
               {(
@@ -372,6 +448,7 @@ export function FoodScreen({ openSheet }: { openSheet: (k: SheetKind) => void })
       <MealBuilder open={builder.open} initial={builder.meal} onClose={() => setBuilder({ open: false, meal: null })} />
       <CustomFoodSheet open={newFood} onClose={() => setNewFood(false)} />
       <RecipeBuilder open={recipe} onClose={() => setRecipe(false)} />
+      <VoiceLogSheet open={voice} onClose={() => setVoice(false)} />
     </div>
   );
 }

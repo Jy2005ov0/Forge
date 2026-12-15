@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from "motion/react";
-import { Droplet, Minus, Plus, Trash2 } from "lucide-react";
+import { Droplet, Trash2 } from "lucide-react";
 import { locale, t, useLanguage } from "../i18n";
 import { round } from "../lib/nutrition";
 import { cycleOf, periodLength } from "../lib/cycle";
@@ -188,41 +188,11 @@ function useWater() {
   return { ml, goal, cup, add, takeBack };
 }
 
-/** Water as a small tile on Today: one tap adds a cup, the bar shows cups against the goal. */
+/** Water on Today: the tap-to-drink cup, in its own card above the other tiles. */
 export function WaterTile() {
-  useLanguage();
-  const { ml, goal, cup, add, takeBack } = useWater();
-  const [picking, setPicking] = useState(false);
-  const cups = Math.min(12, Math.max(1, Math.round(goal / cup)));
-  const drunk = Math.min(cups, Math.floor(ml / cup + 0.001));
   return (
-    <div className="card day-tile water-tile" data-testid="water" data-tour="water-cup">
-      <div className="day-tile-head" style={{ color: "var(--water)" }}>
-        <Droplet size={16} aria-hidden /> <span className="day-tile-name">{t("Water")}</span>
-        <span className="day-tile-btns">
-          {ml > 0 && (
-            <button className="mini-btn" onClick={takeBack} aria-label={t("Remove {ml} ml of water", { ml: Math.min(cup, ml) })}>
-              <Minus size={15} aria-hidden />
-            </button>
-          )}
-          <button className="mini-btn add" onClick={() => add(cup)} aria-label={t("Add {ml} ml of water", { ml: cup })}>
-            <Plus size={16} aria-hidden />
-          </button>
-        </span>
-      </div>
-      <div className="day-tile-big tabular">
-        {litres(ml)}
-        <small>/ {litres(goal)} L</small>
-      </div>
-      <div className="water-cups" aria-hidden>
-        {Array.from({ length: cups }, (_, i) => (
-          <i key={i} className={i < drunk ? "full" : undefined} />
-        ))}
-      </div>
-      <button className="link tap water-cup day-tile-sub" onClick={() => setPicking(true)} aria-label={t("Cup size {ml} ml, change", { ml: cup })}>
-        {t("{ml} ml a cup", { ml: cup })} · {t("Change")}
-      </button>
-      <CupSheet open={picking} onClose={() => setPicking(false)} cup={cup} onAddOnce={(n) => add(n, false)} />
+    <div className="card water-card">
+      <WaterControl compact />
     </div>
   );
 }

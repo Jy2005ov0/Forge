@@ -28,6 +28,7 @@ import { bmi, bmiLabel, bmr, round, targets, tdee } from "../lib/nutrition";
 import { confirmDialog } from "../lib/platform";
 import { actions, useStore } from "../lib/store";
 import type { Profile as P } from "../lib/types";
+import { firstName } from "../lib/names";
 
 const ACTIVITY: { value: P["activity"]; label: string; sub: string }[] = [
   { value: 1.2, label: "Sedentary", sub: "Desk job, little exercise" },
@@ -400,9 +401,29 @@ export function ProfileScreen({ openSheet }: { openSheet: (k: SheetKind) => void
   const personId = useStore((s) => s.personId);
   const tg = targets(p);
   const b = bmi(p);
+  const weights = useStore((s) => s.weights);
+  const m = p.heightCm / 100;
+  // Where the goal is heading: a healthy BMI if outside it, otherwise a few kilos.
+  const goalKg =
+    p.goal === "lose" && b >= 23 ? round(22.9 * m * m, 1) : p.goal === "gain" && b < 18.5 ? round(18.5 * m * m, 1) : p.goal !== "maintain" ? round(p.weightKg + (p.goal === "lose" ? -3 : 3), 1) : undefined;
+  const first = weights[0];
+  const startKg = first?.kg ?? p.weightKg;
+  const startDate = first?.date ?? todayKey();
+  const goalProgress = goalKg === undefined || startKg === goalKg ? 0 : Math.max(0, Math.min(1, (startKg - p.weightKg) / (startKg - goalKg)));
+  const jumps = [
+    { id: "about", label: t("About you") },
+    { id: "goal", label: t("Goal") },
+    { id: "training", label: t("Training") },
+    { id: "diet", label: t("Diet") },
+    { id: "fasting", label: t("Fasting") },
+    { id: "people", label: t("People") },
+  ];
   return (
     <div className="screen">
-      <div className="title-row" style={{ marginTop: 14, alignItems: "center" }}>
+      <div className="today-top">
+        <p className="today-date">{p.name}</p>
+      </div>
+      <div className="title-line">
         <h1 className="large-title">{t("Profile")}</h1>
         <button className="icon-btn settings-btn" aria-label={t("Settings")} data-testid="open-settings" onClick={() => setSettings(true)}>
           <Settings size={20} />
@@ -411,17 +432,51 @@ export function ProfileScreen({ openSheet }: { openSheet: (k: SheetKind) => void
       <p className="subtitle screen-intro">{t("Your numbers drive every target and plan in the app.")}</p>
       <TabTip tab="profile" />
 
-      <StatsCard />
-      <LiftingProfileCard />
-      <div className="group" style={{ marginTop: 12 }}>
-        <BuddiesRow />
-      </div>
-
-      <div className="section-header">{t("People")}</div>
-      <PeopleList />
-      <p className="footnote">{t("Everyone shares this phone, with their own plan, food log, workouts and weight.")}</p>
-
-      <div className="card">
+      {/* Who you are and where you're heading, at a glance. */}
+      <div className="card profile-hero" data-testid="profile-hero">
+        <div className="profile-hero-top">
+          {p.photo ? (
+            <img className="profile-avatar" src={p.photo} alt="" />
+          ) : (
+            <span className="profile-avatar initial" aria-hidden>
+              {(p.name.trim()[0] ?? "?").toUpperCase()}
+            </span>
+          )}
+          <div className="row-main">
+            <div className="profile-name">{firstName(p.name) || t("You")}</div>
+            <div className="row-sub">
+              {p.age ? `${p.age} · ` : ""}
+              {p.heightCm ? `${p.heightCm} cm · ` : ""}
+              {t(DIETS.find((d) => d.value === p.diet)?.label ?? "Anything")}
+            </div>
+            <div className="train-tags">
+              <span className="tag tag-accent">{t(GOALS.find((g) => g.value === p.goal)?.label ?? "")}</span>
+              <span className="tag">{t("{n} kcal a day", { n: tg.kcal.toLocaleString() })}</span>
+            </div>
+          </div>
+        </div>
+        {goalKg !== undefined && p.weightKg > 0 && (
+          <div className="profile-goal" data-testid="profile-goal">
+            <div className="profile-goal-line">
+              <span>
+                <b className="profile-goal-now tabular">{round(p.weightKg, 1)}</b> {t("kg now")}
+              </span>
+              <span className="muted">{t("Goal {kg} kg", { kg: goalKg })}</span>
+            </div>
+            <div className="bar">
+              <div style={{ background: "var(--accent-fill, var(--blue))", transform: `scaleX(${goalProgress})`, transformOrigin: "left" }} />
+            </div>
+            <div className="footnote" style={{ margin: "6px 0 0" }}>
+              {startKg !== p.weightKg
+                ? t(startKg > p.weightKg ? "{kg} kg down since {date}" : "{kg} kg up since {date}", {
+                    kg: round(Math.abs(startKg - p.weightKg), 1),
+                    date: new Date(startDate).toLocaleDateString(locale(), { day: "numeric", month: "short" }),
+                  })
+                : t("Log your weight in Progress to follow it here.")}
+            </div>
+          </div>
+        )}
+        <div className="profile-hero-stats">
         <div className="stat-grid">
           <div className="stat">
             <span className="stat-label">
@@ -451,9 +506,24 @@ export function ProfileScreen({ openSheet }: { openSheet: (k: SheetKind) => void
             <span className="row-sub">{t("Target {kcal}", { kcal: tg.kcal })}</span>
           </div>
         </div>
+        </div>
       </div>
 
-      <div className="section-header">{t("About you")}</div>
+      <div className="chips profile-jump" role="navigation" aria-label={t("Profile sections")}>
+        {jumps.map((j) => (
+          <button key={j.id} className="chip" onClick={() => document.querySelector(`.page.current [data-jump=${j.id}]`)?.scrollIntoView({ behavior: "smooth", block: "start" })}>
+            {j.label}
+          </button>
+        ))}
+      </div>
+
+      <StatsCard />
+      <LiftingProfileCard />
+      <div className="group" style={{ marginTop: 12 }}>
+        <BuddiesRow />
+      </div>
+
+      <div className="section-header today-section" data-jump="about">{t("About you")}</div>
       <PhotoPicker id={personId} name={p.name} photo={p.photo} onChange={(photo) => actions.updateProfile({ photo })} />
       <ProfileFields p={p} set={actions.updateProfile} />
 
@@ -483,15 +553,15 @@ export function ProfileScreen({ openSheet }: { openSheet: (k: SheetKind) => void
         <BadgesRow />
       </div>
 
-      <div className="section-header">{t("Goal")}</div>
+      <div className="section-header today-section" data-jump="goal">{t("Goal")}</div>
       <OptionList options={GOALS} value={p.goal} onChange={(goal) => actions.updateProfile({ goal })} />
-      <div className="section-header">{t("Daily calorie target")}</div>
+      <div className="section-header today-section">{t("Daily calorie target")}</div>
       <CalorieTargetEditor />
 
-      <div className="section-header">{t("Activity level")}</div>
+      <div className="section-header today-section">{t("Activity level")}</div>
       <OptionList options={ACTIVITY} value={p.activity} onChange={(activity) => actions.updateProfile({ activity })} />
 
-      <div className="section-header">{t("Training")}</div>
+      <div className="section-header today-section" data-jump="training">{t("Training")}</div>
       <div className="group">
         <div className="field">
           <label>{t("Experience")}</label>
@@ -515,7 +585,7 @@ export function ProfileScreen({ openSheet }: { openSheet: (k: SheetKind) => void
 
       <StepsSettings />
 
-      <div className="section-header">{t("Diet")}</div>
+      <div className="section-header today-section" data-jump="diet">{t("Diet")}</div>
       <div className="chips">
         {DIETS.map((d) => (
           <button key={d.value} className={`chip ${p.diet === d.value ? "active" : ""}`} aria-pressed={p.diet === d.value} onClick={() => actions.updateProfile({ diet: d.value })}>
@@ -524,7 +594,7 @@ export function ProfileScreen({ openSheet }: { openSheet: (k: SheetKind) => void
         ))}
       </div>
 
-      <div className="section-header">{t("Allergies & foods to avoid")}</div>
+      <div className="section-header today-section">{t("Allergies & foods to avoid")}</div>
       <div className="chips" role="group" aria-label={t("Allergies")}>
         {ALLERGENS.map((a) => {
           const on = p.allergies.includes(a.value);
@@ -548,7 +618,7 @@ export function ProfileScreen({ openSheet }: { openSheet: (k: SheetKind) => void
 
       <DislikesSection p={p} />
 
-      <div className="section-header">
+      <div className="section-header today-section" data-jump="fasting">
         <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
           <MoonStar size={14} /> {t("Fasting")}
         </span>
@@ -586,6 +656,10 @@ export function ProfileScreen({ openSheet }: { openSheet: (k: SheetKind) => void
             : t("You eat for 8 hours and fast for 16. Today shows when your window opens and closes.")}
         </p>
       )}
+
+      <div className="section-header today-section" data-jump="people">{t("People")}</div>
+      <PeopleList />
+      <p className="footnote">{t("Everyone shares this phone, with their own plan, food log, workouts and weight.")}</p>
 
       {p.sex === "female" && <CycleSection />}
       <PregnancySection />

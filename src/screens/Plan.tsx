@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import { TabTip } from "../components/TabTip";
 import { AnimatePresence, Reorder, motion, useMotionValue, useTransform } from "motion/react";
-import { ArrowLeftRight, ChevronDown, GripVertical, Lightbulb, LogIn, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { ArrowLeftRight, ChevronDown, SlidersHorizontal, GripVertical, Lightbulb, LogIn, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { t as tr, useLanguage } from "../i18n";
 import { exName, exTip, useExerciseNames } from "../i18n/exercises";
 import { ExerciseThumb } from "../components/ExercisePicture";
@@ -25,19 +25,34 @@ import type { Food, MealType } from "../lib/types";
 import type { Tab } from "../App";
 
 /** Two-letter badge for a training day: "Chest Day" → CH, "Hari Dada" → DA, "胸部日" → 胸. */
-function dayMark(title: string) {
-  const core = title.replace(/ Day$/, "").replace(/^Hari /, "");
-  return /[\u4e00-\u9fff]/.test(core) ? core.slice(0, 1) : core.slice(0, 2).toUpperCase();
-}
 
 export function Plan({ go }: { go: (t: Tab) => void }) {
   useLanguage();
   const [view, setView] = useState<"training" | "nutrition" | "meals">("training");
+  const profile = useStore((st) => st.profile);
+  const split = useStore((st) => st.split);
+  const tg = targets(profile);
+  const goalLine = { lose: tr("Lose weight"), maintain: tr("Maintain"), gain: tr("Build muscle") }[profile.goal];
+  const summary =
+    view === "training"
+      ? `${tr(SPLITS.find((x) => x.id === split)?.name ?? "")} · ${tr("{n} days a week", { n: profile.trainingDays })}`
+      : `${goalLine} · ${tg.kcal.toLocaleString()} kcal`;
   return (
     <div className="screen">
-      <h1 className="large-title" style={{ marginTop: 14 }}>
-        {tr("Plan")}
-      </h1>
+      <div className="today-top">
+        <p className="today-date">{summary}</p>
+      </div>
+      <div className="title-line">
+        <h1 className="large-title">{tr("Plan")}</h1>
+        {view === "training" && (
+          <button
+            className="pill pressable"
+            onClick={() => document.querySelector(".page.current [data-plan-settings]")?.scrollIntoView({ behavior: "smooth", block: "start" })}
+          >
+            <SlidersHorizontal size={15} aria-hidden /> {tr("Plan settings")}
+          </button>
+        )}
+      </div>
       <p className="subtitle screen-intro">{tr("Built from your profile and goal. Change your profile to update it.")}</p>
       <TabTip tab="plan" />
       <div data-tour="plan-tabs">
@@ -101,19 +116,6 @@ function TrainingPlan({ go }: { go: (t: Tab) => void }) {
   return (
     <>
       <ProgramsSection />
-      <div className="section-header">{tr("Split")}</div>
-      <div className="chips fade-end" data-tour="split">
-        {SPLITS.map((s) => (
-          <button key={s.id} className={`chip ${split === s.id ? "active" : ""}`} onClick={() => actions.setSplit(s.id)}>
-            {tr(s.name)}
-          </button>
-        ))}
-      </div>
-      <p className="footnote" style={{ marginInline: 4 }}>
-        {tr(SPLITS.find((s) => s.id === split)!.blurb)}
-        {split === "auto" && " " + tr("Using {name}.", { name: tr(SPLITS.find((s) => s.id === plan.split)!.name) })}
-      </p>
-
       <SwapSheet exercise={swapping} onClose={() => setSwapping(null)} />
       <ExerciseDetailSheet
         exercise={viewing ? (exerciseByName(viewing.name) ?? null) : null}
@@ -148,31 +150,7 @@ function TrainingPlan({ go }: { go: (t: Tab) => void }) {
           )
         }
       />
-      <EquipmentPicker />
-
-      <div className="group" style={{ marginTop: 14 }}>
-        <div className="row">
-          <div className="row-main">{tr("Days per week")}</div>
-          <Stepper value={profile.trainingDays} min={2} max={6} onChange={(v) => actions.updateProfile({ trainingDays: v })} />
-        </div>
-      </div>
-
-      {split === "custom" && <CustomSplitEditor plan={plan} />}
-
-      <div className="card" style={{ marginTop: 14, padding: 10 }}>
-        <div className="week">
-          {WEEKDAYS.map((w, i) => {
-            const d = plan.days.find((x) => x.weekday === i);
-            return (
-              <div key={w} className={`weekday ${i === today ? "today" : ""}`}>
-                {tr(w)}
-                <span className={`mark ${d ? "train" : ""}`}>{d ? dayMark(d.title) : "—"}</span>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
+      <div className="section-header today-section">{tr("This week")}</div>
       <p className="footnote" style={{ marginInline: 4, marginBottom: 0 }}>
         {tr("Press and hold a day or an exercise, then drag it to change the order.")}
       </p>
@@ -200,7 +178,35 @@ function TrainingPlan({ go }: { go: (t: Tab) => void }) {
         ))}
       </Reorder.Group>
 
-      <div className="section-header">{tr("How to progress")}</div>
+      <div data-plan-settings className="plan-settings">
+        <div className="section-header today-section">{tr("Plan settings")}</div>
+      <div className="section-header">{tr("Split")}</div>
+      <div className="chips fade-end" data-tour="split">
+        {SPLITS.map((s) => (
+          <button key={s.id} className={`chip ${split === s.id ? "active" : ""}`} onClick={() => actions.setSplit(s.id)}>
+            {tr(s.name)}
+          </button>
+        ))}
+      </div>
+      <p className="footnote" style={{ marginInline: 4 }}>
+        {tr(SPLITS.find((s) => s.id === split)!.blurb)}
+        {split === "auto" && " " + tr("Using {name}.", { name: tr(SPLITS.find((s) => s.id === plan.split)!.name) })}
+      </p>
+
+      <EquipmentPicker />
+
+      <div className="group" style={{ marginTop: 14 }}>
+        <div className="row">
+          <div className="row-main">{tr("Days per week")}</div>
+          <Stepper value={profile.trainingDays} min={2} max={6} onChange={(v) => actions.updateProfile({ trainingDays: v })} />
+        </div>
+      </div>
+
+      {split === "custom" && <CustomSplitEditor plan={plan} />}
+
+      </div>
+
+      <div className="section-header today-section">{tr("How to progress")}</div>
       <div className="card">
         {plan.principles.map((p, i) => (
           <div key={i} style={{ display: "flex", gap: 10, marginTop: i ? 12 : 0, fontSize: 15 }}>
@@ -249,13 +255,53 @@ function NutritionPlan() {
 
   return (
     <>
-      <div className="section-header">{tr("Your daily targets")}</div>
-      <div className="card">
-        <div style={{ display: "flex", alignItems: "baseline", gap: 6 }}>
-          <span className="big-number">{t.kcal.toLocaleString()}</span>
-          <span className="muted">{tr("kcal / day")}</span>
+      <div className="section-header today-section">{tr("Your daily targets")}</div>
+      <div className="card plan-targets">
+        <div className="plan-donut-row">
+          <div className="plan-donut" aria-hidden>
+            <svg viewBox="0 0 132 132">
+              <g transform="rotate(-90 66 66)" fill="none" strokeWidth={14}>
+                {(() => {
+                  const parts = [
+                    [pct(t.protein, 4), "var(--protein)"],
+                    [pct(t.carbs, 4), "var(--carbs)"],
+                    [pct(t.fat, 9), "var(--fat)"],
+                  ] as const;
+                  let at = 0;
+                  return parts.map(([v, c], i) => {
+                    const el = <circle key={i} cx={66} cy={66} r={56} stroke={c} pathLength={100} strokeDasharray={`${Math.max(0, v - 1.5)} 100`} strokeDashoffset={-at} />;
+                    at += v;
+                    return el;
+                  });
+                })()}
+              </g>
+            </svg>
+            <div className="plan-donut-center">
+              <span className="big-number">{t.kcal.toLocaleString()}</span>
+              <span className="muted">{tr("kcal / day")}</span>
+            </div>
+          </div>
+          <div className="plan-macros">
+            {[
+              ["Protein", t.protein, 4, "var(--protein)"],
+              ["Carbs", t.carbs, 4, "var(--carbs)"],
+              ["Fat", t.fat, 9, "var(--fat)"],
+            ].map(([k, g, kc, c]) => (
+              <div className="stat" key={k as string}>
+                <span className="stat-label">
+                  <span className="dot" style={{ background: c as string }} />
+                  {tr(k as string)} · {pct(g as number, kc as number)}%
+                </span>
+                <span className="stat-value">
+                  {g as number}
+                  <small>g</small>
+                </span>
+                <span className="sr-only">{tr("{pct}% of calories", { pct: pct(g as number, kc as number) })}</span>
+              </div>
+            ))}
+          </div>
         </div>
-        <p className="row-sub" style={{ whiteSpace: "normal", marginTop: 6 }}>
+        <p className="row-sub plan-why">
           {profile.kcalTarget
             ? tr("You set this target yourself. Suggested for your goal: {n} kcal. Change it in Profile.", { n: suggestedKcal(profile).toLocaleString() })
             : tr("Resting burn {bmr} kcal × activity {activity} = {tdee} kcal maintenance, adjusted for {goal}.", {
@@ -265,26 +311,6 @@ function NutritionPlan() {
                 goal: goalText,
               })}
         </p>
-        <div className="spacer" />
-        <div className="macro-row">
-          {[
-            ["Protein", t.protein, 4, "var(--protein)"],
-            ["Carbs", t.carbs, 4, "var(--carbs)"],
-            ["Fat", t.fat, 9, "var(--fat)"],
-          ].map(([k, g, kc, c]) => (
-            <div className="stat" key={k as string}>
-              <span className="stat-label">
-                <span className="dot" style={{ background: c as string }} />
-                {tr(k as string)}
-              </span>
-              <span className="stat-value">
-                {g as number}
-                <small>g</small>
-              </span>
-              <span className="row-sub">{tr("{pct}% of calories", { pct: pct(g as number, kc as number) })}</span>
-            </div>
-          ))}
-        </div>
         <p className="row-sub" style={{ whiteSpace: "normal", marginTop: 12 }}>
           {tr("Fibre ≥ {fiber} g · Sugar ≤ {sugar} g · Sodium ≤ 2,000 mg · Water ~{water} L", {
             fiber: t.fiber,
@@ -294,7 +320,7 @@ function NutritionPlan() {
         </p>
       </div>
 
-      <div className="section-header">{tr("What to eat")}</div>
+      <div className="section-header today-section">{tr("What to eat")}</div>
       {groups.filter((g) => g.foods.length > 0).map((g) => (
         <div className="card" key={g.title} style={{ marginTop: 10 }}>
           <div style={{ fontWeight: 700, color: g.title === "Limit" ? "var(--red)" : undefined }}>{tr(g.title)}</div>
@@ -350,7 +376,7 @@ function NutritionPlan() {
         </div>
       ))}
 
-      <div className="section-header">{tr("Timing & tips")}</div>
+      <div className="section-header today-section">{tr("Timing & tips")}</div>
       <div className="group">
         {mealTiming(profile.goal, profile.fasting).map((x) => (
           <div className="row" key={x.title} style={{ alignItems: "flex-start" }}>
@@ -416,8 +442,8 @@ function DayCard({
       onDragEnd={hold.end}
       whileDrag={LIFTED}
       transition={SPRING}
-      className={`card hold-move${hold.moving ? " moving" : ""}`}
-      style={{ marginTop: 12, padding: 0, overflow: "hidden", position: "relative" }}
+      className={`card hold-move plan-day-card${d.weekday === today ? " is-today" : ""}${hold.moving ? " moving" : ""}`}
+      style={{ marginTop: 10, padding: 0, overflow: "hidden", position: "relative" }}
       data-testid="plan-day"
       {...hold.bind}
     >
@@ -428,12 +454,14 @@ function DayCard({
         aria-expanded={isOpen}
         aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
       >
+        <span className={`daychip${d.weekday === today ? " today" : ""}`} aria-hidden>
+          <b>{tr(WEEKDAYS[d.weekday])}</b>
+          <span>{new Date(Date.now() + (d.weekday - today) * 86400000).getDate()}</span>
+        </span>
         <div className="row-main">
-          <div className="muted" style={{ fontSize: 13, fontWeight: 600 }}>
-            {tr(WEEKDAYS[d.weekday]).toUpperCase()}
-            {d.weekday === today && ` · ${tr("Today").toUpperCase()}`}
-          </div>
-          <div className="day-title" style={{ fontWeight: 700, fontSize: 19, letterSpacing: "-0.02em" }}>
+          {d.weekday === today && <div className="kicker">{tr("Today")}</div>}
+          <span className="sr-only">{tr(WEEKDAYS[d.weekday])}. </span>
+          <div className="day-title" style={{ fontWeight: 700, fontSize: 18, letterSpacing: "-0.02em" }}>
             {d.title}
           </div>
           <div className="row-sub">

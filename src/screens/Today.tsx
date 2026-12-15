@@ -24,6 +24,7 @@ import { locale, t, useLanguage } from "../i18n";
 import { exName, useExerciseNames } from "../i18n/exercises";
 import { mealLabel, mealOptions } from "../lib/api";
 import { mealShare } from "../lib/ideas";
+import { firstName } from "../lib/names";
 import {
   formatDuration,
   sessionKcal,
@@ -516,7 +517,7 @@ export function Today({
         ? t("Good afternoon")
         : t("Good evening");
   // First name only, so the greeting stays on one line.
-  const firstName = (profile.name ?? "").trim().split(/\s+/)[0];
+  const first = firstName(profile.name);
 
   const [editing, setEditing] = useState<LogEntry | null>(null);
   const [quick, setQuick] = useState<"add" | "voice" | "report" | null>(null);
@@ -612,10 +613,13 @@ export function Today({
   const yourDay = (ids: TodayBlock[]) => (
     <Fragment key="your-day">
       <div className="section-header today-section">{t("Your day")}</div>
+      {ids.includes("water") && tiles.water}
       <div className="day-tiles">
-        {ids.map((id) => (
-          <Fragment key={id}>{tiles[id as "water" | "workouts" | "body"]}</Fragment>
-        ))}
+        {ids
+          .filter((id) => id !== "water")
+          .map((id) => (
+            <Fragment key={id}>{tiles[id as "workouts" | "body"]}</Fragment>
+          ))}
         <StepsTile today={today} />
       </div>
     </Fragment>
@@ -650,7 +654,7 @@ export function Today({
       <div className="title-row">
         <h1 className="large-title today-title">
           {greet}
-          {firstName ? `, ${firstName}` : ""}
+          {first ? `, ${first}` : ""}
         </h1>
       </div>
       <TabTip tab="today" />

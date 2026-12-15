@@ -1023,7 +1023,7 @@ test("Family: swipe the photo on Today down to switch to the next person, and ag
   await f.move(x - 3, y + 90);
   await expect(pill).toHaveText("Let go for Puan Rohana binti Ismail (Mum)");
   await f.up();
-  await expect(title).toContainText("Puan Rohana");
+  await expect(title).toContainText("Rohana");
   await expect(page.getByRole("status")).toContainText("Now using Forge as Puan Rohana binti Ismail (Mum)");
   expect(await current(page)).toMatch(/^Today/);
   expect(await page.getByRole("dialog").count()).toBe(0);
@@ -1060,7 +1060,7 @@ test("Swiping the photo down works with a mouse too, and let go off the screen s
   await expect(title).toContainText("Aisyah");
   await expect(page.getByTestId("avatar-switch-pill")).toHaveCount(0);
   await drag(page, [x, y], [x + 2, y + 120], 12);
-  await expect(title).toContainText("Puan Rohana");
+  await expect(title).toContainText("Rohana");
   expect(errors).toEqual([]);
 });
 

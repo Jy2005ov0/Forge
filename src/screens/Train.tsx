@@ -6,7 +6,7 @@ import { LiveHeart } from "../components/Devices";
 import { HeartWeekCard, WorkoutDetailSheet } from "../components/HeartZones";
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Calculator, Check, ChevronRight, Clock, Dumbbell, Flame, Footprints, History, LogIn, LogOut, Plus, Share, Timer, Trash2, Trophy, Weight } from "lucide-react";
+import { Calculator, Check, ChevronRight, Clock, Dumbbell, Flame, Footprints, History, LogIn, LogOut, Play, Plus, Share, Timer, Trash2, Trophy, Weight } from "lucide-react";
 import { locale, t, useLanguage } from "../i18n";
 import { exName, useExerciseNames } from "../i18n/exercises";
 import { CycleTrainingCard } from "../components/CycleCare";
@@ -29,6 +29,7 @@ import { planFor, exerciseKcal, formatDuration, kcalFor, plural, sessionFromPlan
 import { round } from "../lib/nutrition";
 import { confirmDialog } from "../lib/platform";
 import { actions, getState, todayKey, uid, useStore, useTodayKey, weekdayOf } from "../lib/store";
+import { addDays, workoutWeekStreak } from "../lib/progress";
 import type { Exercise, SessionExercise, SetEntry, WorkoutSession } from "../lib/types";
 
 function toSessionExercise(ex: Exercise, minutes?: number): SessionExercise {
@@ -492,6 +493,25 @@ export function Train() {
 
   // With a plan for today, starting it is the main action; a free workout is the quieter option.
   const hasPlan = !!program || !!todaysPlan;
+  // This week, Monday to Sunday: done, planned or rest.
+  const monday = addDays(todayKey(), -weekday);
+  const weekDays = Array.from({ length: 7 }, (_, i) => {
+    const key = addDays(monday, i);
+    const date = new Date(Date.now() + (i - weekday) * 86400000);
+    const done = history.some((s) => s.date === key);
+    const p = plan.days.find((d) => d.weekday === i);
+    const name = date.toLocaleDateString(locale(), { weekday: "long" });
+    return {
+      key,
+      letter: date.toLocaleDateString(locale(), { weekday: "narrow" }),
+      done,
+      today: i === weekday,
+      planned: !done && p ? (p.title.trim()[0] ?? "•").toUpperCase() : "",
+      label: done ? t("{day}: trained", { day: name }) : p ? t("{day}: {title}", { day: name, title: p.title }) : t("{day}: rest", { day: name }),
+    };
+  });
+  const weekDone = weekDays.filter((d) => d.done).length;
+  const weekStreak = workoutWeekStreak(sessions, todayKey());
   const freeClockIn = (hero: boolean) =>
     hero ? (
       <motion.button className="card pressable forge-hero" data-tour="clock-in" style={{ width: "100%", textAlign: "left", display: "block", marginTop: 12 }} onClick={() => clockIn(t("Workout"))}>
@@ -521,15 +541,64 @@ export function Train() {
     );
   return (
     <div className="screen">
-      <h1 className="large-title" style={{ marginTop: 14 }}>
-        {t("Train")}
-      </h1>
+      <div className="today-top">
+        <p className="today-date">
+          {t("{n} of {m} workouts this week", { n: weekDone, m: Math.max(weekDone, plan.days.length) })}
+        </p>
+        {weekStreak > 0 && (
+          <div className="title-actions">
+            <span className="streak-chip" aria-label={t("{n}-week training streak", { n: weekStreak })}>
+              <Flame size={15} /> {t("{n} wk", { n: weekStreak })}
+            </span>
+          </div>
+        )}
+      </div>
+      <div className="title-line">
+        <h1 className="large-title">{t("Train")}</h1>
+      </div>
       <p className="subtitle screen-intro">{t("Clock in when you start, clock out when you're done.")}</p>
       <TabTip tab="train" />
 
-      <MuscleHeatCard />
-
       {!hasPlan && freeClockIn(true)}
+
+      {program ? (
+        <ProgramTodayCard onStart={(title, list, id) => clockIn(title, list, { program: id })} />
+      ) : todaysPlan ? (
+        <div className="card train-hero" data-tour="todays-plan">
+          <div className="kicker">{t("Today's plan")}</div>
+          <div className="train-hero-title">{todaysPlan.title}</div>
+          <div className="train-hero-sub">
+            {plural(todaysPlan.exercises.length, "exercise")} · ~{todaysPlan.estMinutes} min
+          </div>
+          <div className="train-tags">
+            {todaysPlan.focus
+              .split(/\s*[·,]\s*/)
+              .filter(Boolean)
+              .map((f) => (
+                <span className="tag" key={f}>
+                  {f}
+                </span>
+              ))}
+          </div>
+          <button
+            className="btn train-start"
+            onClick={() => clockIn(todaysPlan.title, planned(todaysPlan), { planDay: todaysPlan.template })}
+            aria-label={t("Clock in & start {title}", { title: todaysPlan.title })}
+          >
+            <Play size={17} aria-hidden /> {t("Start {title}", { title: todaysPlan.title })}
+          </button>
+        </div>
+      ) : (
+        <div className="card train-hero" data-tour="todays-plan">
+          <div className="kicker">{t("Today's plan")}</div>
+          <div className="train-hero-title">{t("Rest day")}</div>
+          <div className="train-hero-sub" style={{ whiteSpace: "normal" }}>
+            {t("No session planned today. Light cardio or a walk helps recovery.")}
+          </div>
+        </div>
+      )}
+
+      {hasPlan && freeClockIn(false)}
 
       <CycleTrainingCard onLighter={todaysPlan ? () => clockIn(todaysPlan.title, planned(todaysPlan, 0.8), { planDay: todaysPlan.template }) : undefined} />
       <ReadinessCard
@@ -544,39 +613,46 @@ export function Train() {
         }}
       />
 
-      {program ? (
-        <ProgramTodayCard onStart={(title, list, id) => clockIn(title, list, { program: id })} />
-      ) : todaysPlan ? (
-        <div className="card" style={{ marginTop: 12 }} data-tour="todays-plan">
-          <div className="muted" style={{ fontSize: 13, textTransform: "uppercase", letterSpacing: "0.02em", fontWeight: 600 }}>
-            {t("Today's plan")}
-          </div>
-          <div style={{ fontWeight: 700, fontSize: 22, letterSpacing: "-0.02em", marginTop: 4 }}>{todaysPlan.title}</div>
-          <div className="row-sub">
-            {todaysPlan.focus} · {plural(todaysPlan.exercises.length, "exercise")} · ~{todaysPlan.estMinutes} min
-          </div>
-          <div className="spacer" />
-          <button
-            className="btn"
-            onClick={() => clockIn(todaysPlan.title, planned(todaysPlan), { planDay: todaysPlan.template })}
-          >
-            <LogIn size={18} /> {t("Clock in & start {title}", { title: todaysPlan.title })}
-          </button>
+      <div className="section-header today-section">{t("This week")}</div>
+      <div className="card week-card" data-testid="train-week">
+        <div className="week-strip">
+          {weekDays.map((d) => (
+            <div key={d.key} className="week-day">
+              <span className="week-letter">{d.letter}</span>
+              <span
+                className={`week-dot${d.done ? " done" : d.planned ? " planned" : ""}${d.today ? " today" : ""}`}
+                aria-label={d.label}
+                role="img"
+              >
+                {d.done ? <Check size={15} aria-hidden /> : d.planned ? d.planned : "–"}
+              </span>
+            </div>
+          ))}
         </div>
-      ) : (
-        <div className="card" style={{ marginTop: 12 }} data-tour="todays-plan">
-          <div style={{ fontWeight: 600 }}>{t("Rest day")}</div>
-          <div className="row-sub" style={{ whiteSpace: "normal" }}>
-            {t("No session planned today. Light cardio or a walk helps recovery.")}
+        <div className="stat-grid week-stats">
+          <div className="stat">
+            <span className="stat-value">{week.length}</span>
+            <span className="stat-label">{t("Workouts")}</span>
+          </div>
+          <div className="stat">
+            <span className="stat-value">
+              {round(week.reduce((a, s) => a + sessionMinutes(s), 0) / 60, 1)}
+              <small>h</small>
+            </span>
+            <span className="stat-label">{t("Time")}</span>
+          </div>
+          <div className="stat">
+            <span className="stat-value">
+              {round(week.reduce((a, s) => a + s.kcal, 0))}
+              <small>kcal</small>
+            </span>
+            <span className="stat-label">{t("Burned")}</span>
           </div>
         </div>
-      )}
+      </div>
 
-      {hasPlan && freeClockIn(false)}
-
-      <WeeklySetsCard />
-
-      <div className="tiles" style={{ marginTop: 12 }}>
+      <div className="section-header today-section">{t("Quick start")}</div>
+      <div className="tiles quick-tiles">
         <SmartWorkoutCard onStart={(title, list) => clockIn(title, withSuggested(list))} />
         <IntervalTile />
         <CameraCoachTile />
@@ -618,35 +694,15 @@ export function Train() {
         </button>
       </div>
 
-      <RoutinesSection onStart={(r) => clockIn(r.name, sessionFromRoutine(r))} />
+      <div className="section-header today-section">{t("Muscle recovery")}</div>
+      <MuscleHeatCard />
+      <WeeklySetsCard />
 
-      <div className="section-header">{t("This week")}</div>
-      <div className="card">
-        <div className="stat-grid">
-          <div className="stat">
-            <span className="stat-label">{t("Workouts")}</span>
-            <span className="stat-value">{week.length}</span>
-          </div>
-          <div className="stat">
-            <span className="stat-label">{t("Time")}</span>
-            <span className="stat-value">
-              {round(week.reduce((a, s) => a + sessionMinutes(s), 0) / 60, 1)}
-              <small>h</small>
-            </span>
-          </div>
-          <div className="stat">
-            <span className="stat-label">{t("Burned")}</span>
-            <span className="stat-value">
-              {round(week.reduce((a, s) => a + s.kcal, 0))}
-              <small>kcal</small>
-            </span>
-          </div>
-        </div>
-      </div>
+      <RoutinesSection onStart={(r) => clockIn(r.name, sessionFromRoutine(r))} />
 
       <HeartWeekCard />
 
-      <div className="section-header">{t("Consistency")}</div>
+      <div className="section-header today-section">{t("Consistency")}</div>
       <WorkoutCalendar />
       <ProgressLinks onStrength={() => setTool({ kind: "strength" })} />
 
@@ -665,7 +721,7 @@ export function Train() {
 
       {records.length > 0 && (
         <>
-          <div className="section-header">{t("Personal records")}</div>
+          <div className="section-header today-section">{t("Personal records")}</div>
           <div className="group" data-testid="records">
             {records.slice(0, 6).map((r) => (
               <div className="row with-icon" key={r.exerciseId}>
@@ -696,7 +752,7 @@ export function Train() {
         </>
       )}
 
-      <div className="section-header">{t("History")}</div>
+      <div className="section-header today-section">{t("History")}</div>
       <div className="group">
         {history.length === 0 ? (
           <Empty icon={<History size={28} />}>{t("Your finished workouts will appear here.")}</Empty>

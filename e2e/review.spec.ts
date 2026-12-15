@@ -31,8 +31,8 @@ const top = async (page: Page, sel: string) => (await page.locator(sel).filter({
 
 test("Edit Today: hide a card, move another to the top, and Reset puts it all back", async ({ page }) => {
   const errors = await open(page);
-  await expect(page.locator("[data-tour=water]:visible")).toHaveCount(1);
-  expect(await top(page, "[data-tour=water]")).toBeLessThan(await top(page, "[data-tour=meals]"));
+  await expect(page.locator("[data-testid=water]:visible")).toHaveCount(1);
+  expect(await top(page, "[data-tour=meals]")).toBeLessThan(await top(page, "[data-testid=water]"));
 
   await page.getByTestId("customise-today").click();
   const sheet = page.getByRole("dialog", { name: "Edit Today" });
@@ -41,25 +41,25 @@ test("Edit Today: hide a card, move another to the top, and Reset puts it all ba
   await expect(sheet.getByRole("switch", { name: "Show Meals" })).toHaveCount(0);
   await expect(sheet.getByText("Always on")).toHaveCount(2);
 
-  await sheet.getByRole("switch", { name: "Show Water and progress" }).click();
-  for (let i = 0; i < 6; i++) await sheet.getByRole("button", { name: "Move Meals up" }).click();
+  await sheet.getByRole("switch", { name: "Show Water" }).click();
+  await sheet.getByRole("button", { name: "Move Meals up" }).click();
   await expect(sheet.getByRole("button", { name: "Move Meals up" })).toBeDisabled();
   await sheet.getByRole("button", { name: "Close", exact: true }).click();
 
-  await expect(page.locator("[data-tour=water]:visible")).toHaveCount(0);
+  await expect(page.locator("[data-testid=water]:visible")).toHaveCount(0);
   expect(await top(page, "[data-tour=meals]")).toBeLessThan(await top(page, "[data-tour=log-tiles]"));
 
   // It stays that way after a reload.
   await page.reload();
   await expect(page.locator("[data-tour=meals]:visible")).toBeVisible();
-  await expect(page.locator("[data-tour=water]:visible")).toHaveCount(0);
+  await expect(page.locator("[data-testid=water]:visible")).toHaveCount(0);
 
   // Reset brings back the usual order.
   await page.getByTestId("customise-today").click();
   await page.getByRole("dialog", { name: "Edit Today" }).getByRole("button", { name: "Reset" }).click();
   await page.getByRole("dialog", { name: "Edit Today" }).getByRole("button", { name: "Close", exact: true }).click();
-  await expect(page.locator("[data-tour=water]:visible")).toHaveCount(1);
-  expect(await top(page, "[data-tour=water]")).toBeLessThan(await top(page, "[data-tour=meals]"));
+  await expect(page.locator("[data-testid=water]:visible")).toHaveCount(1);
+  expect(await top(page, "[data-tour=meals]")).toBeLessThan(await top(page, "[data-testid=water]"));
   expect(errors).toEqual([]);
 });
 

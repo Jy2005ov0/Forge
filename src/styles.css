@@ -5917,3 +5917,480 @@ button.day-tile-sub {
   text-overflow: clip;
   overflow-wrap: anywhere;
 }
+
+/* ── Shared page header (1.1.6): title with a control beside it ── */
+.title-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 2px 0 14px;
+}
+.title-line > .large-title {
+  margin: 0;
+  min-width: 0;
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--bg-elev);
+  border: 1px solid var(--card-edge, var(--separator));
+  box-shadow: var(--shadow-card);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--label);
+  white-space: nowrap;
+  flex: none;
+}
+.meal-pick {
+  position: relative;
+  cursor: pointer;
+}
+.meal-pick .meal-dot,
+.meal-pick svg:first-child {
+  flex: none;
+}
+.meal-pick select {
+  appearance: none;
+  -webkit-appearance: none;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  padding: 0;
+  cursor: pointer;
+}
+.meal-pick select:focus-visible {
+  outline: none;
+}
+.meal-pick:focus-within {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+/* ── Food (1.1.6) ── */
+.food-search-row {
+  display: flex;
+  gap: 8px;
+}
+.food-search-row .search {
+  flex: 1;
+  min-width: 0;
+  height: 50px;
+  border-radius: 16px;
+  padding: 0 14px;
+  gap: 10px;
+  background: var(--bg-elev);
+  border: 1.5px solid var(--accent-fill, var(--blue));
+  color: var(--label-2);
+  font-size: 1rem;
+}
+.food-scan {
+  flex: none;
+  width: 50px;
+  height: 50px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  background: var(--accent-fill);
+  color: var(--on-accent, #fff);
+}
+.food-tools {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+.food-tool.card {
+  margin: 0 !important;
+  padding: 12px 4px !important;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--label);
+  text-align: center;
+  line-height: 1.2;
+}
+.food-tool-ic {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--bg-fill-2);
+  color: var(--blue);
+}
+.fits-row {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 0 -16px;
+  padding: 2px 16px 4px;
+  scroll-snap-type: x mandatory;
+}
+.fits-row::-webkit-scrollbar {
+  display: none;
+}
+.fits-card.card {
+  flex: none;
+  width: 156px;
+  margin: 0 !important;
+  padding: 12px !important;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  scroll-snap-align: start;
+}
+.fits-name {
+  font-weight: 700;
+  font-size: 0.9375rem;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-top: 4px;
+}
+.fits-sub {
+  font-size: 0.8125rem;
+  color: var(--label-2);
+}
+/* Food lists: underlined tabs. */
+[data-tour="food-lists"] .list-tabs {
+  gap: 20px;
+  border-bottom: 1px solid var(--separator);
+  margin: 0;
+  padding: 0 4px;
+  mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent 100%);
+}
+[data-tour="food-lists"] .list-tabs button {
+  min-height: 44px;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--label-2);
+}
+[data-tour="food-lists"] .list-tabs button.active {
+  background: none;
+  color: var(--label);
+  box-shadow: inset 0 -3px 0 var(--accent-fill, var(--blue));
+}
+.row.food-row {
+  padding-top: 0;
+  padding-bottom: 0;
+  gap: 8px;
+}
+.food-row-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 8px 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+}
+.food-row-main > .row-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.grade-chip {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.food-quick {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--bg-fill);
+  color: var(--blue);
+}
+
+/* ── Train (1.1.6) ── */
+.kicker {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--blue);
+}
+.tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--bg-fill);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--label-2);
+}
+.train-hero.card {
+  margin-top: 0;
+  padding: 18px !important;
+}
+.train-hero-title {
+  font-size: 1.625rem;
+  font-weight: 800;
+  line-height: 1.15;
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+}
+[data-look="volt"] .train-hero-title {
+  font-family: "Unbounded", system-ui, sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.train-hero-sub {
+  margin-top: 4px;
+  font-size: 0.875rem;
+  color: var(--label-2);
+}
+.train-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.btn.train-start {
+  margin-top: 16px;
+  width: 100%;
+}
+.week-card.card {
+  padding: 14px !important;
+}
+.week-strip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  text-align: center;
+}
+.week-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.week-letter {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--label-2);
+}
+.week-dot {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  background: var(--bg-fill);
+  color: var(--label-3);
+}
+.week-dot.done {
+  background: var(--accent-fill);
+  color: var(--on-accent, #fff);
+}
+.week-dot.planned {
+  background: transparent;
+  border: 2px dashed var(--label-3);
+  color: var(--label-2);
+}
+.week-dot.today {
+  outline: 2px solid var(--accent-fill, var(--blue));
+  outline-offset: 2px;
+}
+.week-stats {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--separator);
+  text-align: center;
+}
+.week-stats .stat {
+  align-items: center;
+}
+.tiles.quick-tiles {
+  margin-top: 0;
+}
+
+/* ── Plan (1.1.6) ── */
+.plan-day-card > .row {
+  gap: 12px;
+}
+.daychip {
+  flex: none;
+  width: 46px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.1;
+}
+.daychip b {
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--label-2);
+}
+.daychip span {
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+[data-look="volt"] .daychip span {
+  font-family: "Unbounded", system-ui, sans-serif;
+  font-weight: 700;
+}
+.daychip.today b {
+  color: var(--blue);
+}
+.plan-day-card.is-today {
+  box-shadow: inset 3px 0 0 var(--accent-fill, var(--blue)), var(--shadow-card);
+}
+.plan-settings .section-header:not(.today-section) {
+  margin-top: 14px;
+}
+.plan-targets.card {
+  padding: 18px !important;
+}
+.plan-donut-row {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.plan-donut {
+  position: relative;
+  width: 132px;
+  height: 132px;
+  flex: none;
+}
+.plan-donut svg {
+  width: 100%;
+  height: 100%;
+}
+.plan-donut-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: 0.75rem;
+}
+.plan-donut-center .big-number {
+  font-size: 1.625rem;
+  line-height: 1;
+}
+.plan-macros {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 10px;
+}
+.plan-why {
+  white-space: normal !important;
+  margin: 14px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--separator);
+}
+@media (max-width: 360px) {
+  .plan-donut {
+    width: 112px;
+    height: 112px;
+  }
+}
+
+/* ── Profile (1.1.6) ── */
+.profile-hero.card {
+  padding: 18px !important;
+}
+.profile-hero-top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.profile-avatar {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex: none;
+}
+.profile-avatar.initial {
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 30% 30%, var(--ember-2, #ff8a3d), var(--ember, #ff3b30));
+  color: #fff;
+  font-size: 1.75rem;
+  font-weight: 800;
+}
+.profile-name {
+  font-size: 1.375rem;
+  font-weight: 800;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+[data-look="volt"] .profile-name {
+  font-family: "Unbounded", system-ui, sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.tag.tag-accent {
+  background: color-mix(in srgb, var(--accent-fill, var(--blue)) 22%, transparent);
+  color: var(--blue);
+}
+.profile-goal {
+  margin-top: 16px;
+}
+.profile-goal-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 0.875rem;
+  margin-bottom: 8px;
+}
+.profile-goal-now {
+  font-size: 1.25rem;
+}
+.profile-hero .bar {
+  height: 8px;
+}
+.profile-hero-stats {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--separator);
+}
+.chips.profile-jump {
+  margin-top: 12px;
+}
+
+/* Today: the old tap-to-drink cup, full width above the tiles. */
+.today .water-card {
+  margin: 0 0 10px !important;
+}

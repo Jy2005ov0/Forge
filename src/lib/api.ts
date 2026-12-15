@@ -70,7 +70,21 @@ export async function lookupBarcode(code: string, signal?: AbortSignal): Promise
   return hasNutrition(p) ? offToFood(p) : null;
 }
 
-export function defaultMeal(d = new Date(), fasting: Profile["fasting"] = getState().profile.fasting): MealType {
+let picked: { meal: MealType; at: number } | null = null;
+/** The meal chosen on the Food tab. It holds for two hours, then the time of day decides again. */
+export function pickMeal(meal: MealType | null) {
+  picked = meal ? { meal, at: Date.now() } : null;
+}
+export function pickedMeal(): MealType | null {
+  return picked && Date.now() - picked.at < 2 * 3600_000 ? picked.meal : null;
+}
+
+export function defaultMeal(when?: Date, fasting: Profile["fasting"] = getState().profile.fasting): MealType {
+  if (!when) {
+    const p = pickedMeal();
+    if (p && mealOptions().some((o) => o.value === p)) return p;
+  }
+  const d = when ?? new Date();
   const h = d.getHours() + d.getMinutes() / 60;
   if (fasting === "ramadan") return h < 6.5 ? "breakfast" : h >= 18.5 && h < 21.5 ? "dinner" : h >= 21.5 ? "snack" : "dinner";
   if (h < 10.5) return "breakfast";
