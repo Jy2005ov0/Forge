@@ -188,11 +188,50 @@ function useWater() {
   return { ml, goal, cup, add, takeBack };
 }
 
-/** Water on Today: the tap-to-drink cup, in its own card above the other tiles. */
+/** Water on Today: the tap-to-drink cup with a big total, a cup-by-cup track and the cup size. */
 export function WaterTile() {
+  useLanguage();
+  const { ml, goal, cup, add, takeBack } = useWater();
+  const [picking, setPicking] = useState(false);
+  const cups = Math.min(12, Math.max(1, Math.round(goal / cup)));
+  const drunk = Math.min(cups, Math.floor(ml / cup + 0.001));
+  const pct = Math.round((ml / goal) * 100);
+  const done = ml >= goal;
+  const leftMl = Math.max(0, goal - ml);
   return (
-    <div className="card water-card">
-      <WaterControl compact />
+    <div className="card water-card" data-testid="water" data-tour="water-cup">
+      <WaterCup cup={cup} onDrink={() => add(cup)} onTakeBack={takeBack} />
+      <div className="water-card-main">
+        <div className="water-card-head">
+          <span className="water-kicker">
+            <Droplet size={13} aria-hidden /> {t("Water")}
+          </span>
+          <span className={`water-pct tabular${done ? " done" : ""}`} aria-hidden>
+            {done ? t("Goal reached") : `${pct}%`}
+          </span>
+        </div>
+        <span className="sr-only">{t("{l} of {goal} L water", { l: litres(ml), goal: litres(goal) })}</span>
+        <div className="water-big tabular" aria-hidden>
+          {litres(ml)}
+          <small> / {litres(goal)} L</small>
+        </div>
+        <div className="water-cups" aria-hidden>
+          {Array.from({ length: cups }, (_, i) => (
+            <i key={i} className={i < drunk ? "full" : undefined} />
+          ))}
+        </div>
+        <div className="water-card-foot">
+          <span>{done ? t("Hold the cup to undo") : t("{ml} ml to go", { ml: leftMl })}</span>
+          <button className="link tap water-cup" onClick={() => setPicking(true)} aria-label={t("Cup size {ml} ml, change", { ml: cup })}>
+            {t("{ml} ml cup", { ml: cup })}
+          </button>
+        </div>
+        {/* For keyboards and screen readers: holding isn't possible there. */}
+        <button className="sr-only focus-show link" onClick={takeBack} disabled={ml <= 0}>
+          {t("Remove {ml} ml of water", { ml: Math.min(cup, ml) || cup })}
+        </button>
+      </div>
+      <CupSheet open={picking} onClose={() => setPicking(false)} cup={cup} onAddOnce={(n) => add(n, false)} />
     </div>
   );
 }

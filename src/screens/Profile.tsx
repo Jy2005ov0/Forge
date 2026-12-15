@@ -509,7 +509,7 @@ export function ProfileScreen({ openSheet }: { openSheet: (k: SheetKind) => void
         </div>
       </div>
 
-      <div className="chips profile-jump" role="navigation" aria-label={t("Profile sections")}>
+      <div className="chips profile-jump" role="group" aria-label={t("Profile sections")}>
         {jumps.map((j) => (
           <button key={j.id} className="chip" onClick={() => document.querySelector(`.page.current [data-jump=${j.id}]`)?.scrollIntoView({ behavior: "smooth", block: "start" })}>
             {j.label}

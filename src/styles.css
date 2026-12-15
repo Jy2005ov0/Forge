@@ -6390,7 +6390,84 @@ button.day-tile-sub {
   margin-top: 12px;
 }
 
-/* Today: the old tap-to-drink cup, full width above the tiles. */
+/* Today: the water card, built around the tap-to-drink cup. */
 .today .water-card {
   margin: 0 0 10px !important;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background:
+    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--water) 16%, transparent), transparent 60%),
+    var(--bg-elev);
+}
+.water-card .water-cup-btn {
+  width: 92px;
+  height: 108px;
+  border-radius: 24px;
+  background: color-mix(in srgb, var(--water) 14%, var(--bg-fill));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--water) 22%, transparent);
+}
+.water-card-main {
+  flex: 1;
+  min-width: 0;
+}
+.water-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.water-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--water);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.water-pct {
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  color: var(--water);
+  background: color-mix(in srgb, var(--water) 14%, transparent);
+}
+.water-pct.done {
+  color: var(--green);
+  background: color-mix(in srgb, var(--green) 14%, transparent);
+}
+.water-big {
+  margin-top: 4px;
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+.water-big small {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--label-2);
+  letter-spacing: 0;
+}
+.water-card .water-cups {
+  margin-top: 8px;
+}
+.water-card .water-cups i {
+  height: 10px;
+}
+.water-card-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 0.8125rem;
+  color: var(--label-2);
+}
+.water-card-foot .water-cup {
+  flex: none;
+  font-size: 0.8125rem;
 }
