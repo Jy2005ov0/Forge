@@ -699,8 +699,9 @@ export function Today({
       <div className="card today-hero">
         {/* The guides point at the gauge and its sum, not the macros: on a small phone the whole
             card and a guide card don't both fit on screen. */}
-        <div data-tour="summary">
-        <div className="hero-row">
+        <div>
+        {/* The guide frames just the ring and its numbers, so its card fits under them on small phones. */}
+        <div className="hero-row" data-tour="summary">
           <div className="stat hero-side">
             <span className="stat-value tabular">{round(eaten.kcal)}</span>
             <span className="stat-label">

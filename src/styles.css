@@ -4795,6 +4795,16 @@ html[data-text="xlarge"] body {
   text-decoration: underline dotted;
   text-underline-offset: 3px;
 }
+/* Long numbers on small phones: the goal drops under the amount instead of spilling. */
+.macro-row .stat-value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  min-width: 0;
+}
+.macro-row .stat-value small {
+  white-space: nowrap;
+}
 .today-hero .macro-row {
   padding-top: 12px;
   border-top: 1px solid var(--separator);
@@ -4931,9 +4941,13 @@ html[data-text="xlarge"] body {
   margin-top: 1px;
 }
 .meal-row .meal-head > .meal-empty {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 45%;
   margin: 0;
   color: var(--label-2);
+  white-space: normal;
+  text-align: right;
 }
 .meal-empty .link {
   font-size: 0.875rem;
