@@ -813,8 +813,23 @@ export function Today({
                             {budget > 0 ? ` / ${budget}` : ""} kcal
                           </span>
                         </span>
-                        {list.length > 0 && (
+                        {list.length > 0 ? (
                           <span className="meal-foods">{list.map((e) => e.name).join(", ")}</span>
+                        ) : (
+                          // Nothing logged: a quiet second line (or a one-tap copy of yesterday's) under the name.
+                          <span className="meal-empty">
+                            {canCopy ? (
+                              <button
+                                className="link"
+                                onClick={() => copyYesterday(m)}
+                                aria-label={t("Copy yesterday's {meal}", { meal: mealLabel(m) })}
+                              >
+                                {t("Copy yesterday")}
+                              </button>
+                            ) : (
+                              t("Nothing yet")
+                            )}
+                          </span>
                         )}
                       </span>
                     </>
@@ -833,22 +848,7 @@ export function Today({
                             <ChevronRight size={16} className="chev meal-chev" aria-hidden />
                           </button>
                         ) : (
-                          <div className="meal-head">
-                            {head}
-                            <span className="meal-empty">
-                              {canCopy ? (
-                                <button
-                                  className="link"
-                                  onClick={() => copyYesterday(m)}
-                                  aria-label={t("Copy yesterday's {meal}", { meal: mealLabel(m) })}
-                                >
-                                  {t("Copy yesterday")}
-                                </button>
-                              ) : (
-                                t("Nothing yet")
-                              )}
-                            </span>
-                          </div>
+                          <div className="meal-head">{head}</div>
                         )}
                         <button className="meal-add" onClick={() => go("food")} aria-label={t("Add to {meal}", { meal: mealLabel(m) })}>
                           <Plus size={20} aria-hidden />

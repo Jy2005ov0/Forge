@@ -4805,6 +4805,13 @@ html[data-text="xlarge"] body {
 .macro-row .stat-value small {
   white-space: nowrap;
 }
+.macro-row .stat-label {
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.macro-row .macro-over {
+  white-space: nowrap;
+}
 .today-hero .macro-row {
   padding-top: 12px;
   border-top: 1px solid var(--separator);
@@ -4940,14 +4947,12 @@ html[data-text="xlarge"] body {
   text-overflow: ellipsis;
   margin-top: 1px;
 }
-.meal-row .meal-head > .meal-empty {
-  flex: 0 1 auto;
-  min-width: 0;
-  max-width: 45%;
-  margin: 0;
+.meal-text > .meal-empty {
   color: var(--label-2);
-  white-space: normal;
-  text-align: right;
+}
+.meal-empty .link {
+  padding: 4px 0;
+  margin: -4px 0;
 }
 .meal-empty .link {
   font-size: 0.875rem;
@@ -5963,6 +5968,7 @@ button.day-tile-sub {
 }
 .title-line > .pill {
   min-width: 0;
+  flex: 0 1 auto;
 }
 
 .pill {
