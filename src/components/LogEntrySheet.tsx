@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Trash2 } from "lucide-react";
 import { t, useLanguage } from "../i18n";
 import { mealLabel, mealOptions } from "../lib/api";
@@ -17,13 +17,17 @@ export function deleteLogEntry(e: LogEntry) {
 /** Fix a food you logged by mistake: change the amount, move it to another meal, or delete it. */
 export function LogEntrySheet({ entry, onClose }: { entry: LogEntry | null; onClose: () => void }) {
   useLanguage();
-  const [grams, setGrams] = useState(0);
-  const [meal, setMeal] = useState<MealType>("breakfast");
-  useEffect(() => {
-    if (!entry) return;
-    setGrams(Math.round(entry.grams));
-    setMeal(entry.meal);
-  }, [entry]);
+  const [grams, setGrams] = useState(() => (entry ? Math.round(entry.grams) : 0));
+  const [meal, setMeal] = useState<MealType>(entry?.meal ?? "breakfast");
+  // A new food opened: take its amount and meal straight away, so the sheet never shows 0 g first.
+  const [shownFor, setShownFor] = useState(entry);
+  if (entry !== shownFor) {
+    setShownFor(entry);
+    if (entry) {
+      setGrams(Math.round(entry.grams));
+      setMeal(entry.meal);
+    }
+  }
 
   const valid = grams >= 1 && grams <= 5000;
   const kcal = entry && valid ? (entry.nutrients.kcal * grams) / entry.grams : 0;
