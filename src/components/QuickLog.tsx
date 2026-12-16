@@ -8,7 +8,7 @@ import { actions, todayKey, useStore } from "../lib/store";
 import { useWorldFoods } from "../lib/usda";
 import { canListen, listenOnce, matchSpoken, parseSpoken } from "../lib/voice";
 import type { Food, MealType } from "../lib/types";
-import { NumberInput, Segmented, Sheet, haptic, showToast } from "./ui";
+import { NumberInput, Segmented, Sheet, haptic, showToast, useResetOnOpen } from "./ui";
 import { FoodIcon } from "./FoodIcon";
 
 /** Log calories without looking up a food: just a number (and macros if known). */
@@ -20,15 +20,14 @@ export function QuickAddSheet({ open, onClose }: { open: boolean; onClose: () =>
   const [carbs, setCarbs] = useState(0);
   const [fat, setFat] = useState(0);
   const [meal, setMeal] = useState<MealType>(defaultMeal());
-  useEffect(() => {
-    if (!open) return;
+  useResetOnOpen(open, () => {
     setName("");
     setKcal(0);
     setProtein(0);
     setCarbs(0);
     setFat(0);
     setMeal(defaultMeal());
-  }, [open]);
+  });
   const valid = kcal > 0 && kcal <= 5000;
   const add = () => {
     actions.addLog([
@@ -91,12 +90,13 @@ export function VoiceLogSheet({ open, onClose }: { open: boolean; onClose: () =>
   const [micOk, setMicOk] = useState(false);
   const [meal, setMeal] = useState<MealType>(defaultMeal());
   const [matches, setMatches] = useState<Match[]>([]);
-  useEffect(() => {
-    if (!open) return;
+  useResetOnOpen(open, () => {
     setText("");
     setMatches([]);
     setMeal(defaultMeal());
-    canListen().then(setMicOk);
+  });
+  useEffect(() => {
+    if (open) canListen().then(setMicOk);
   }, [open]);
 
   const understand = (said: string) => {

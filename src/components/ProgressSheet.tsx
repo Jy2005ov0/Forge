@@ -10,7 +10,7 @@ import { bmiWords } from "../lib/recommend";
 import { actions, useStore, useTodayKey } from "../lib/store";
 import { DayBars, WeightChart } from "./Charts";
 import { BodySection } from "./BodySection";
-import { Bar, NumberInput, Sheet, haptic, showToast } from "./ui";
+import { Bar, NumberInput, Sheet, haptic, showToast, useResetOnOpen } from "./ui";
 
 export function ProgressSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   useLanguage();
@@ -30,12 +30,7 @@ export function ProgressSheet({ open, onClose }: { open: boolean; onClose: () =>
   }, [cycleShown, periods, profile.cycle.periodDays]);
   const [kg, setKg] = useState(String(profile.weightKg));
 
-  useEffect(() => {
-    if (open) {
-      setKg(String(profile.weightKg));
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
+  useResetOnOpen(open, () => setKg(String(profile.weightKg)));
 
   const week = useMemo(() => [...Array(7).keys()].map((i) => addDays(today, i - 6)), [today]);
   const statsFor = (date: string) => days.find((d) => d.id === date);

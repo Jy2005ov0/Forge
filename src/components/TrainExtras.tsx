@@ -18,7 +18,7 @@ import type { Exercise, Routine, RoutineItem, SessionExercise } from "../lib/typ
 import { TrendChart } from "./Charts";
 import { ExerciseLibrary } from "./ExerciseLibrary";
 import { ExerciseThumb } from "./ExercisePicture";
-import { Empty, NumberInput, Segmented, Sheet, Stepper, Switch, haptic, showToast, useNow } from "./ui";
+import { Empty, NumberInput, Segmented, Sheet, Stepper, Switch, haptic, showToast, useNow, useResetOnOpen } from "./ui";
 
 // ── Gym tools: plate calculator, one-rep max, warm-ups ──
 
@@ -30,9 +30,9 @@ export function GymToolsSheet({ open, onClose, initialKg }: { open: boolean; onC
   const [kg, setKg] = useState(initialKg || 60);
   const [bar, setBar] = useState<"20" | "15" | "10">("20");
   const [reps, setReps] = useState(5);
-  useEffect(() => {
-    if (open && initialKg) setKg(initialKg);
-  }, [open, initialKg]);
+  useResetOnOpen(open, () => {
+    if (initialKg) setKg(initialKg);
+  });
   const barKg = Number(bar);
   const plates = platesFor(kg, barKg);
   const max = oneRepMax(kg, reps);
@@ -166,11 +166,10 @@ export function RoutineEditor({ open, onClose, routine }: { open: boolean; onClo
   const [name, setName] = useState("");
   const [items, setItems] = useState<(RoutineItem & { linked?: boolean })[]>([]);
   const [picking, setPicking] = useState(false);
-  useEffect(() => {
-    if (!open) return;
+  useResetOnOpen(open, () => {
     setName(routine?.name ?? "");
     setItems((routine?.items ?? []).map((it, i, all) => ({ ...it, linked: !!it.group && all[i - 1]?.group === it.group })));
-  }, [open, routine]);
+  });
   const add = (ex: Exercise) => setItems((list) => [...list, { exerciseId: ex.id, name: ex.name, kind: ex.kind, met: ex.met, sets: 3, reps: "8–12", minutes: ex.kind === "cardio" ? 20 : undefined }]);
   const valid = name.trim() && items.length > 0;
   return (

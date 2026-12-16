@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { motion } from "motion/react";
 import { Dumbbell, Info, Salad, Target } from "lucide-react";
 import { t, useLanguage } from "../i18n";
@@ -6,7 +6,7 @@ import { SPLITS } from "../lib/fitness";
 import { round } from "../lib/nutrition";
 import { BMI_BANDS, bodyCheck } from "../lib/recommend";
 import { actions, useStore } from "../lib/store";
-import { SPRING, Sheet, haptic, showToast } from "./ui";
+import { SPRING, Sheet, haptic, showToast, useResetOnOpen } from "./ui";
 
 const GAUGE_MIN = 15;
 const GAUGE_MAX = 35;
@@ -64,13 +64,11 @@ export function BodyCheckSheet({ open, onClose }: { open: boolean; onClose: () =
   const [height, setHeight] = useState(String(profile.heightCm));
   const [weight, setWeight] = useState(String(profile.weightKg));
 
-  useEffect(() => {
-    if (open) {
-      setHeight(String(profile.heightCm));
-      setWeight(String(profile.weightKg));
-    }
-    // Refill from the profile each time the sheet opens, not on every profile change.
-  }, [open]);
+  // Refill from the profile each time the sheet opens, not on every profile change.
+  useResetOnOpen(open, () => {
+    setHeight(String(profile.heightCm));
+    setWeight(String(profile.weightKg));
+  });
 
   const h = parseFloat(height.replace(",", "."));
   const w = parseFloat(weight.replace(",", "."));

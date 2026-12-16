@@ -47,9 +47,6 @@ export function BarcodeSheet({ open, onClose, onFound, onNewFood }: { open: bool
   // Live camera scanning while the sheet is open.
   useEffect(() => {
     if (!open) return;
-    setStatus({ kind: "scanning" });
-    setCode("");
-    seen.current = "";
     let stop = () => {};
     let cancelled = false;
     (async () => {
@@ -73,6 +70,11 @@ export function BarcodeSheet({ open, onClose, onFound, onNewFood }: { open: bool
     return () => {
       cancelled = true;
       stop();
+      // Start fresh next time. (Cleared on close, not on open, so it can't wipe a number
+      // typed the moment the sheet appears.)
+      setStatus({ kind: "scanning" });
+      setCode("");
+      seen.current = "";
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);

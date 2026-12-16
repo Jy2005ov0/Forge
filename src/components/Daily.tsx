@@ -5,7 +5,7 @@ import { round } from "../lib/nutrition";
 import { DEFAULT_STEP_GOAL, enableSteps, stepKcal, stepsSupported } from "../lib/steps";
 import { actions, uid, useStore } from "../lib/store";
 import type { Supplement } from "../lib/types";
-import { Ring, Sheet, Switch, haptic, showToast } from "./ui";
+import { Ring, Sheet, Switch, haptic, showToast, useResetOnOpen } from "./ui";
 import { SleepClock, clockLabel, durationLabel, sleepMinutes, toHHMM } from "./SleepClock";
 
 /**
@@ -298,13 +298,11 @@ export function SupplementsSheet({ open, onClose }: { open: boolean; onClose: ()
   const [name, setName] = useState("");
   const [dose, setDose] = useState("");
   const [time, setTime] = useState("08:00");
-  useEffect(() => {
-    if (open) {
-      setName("");
-      setDose("");
-      setTime("08:00");
-    }
-  }, [open]);
+  useResetOnOpen(open, () => {
+    setName("");
+    setDose("");
+    setTime("08:00");
+  });
   const add = () => {
     const existing = list.find((x) => x.name.toLowerCase() === name.trim().toLowerCase());
     const item: Supplement = existing

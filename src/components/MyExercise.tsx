@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Check } from "lucide-react";
 import { t, useLanguage } from "../i18n";
 import { exLabel } from "../i18n/exercises";
@@ -8,7 +8,7 @@ import { kcalFor } from "../lib/fitness";
 import { round } from "../lib/nutrition";
 import { actions, uid, useStore } from "../lib/store";
 import type { Exercise } from "../lib/types";
-import { Segmented, Sheet, haptic } from "./ui";
+import { Segmented, Sheet, haptic, useResetOnOpen } from "./ui";
 
 type Target = MuscleGroup | "full";
 
@@ -80,10 +80,11 @@ export function MyExerciseSheet({
 }) {
   useLanguage();
   const weight = useStore((s) => s.profile.weightKg);
-  const [d, setD] = useState<Draft>(blank());
-  useEffect(() => {
-    if (open) setD(editing ? draftOf(editing) : { ...blank(initialName?.trim() ?? ""), target: initialGroup ?? "chest" });
-  }, [open, editing, initialName, initialGroup]);
+  const fresh = (): Draft => (editing ? draftOf(editing) : { ...blank(initialName?.trim() ?? ""), target: initialGroup ?? "chest" });
+  const [d, setD] = useState<Draft>(() => (open ? fresh() : blank()));
+  // Filled in as the sheet opens (not in an effect after it shows), so typing straight away
+  // can't end up added onto the old name.
+  useResetOnOpen(open, () => setD(fresh()));
   const set = (p: Partial<Draft>) => setD((x) => ({ ...x, ...p }));
 
   const name = d.name.trim().replace(/\s+/g, " ");

@@ -26,7 +26,7 @@ import { defaultMeal, mealLabel } from "../lib/api";
 import { round, scale } from "../lib/nutrition";
 import { motion, useReducedMotion } from "motion/react";
 import { FoodIcon } from "./FoodIcon";
-import { Sheet, Stepper, Switch, haptic, showToast } from "./ui";
+import { Sheet, Stepper, Switch, haptic, showToast, useResetOnOpen } from "./ui";
 
 const shortDate = (key: string) => {
   const [y, m, d] = key.split("-").map(Number);
@@ -45,13 +45,12 @@ export function PinSheet({ open, mode, onClose, onDone }: { open: boolean; mode:
   const [first, setFirst] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [forgot, setForgot] = useState(false);
-  useEffect(() => {
-    if (!open) return;
+  useResetOnOpen(open, () => {
     setForgot(false);
     setDigits("");
     setFirst(null);
     setError("");
-  }, [open]);
+  });
 
   const done = async (pin: string) => {
     if (mode === "unlock") {

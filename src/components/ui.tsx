@@ -594,3 +594,15 @@ export function useShowMore<T>(list: T[], page = 60): [T[], ReactNode] {
   }, [count, list.length, page]);
   return [list.slice(0, count), count < list.length ? <div ref={sentinel} aria-hidden style={{ height: 1 }} /> : null];
 }
+
+/**
+ * Runs `reset` as a sheet opens, while it renders (before it is shown), so a field it clears
+ * can never wipe what someone types the moment the sheet appears (an effect runs after paint).
+ */
+export function useResetOnOpen(open: boolean, reset: () => void) {
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) reset();
+  }
+}

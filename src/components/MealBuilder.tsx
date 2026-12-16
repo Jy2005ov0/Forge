@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Plus, Search, Trash2, UtensilsCrossed } from "lucide-react";
 import { FOODS } from "../data/foods";
 import { useUsda, useWorldFoods } from "../lib/usda";
@@ -8,7 +8,7 @@ import { healthReport, round, scale, searchFoods, suitability, sum, targets } fr
 import { actions, todayKey, uid, useStore } from "../lib/store";
 import type { CustomMeal, Food, MealType } from "../lib/types";
 import { useTodayTotals } from "./FoodSheet";
-import { Empty, HealthCard, MacroBars, Segmented, Sheet, Stepper, SuitabilityCard, haptic, showToast } from "./ui";
+import { Empty, HealthCard, MacroBars, Segmented, Sheet, Stepper, SuitabilityCard, haptic, showToast, useResetOnOpen } from "./ui";
 import { recipeFood, recipeTotals } from "../lib/recipe";
 import { FoodIcon } from "./FoodIcon";
 
@@ -25,14 +25,12 @@ export function MealBuilder({ open, onClose, initial }: { open: boolean; onClose
   // One id per opening, so saving again updates the same meal instead of adding a copy.
   const [mealId, setMealId] = useState(() => initial?.id ?? uid());
 
-  useEffect(() => {
-    if (open) {
-      setMealId(initial?.id ?? uid());
-      setName(initial?.name ?? "");
-      setItems(initial?.items ?? []);
-      setMeal(defaultMeal());
-    }
-  }, [open, initial]);
+  useResetOnOpen(open, () => {
+    setMealId(initial?.id ?? uid());
+    setName(initial?.name ?? "");
+    setItems(initial?.items ?? []);
+    setMeal(defaultMeal());
+  });
 
   const total = useMemo(() => sum(items.map((i) => scale(i.per100, i.grams))), [items]);
   const tg = targets(profile);
@@ -147,9 +145,7 @@ export function FoodPicker({ open, onClose, onPick }: { open: boolean; onClose: 
   useLanguage();
   const customFoods = useStore((s) => s.customFoods);
   const [q, setQ] = useState("");
-  useEffect(() => {
-    if (open) setQ("");
-  }, [open]);
+  useResetOnOpen(open, () => setQ(""));
   const usda = useUsda();
   const world = useWorldFoods();
   const all = useMemo(() => [...customFoods, ...FOODS, ...world], [customFoods, world]);
@@ -184,9 +180,7 @@ export function CustomFoodSheet({ open, onClose }: { open: boolean; onClose: () 
   useLanguage();
   const blank = { name: "", serving: "100", kcal: "", protein: "", carbs: "", fat: "", sugar: "", fiber: "", satFat: "", sodium: "" };
   const [v, setV] = useState(blank);
-  useEffect(() => {
-    if (open) setV(blank);
-  }, [open]);
+  useResetOnOpen(open, () => setV(blank));
   const set = (k: keyof typeof blank) => (e: React.ChangeEvent<HTMLInputElement>) => setV((x) => ({ ...x, [k]: e.target.value }));
   const n = (s: string) => Math.max(0, parseFloat(s) || 0);
   const g = n(v.serving);
@@ -269,14 +263,12 @@ export function RecipeBuilder({ open, onClose }: { open: boolean; onClose: () =>
   const [portions, setPortions] = useState(4);
   const [cooked, setCooked] = useState("");
   const [picking, setPicking] = useState(false);
-  useEffect(() => {
-    if (open) {
-      setName("");
-      setItems([]);
-      setPortions(4);
-      setCooked("");
-    }
-  }, [open]);
+  useResetOnOpen(open, () => {
+    setName("");
+    setItems([]);
+    setPortions(4);
+    setCooked("");
+  });
   const recipe = { name: name.trim() || t("My recipe"), items, portions, cookedG: Number(cooked) || undefined };
   const r = recipeTotals(recipe);
   const save = () => {

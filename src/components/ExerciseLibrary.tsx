@@ -9,7 +9,7 @@ import { round } from "../lib/nutrition";
 import { confirmDialog } from "../lib/platform";
 import { actions, useStore } from "../lib/store";
 import type { Exercise } from "../lib/types";
-import { Segmented, Sheet, Stepper, useShowMore } from "./ui";
+import { Segmented, Sheet, Stepper, useShowMore, useResetOnOpen } from "./ui";
 import { ExerciseHero, ExerciseThumb } from "./ExercisePicture";
 import { MyExerciseSheet } from "./MyExercise";
 
@@ -37,12 +37,10 @@ export function ExerciseLibrary({
   const [editor, setEditor] = useState<{ editing: Exercise | null; name: string } | null>(null);
   const [minutes, setMinutes] = useState(30);
 
-  useEffect(() => {
-    if (open) {
-      setQ("");
-      setDetail(null);
-    }
-  }, [open]);
+  useResetOnOpen(open, () => {
+    setQ("");
+    setDetail(null);
+  });
   useEffect(() => setGroup("All"), [kind]);
 
   // Search finds an exercise by its English name and by its name in the app's language.
