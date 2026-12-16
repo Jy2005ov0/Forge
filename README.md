@@ -4,8 +4,10 @@
 
 **Forge** is a training-record app that also counts your calories. It takes everything from the best gym apps (the recovery map of Fitbod, the program library of Boostcamp, the training blocks of RP Hypertrophy, the fast logging of Strong and Hevy) and puts it next to a full calorie, food and health tracker, in English, Malay and Chinese.
 
-**New in 1.1** (latest: [v1.1.7](https://github.com/Jy2005ov0/Forge/releases/latest))
+**New in 1.1** (latest: [v1.1.8](https://github.com/Jy2005ov0/Forge/releases/latest))
 
+- **One layout, two looks (1.1.8):** Volt and Ember now share the same layout (Train's tools as tiles, the same tab bar and spacing) and differ only in colour and type. Notes and text never sit flush against the button, field or card under them.
+- **Checked in every language (1.1.8):** the UI scan also covers Ember and flags anything cramped anywhere on a page or sheet, and a new crawl (`e2e/crawl.spec.ts`) taps every button in Chinese and Malay and checks each sheet it opens.
 - **A calmer first day (1.1.7):** the "New here?" tip is one line with **Show me** and ✕, and stops by itself after three visits. Until the first food is logged the empty protein, carbs and fat bars stay out of the way, so **Log food** is on screen even on a small phone. The **?** button steps aside while you scroll instead of covering a meal's **+**, and Today opens at the top after setup.
 - **Meal ideas that fit the meal (1.1.7):** Food's ideas use this meal's share of what's left ("Ideas for lunch · about 580 kcal"), not the whole day's, and never suggest a plate well over it. Long food names get two lines, so the different "Nasi lemak (with…)" dishes can be told apart.
 - **Your goal, your call (1.1.7):** setup no longer pre-picks a goal, and losing or gaining asks for an optional goal weight with the healthy range for your height ("e.g. 57 kg"). Nothing is set for you: Profile offers **Set a goal weight** instead. Everyday screens describe BMI kindly ("Just above healthy (Asian scale)", "Above healthy"); the body check keeps the medical terms.

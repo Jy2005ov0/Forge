@@ -598,6 +598,7 @@ export const FORGE: AreaDict = {
     "Above healthy": "Melebihi sihat",
     "Well above healthy": "Jauh melebihi sihat",
     "e.g. {kg}": "cth. {kg}",
+    "Training days this year": "Hari latihan tahun ini",
   },
   zh: {
     "Worked recently: {list}": "最近练过:{list}",
@@ -1194,5 +1195,6 @@ export const FORGE: AreaDict = {
     "Above healthy": "高于健康范围",
     "Well above healthy": "远高于健康范围",
     "e.g. {kg}": "例如 {kg}",
+    "Training days this year": "今年的训练日",
   },
 };

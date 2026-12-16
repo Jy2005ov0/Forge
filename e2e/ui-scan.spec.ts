@@ -10,10 +10,20 @@ import { fakeMapTiles } from "./support/mapTiles";
 
 const DEVICES = ["iPhone SE", "iPhone 14", "iPhone 15 Pro Max", "Pixel 7", "Galaxy S9+"] as const;
 const SCHEMES = ["light", "dark"] as const;
+// Both looks share one layout; Ember is scanned too so a look-only rule can't break it.
+const LOOKS = ["volt", "ember"] as const;
 
-async function scan(browser: Browser, device: (typeof DEVICES)[number], scheme: (typeof SCHEMES)[number]) {
+async function scan(browser: Browser, device: (typeof DEVICES)[number], scheme: (typeof SCHEMES)[number], look: (typeof LOOKS)[number] = "volt") {
   const issues: Issue[] = [];
   const ctx = await browser.newContext({ ...devices[device], colorScheme: scheme, locale: "en-MY", timezoneId: "Asia/Kuala_Lumpur", baseURL: test.info().project.use.baseURL });
+  if (look !== "volt")
+    await ctx.addInitScript((l) => {
+      try {
+        if (!localStorage.getItem("calories-detector:v1")) localStorage.setItem("calories-detector:v1", JSON.stringify({ look: l }));
+      } catch {
+        // about:blank and other frames without storage
+      }
+    }, look);
   // The run map's street tiles, as on a phone with internet (stand-ins here).
   await fakeMapTiles(ctx);
   const page = await ctx.newPage();
@@ -31,6 +41,7 @@ async function scan(browser: Browser, device: (typeof DEVICES)[number], scheme: 
 
   // ── First launch ───────────────────────────────────
   await page.goto("/");
+  await expect(page.locator("html")).toHaveAttribute("data-look", look);
   await audit(page, "Intro guide · page 1", issues);
   for (let i = 2; i <= 3; i++) {
     await page.getByRole("button", { name: "Next" }).click();
@@ -360,18 +371,19 @@ async function scan(browser: Browser, device: (typeof DEVICES)[number], scheme: 
   return issues;
 }
 
+for (const look of LOOKS)
 for (const device of DEVICES) {
   for (const scheme of SCHEMES) {
-    test(`UI scan · ${device} · ${scheme}`, async ({ browser }, info) => {
+    test(`UI scan · ${device} · ${scheme}${look === "volt" ? "" : ` · ${look}`}`, async ({ browser }, info) => {
       test.skip(info.project.name !== "iPhone 14", "the scan covers every device itself");
       test.setTimeout(600_000);
-      const issues = await scan(browser, device, scheme);
+      const issues = await scan(browser, device, scheme, look);
       const blocking = issues.filter((i) => i.kind !== "tap-target-small");
       await info.attach("ui-issues.json", { body: JSON.stringify(issues, null, 2), contentType: "application/json" });
       if (process.env.SCAN_REPORT) {
         const fs = await import("node:fs");
         fs.mkdirSync(process.env.SCAN_REPORT, { recursive: true });
-        fs.writeFileSync(`${process.env.SCAN_REPORT}/${device.replace(/\W/g, "")}-${scheme}.json`, JSON.stringify(issues, null, 2));
+        fs.writeFileSync(`${process.env.SCAN_REPORT}/${device.replace(/\W/g, "")}-${scheme}-${look}.json`, JSON.stringify(issues, null, 2));
       }
       expect(blocking, blocking.map((i) => `[${i.screen}] ${i.kind}: ${i.detail}`).join("\n")).toEqual([]);
     });

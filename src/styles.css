@@ -4429,43 +4429,6 @@ html[data-text="xlarge"] body {
   letter-spacing: 0.12em;
 }
 
-/* The floating dock. */
-[data-look="volt"] .tabbar {
-  left: 12px;
-  right: 12px;
-  bottom: calc(10px + var(--safe-bottom));
-  height: 64px;
-  padding-bottom: 0;
-  border-radius: 26px;
-  border: 1px solid var(--separator);
-  box-shadow: 0 12px 32px rgba(5, 8, 20, 0.28);
-  max-width: 560px;
-  margin: 0 auto;
-}
-[data-look="volt"] .tabbar-inner {
-  height: 64px;
-  padding: 0 6px;
-}
-[data-look="volt"] .tab {
-  font-weight: 600;
-  z-index: 0;
-}
-[data-look="volt"] .tab.active {
-  color: var(--label);
-}
-[data-look="volt"] .tab.active::after {
-  content: "";
-  position: absolute;
-  bottom: 6px;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--ring);
-}
-[data-look="volt"] .tab .live-dot {
-  top: 10px;
-}
-
 /* Segmented controls and checks. */
 [data-look="volt"] .segmented {
   border-radius: 12px;
@@ -4492,7 +4455,7 @@ html[data-text="xlarge"] body {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
-  margin-bottom: 12px;
+  margin: 10px 0 12px;
 }
 .look-card {
   display: flex;
@@ -4536,94 +4499,10 @@ html[data-text="xlarge"] body {
   white-space: normal;
 }
 
-/* ── Volt, calm: room to breathe, one accent, quiet icons ── */
-[data-look="volt"] .subtitle.screen-intro {
-  display: none;
-}
+/* ── Volt: same layout as Ember; only type and colour differ ── */
 [data-look="volt"] .large-title {
   font-size: 1.625rem;
   font-weight: 600;
-  margin: 10px 0 18px;
-}
-[data-look="volt"] .card,
-[data-look="volt"] .tile {
-  padding: 20px;
-}
-[data-look="volt"] .card + .card,
-[data-look="volt"] .screen > .card {
-  margin-top: 16px;
-}
-[data-look="volt"] .section-header {
-  margin-top: 30px;
-  color: var(--label-2);
-}
-/* Icons: quiet and monochrome; colour is kept for the accent. */
-[data-look="volt"] .icon-tile {
-  background: var(--bg-fill) !important;
-  color: var(--label) !important;
-}
-[data-look="volt"] .forge-hero .icon-tile {
-  background: rgba(11, 16, 32, 0.1) !important;
-  color: var(--on-accent) !important;
-}
-/* Train's tools: one clean list instead of a grid of tiles. */
-[data-look="volt"] .tiles {
-  grid-template-columns: 1fr !important;
-  gap: 0;
-  background: var(--bg-elev);
-  border: 1px solid var(--card-edge);
-  border-radius: var(--radius-lg);
-  overflow: hidden;
-  margin-top: 16px !important;
-}
-[data-look="volt"] .tiles > .tile {
-  flex-direction: row;
-  align-items: center;
-  gap: 14px;
-  border: 0;
-  border-radius: 0;
-  padding: 14px 18px;
-  min-height: 0;
-  background: transparent;
-}
-[data-look="volt"] .tiles > .tile + .tile {
-  border-top: 1px solid var(--separator);
-}
-[data-look="volt"] .tiles > .tile .tile-sub {
-  margin-top: 1px;
-}
-[data-look="volt"] .tiles > .tile::after {
-  content: "›";
-  margin-left: auto;
-  font-size: 1.375rem;
-  color: var(--label-3);
-}
-/* Food's four tools: a 2×2 grid, so the food list still starts on screen on small phones. */
-[data-look="volt"] .tiles.four {
-  grid-template-columns: 1fr 1fr !important;
-}
-[data-look="volt"] .tiles.four > .tile {
-  gap: 10px;
-  padding: 12px 14px;
-  text-align: left;
-}
-[data-look="volt"] .tiles.four > .tile + .tile {
-  border-top: 0;
-}
-[data-look="volt"] .tiles.four > .tile:nth-child(n + 3) {
-  border-top: 1px solid var(--separator);
-}
-[data-look="volt"] .tiles.four > .tile:nth-child(odd) {
-  border-right: 1px solid var(--separator);
-}
-[data-look="volt"] .tiles.four > .tile::after {
-  content: none;
-}
-[data-look="volt"] .tiles.four .tile-title {
-  font-size: 0.9375rem;
-  line-height: 1.2;
-  min-width: 0;
-  overflow-wrap: anywhere;
 }
 /* Quieter calorie card numbers. */
 [data-look="volt"] .stat-label {
@@ -4634,10 +4513,6 @@ html[data-text="xlarge"] body {
 @media (max-width: 380px) {
   .macro-row {
     gap: 10px;
-  }
-  [data-look="volt"] .card,
-  [data-look="volt"] .tile {
-    padding: 14px;
   }
   [data-look="volt"] .heat-title {
     font-size: 1.125rem;
@@ -6596,4 +6471,13 @@ html[data-text] .tab-tip-show {
 }
 .week-empty {
   margin: 10px 2px 0;
+}
+
+/* Breathing room: a note or text block is never flush against the button, card or list after it. */
+:is(.footnote, p.muted, .callout) + :is(.btn, .group, .card, .tiles, .look-picker, .segmented, .chips, .search) {
+  margin-top: 12px;
+}
+.group + :is(.look-picker, .card, .tiles),
+.card + :is(.group, .tiles, .look-picker) {
+  margin-top: 12px;
 }

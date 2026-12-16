@@ -517,7 +517,7 @@ function DayCard({
                   + {d.cardio}
                 </div>
               )}
-              <button className="btn" style={{ marginTop: 6 }} onClick={onStart}>
+              <button className="btn" style={{ marginTop: 12 }} onClick={onStart}>
                 <LogIn size={18} /> {tr("Clock in & start")}
               </button>
             </div>

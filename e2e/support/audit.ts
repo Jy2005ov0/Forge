@@ -92,7 +92,7 @@ export async function audit(page: Page, screen: string, issues: Issue[]) {
     };
     // Areas that scroll sideways on purpose.
     // (and the run map, whose street tiles run past its edges by design).
-    const sideScroll = (el: Element) => !!el.closest(".chips, .list-tabs, .intro-viewport, .run-map");
+    const sideScroll = (el: Element) => !!el.closest(".chips, .list-tabs, .intro-viewport, .run-map, .year-scroll");
 
     if (document.documentElement.scrollWidth > vw + 1) out.push({ kind: "page-overflow", detail: `page is ${document.documentElement.scrollWidth}px wide on a ${vw}px screen` });
 
@@ -108,6 +108,49 @@ export async function audit(page: Page, screen: string, issues: Issue[]) {
       if (he.scrollWidth > he.clientWidth + 10 && !el.querySelector(".chips, .list-tabs") && cs.overflowX === "visible" && he.clientWidth > 0 && !["svg", "path", "circle"].includes(el.tagName.toLowerCase())) {
         out.push({ kind: "spills", detail: `${desc(el)} content ${he.scrollWidth}px in ${he.clientWidth}px box` });
       }
+    }
+
+    // Things stacked with no breathing room: text right against a button, field group or card,
+    // or two separate cards touching. (Rows inside one card are meant to touch.)
+    const painted = (el: Element | null): boolean => {
+      if (!el) return false;
+      const pr = el.getBoundingClientRect();
+      if (pr.width < 1 || pr.height < 1) return false;
+      const cs = getComputedStyle(el);
+      return (cs.backgroundColor !== "rgba(0, 0, 0, 0)" && cs.backgroundColor !== "transparent") || parseFloat(cs.borderTopWidth) > 0 || cs.boxShadow !== "none";
+    };
+    // A box, or a wrapper whose first/last child is one (a grid of cards).
+    const boxTop = (el: Element) => painted(el) || painted(el.firstElementChild);
+    const boxBottom = (el: Element) => painted(el) || painted(el.lastElementChild);
+    const texty = (el: Element) => el.matches("p, .footnote, .callout, h2, h3, .section-header") && !el.matches("button, .btn") && !painted(el);
+    const insideCard = (el: Element) => painted(el.parentElement) || !!el.parentElement?.closest(".group, .card, .row, .seg, .chips, .tabbar, .nav-bar, svg");
+    // The whole current page or open sheet, scrolled-off parts included.
+    const rendered = (el: Element) => {
+      const r = el.getBoundingClientRect();
+      if (r.width < 1 || r.height < 1) return false;
+      for (let e: Element | null = el; e; e = e.parentElement) {
+        const cs = getComputedStyle(e);
+        if (cs.display === "none" || cs.visibility === "hidden" || Number(cs.opacity) === 0 || e.getAttribute("aria-hidden") === "true") return false;
+      }
+      return true;
+    };
+    const dialogs = Array.from(document.querySelectorAll('[role="dialog"]')).filter(rendered);
+    const root = dialogs.at(-1) ?? document.querySelector(".page.current") ?? document.body;
+    for (const el of Array.from(root.querySelectorAll("*"))) {
+      if (!rendered(el) || sideScroll(el) || insideCard(el)) continue;
+      let next = el.nextElementSibling;
+      while (next && !rendered(next)) next = next.nextElementSibling;
+      if (!next) continue;
+      const aBox = boxBottom(el);
+      const bBox = boxTop(next);
+      if (!((texty(el) && bBox) || (aBox && texty(next)) || (aBox && bBox))) continue;
+      const a = el.getBoundingClientRect();
+      const b = next.getBoundingClientRect();
+      if (b.top < a.bottom - 1 || Math.min(a.right, b.right) - Math.max(a.left, b.left) < 20) continue; // side by side
+      const gap = b.top - a.bottom;
+      // Section headers sit close to their own card on purpose; only flag them when touching.
+      const min = texty(el) && el.matches(".section-header") ? 2 : 6;
+      if (gap < min) out.push({ kind: "cramped", detail: `${desc(el)} and ${desc(next)} are ${Math.round(gap)}px apart` });
     }
 
     // Only controls a finger can actually reach: on top at their centre (not under a sheet or the tab bar).

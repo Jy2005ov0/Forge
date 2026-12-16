@@ -567,7 +567,7 @@ export function RunTracker({ open, onClose }: { open: boolean; onClose: () => vo
       </div>
       <p className="footnote">{t("Keeps tracking with the screen locked or the phone in your pocket. The map needs internet; your route records without it and stays on this phone.")}</p>
       {status === "idle" && (
-        <button className="btn secondary" style={{ marginTop: 4 }} onClick={() => setHistory(true)} data-testid="run-history">
+        <button className="btn secondary" style={{ marginTop: 12 }} onClick={() => setHistory(true)} data-testid="run-history">
           <History size={17} /> {t("Your runs and best times")}
         </button>
       )}

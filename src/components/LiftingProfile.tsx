@@ -121,7 +121,7 @@ function YearHeatmap() {
   return (
     <div className="card" data-testid="year-heatmap">
       <div className="tile-title">{t("{n} training days this year", { n: trained })}</div>
-      <div className="year-scroll" ref={box}>
+      <div className="year-scroll" ref={box} tabIndex={0} role="region" aria-label={t("Training days this year")}>
         <div className="heatmap year" style={{ gridTemplateColumns: `repeat(${weeks}, 1fr)` }} role="img" aria-label={t("{n} training days this year", { n: trained })}>
           {days.map((x) => (
             <span key={x} className={`hm l${x > today ? "x" : level(map.get(x) ?? 0)}`} />
