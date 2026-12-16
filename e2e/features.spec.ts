@@ -32,7 +32,7 @@ async function onboard(page: Page, name: string, opts: { sex?: "Male" | "Female"
   await page.getByRole("tab", { name: opts.sex ?? "Female", exact: true }).filter({ visible: true }).first().click();
   await page.getByLabel("Age").filter({ visible: true }).fill("28");
   await page.getByLabel("Height").filter({ visible: true }).fill("160");
-  await page.getByLabel("Weight").filter({ visible: true }).fill(opts.weight ?? "64");
+  await page.getByLabel("Weight", { exact: true }).filter({ visible: true }).fill(opts.weight ?? "64");
   // Only women are asked about period tracking.
   await expect(page.getByRole("switch", { name: "Track my period?" })).toHaveCount(opts.sex === "Male" ? 0 : 1);
   await page.getByRole("button", { name: "Continue" }).click();
@@ -451,7 +451,7 @@ test("Family: Aina adds her mum, each gets their own plan and log, and they swit
   await page.getByRole("tab", { name: "Female", exact: true }).click();
   await page.getByLabel("Age").filter({ visible: true }).fill("55");
   await page.getByLabel("Height").filter({ visible: true }).fill("152");
-  await page.getByLabel("Weight").filter({ visible: true }).fill("70");
+  await page.getByLabel("Weight", { exact: true }).filter({ visible: true }).fill("70");
   // Women are asked (optionally) about period tracking during setup.
   await page.getByRole("switch", { name: "Track my period?" }).click();
   await page.getByLabel("First day of your last period").filter({ visible: true }).fill("2026-09-20");

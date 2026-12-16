@@ -179,8 +179,9 @@ test("A new user's Today starts without the meal idea, and Customise says a card
   await page.getByRole("tab", { name: "Male", exact: true }).filter({ visible: true }).first().click();
   await page.getByLabel("Age").filter({ visible: true }).fill("30");
   await page.getByLabel("Height").filter({ visible: true }).fill("172");
-  await page.getByLabel("Weight").filter({ visible: true }).fill("75");
+  await page.getByLabel("Weight", { exact: true }).filter({ visible: true }).fill("75");
   await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: /Maintain & tone/ }).filter({ visible: true }).click();
   await page.getByRole("button", { name: "Continue" }).click();
   // Activity isn't picked for you: it sets the calorie target.
   await expect(page.getByRole("button", { name: "Continue" })).toBeDisabled();

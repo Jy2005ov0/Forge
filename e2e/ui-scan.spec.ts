@@ -41,9 +41,10 @@ async function scan(browser: Browser, device: (typeof DEVICES)[number], scheme: 
   await page.getByRole("tab", { name: "Male", exact: true }).filter({ visible: true }).first().click();
   await page.getByLabel("Age").filter({ visible: true }).fill("30");
   await page.getByLabel("Height").filter({ visible: true }).fill("172");
-  await page.getByLabel("Weight").filter({ visible: true }).fill("75");
+  await page.getByLabel("Weight", { exact: true }).filter({ visible: true }).fill("75");
   await audit(page, "Onboarding · about you", issues);
   for (const s of ["goal", "activity", "training"]) {
+    if (s === "activity") await page.getByRole("button", { name: /Lose fat/ }).filter({ visible: true }).click();
     if (s === "training") await page.getByRole("button", { name: /Lightly active/ }).filter({ visible: true }).click();
     await page.getByRole("button", { name: "Continue" }).click();
     await audit(page, `Onboarding · ${s}`, issues);

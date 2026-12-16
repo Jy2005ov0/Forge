@@ -9,17 +9,21 @@
  */
 export const PINNED = new Date("2026-10-14T10:30:00+08:00").getTime();
 
-/** Moves this process's Date to the pinned day (time keeps running from there). Idempotent. */
-export function pinNodeDate() {
-  const g = globalThis as { __pinnedDate?: boolean; Date: DateConstructor };
-  if (g.__pinnedDate || process.env.E2E_REAL_DATE) return;
-  g.__pinnedDate = true;
-  g.Date = shiftedDate(PINNED - Date.now());
+const RealDate = Date;
+
+/**
+ * Moves this process's Date to the pinned day (time keeps running from there), or back to the
+ * real one with on = false. Playwright's page.clock reads this process's clock, so tests that
+ * install it run with the real one.
+ */
+export function pinNodeDate(on = true) {
+  if (process.env.E2E_REAL_DATE) return;
+  (globalThis as { Date: DateConstructor }).Date = on ? shiftedDate(PINNED - RealDate.now()) : RealDate;
 }
 
 /** A Date that reads `off` ms ahead of the real one (with or without new, and for instanceof). */
 function shiftedDate(off: number): DateConstructor {
-  const Real = Date;
+  const Real = RealDate;
   function Shifted(this: unknown, ...a: unknown[]) {
     if (!new.target) return new Real(Real.now() + off).toString();
     return a.length ? new Real(...(a as [string])) : new Real(Real.now() + off);
@@ -31,6 +35,9 @@ function shiftedDate(off: number): DateConstructor {
 
 /** The same for a page: its wall clock starts at `at` (the test's own now), and keeps it across reloads. */
 export function pinPageDate(at: number) {
+  const g = globalThis as { __pinned?: boolean };
+  if (g.__pinned) return; // added twice (the context's own script and the test's)
+  g.__pinned = true;
   const Real = Date;
   let off = 0;
   try {

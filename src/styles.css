@@ -4739,7 +4739,8 @@ html[data-text="xlarge"] body {
 }
 .gauge {
   position: relative;
-  width: min(158px, 40vw);
+  /* Leaves room for eaten and burned either side, even with large text on a narrow phone. */
+  width: min(158px, 40vw, calc(100cqi - 112px));
   aspect-ratio: 158 / 150;
 }
 .gauge svg {

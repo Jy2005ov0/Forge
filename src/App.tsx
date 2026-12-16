@@ -61,7 +61,10 @@ export default function App() {
   const live = useStore((s) => !!s.activeSessionId);
   const [tab, setTab] = useState<Tab>("today");
   // Each launch counts once towards a tab tip's three showings.
-  useEffect(() => noteTabVisit(tab), [tab]);
+  // Tips count launches once set up (the welcome pages and setup are not visits).
+  useEffect(() => {
+    if (onboarded) noteTabVisit(tab);
+  }, [tab, onboarded]);
   const [sheet, setSheet] = useState<SheetKind>(null);
   const [found, setFound] = useState<Food | null>(null);
   const [newFood, setNewFood] = useState(false);

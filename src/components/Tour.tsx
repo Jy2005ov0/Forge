@@ -271,7 +271,14 @@ export function HelpButton({ onClick }: { onClick: () => void }) {
     const check = () => setAway(window.scrollY > 48);
     check();
     window.addEventListener("scroll", check, { passive: true });
-    return () => window.removeEventListener("scroll", check);
+    // A page that gets shorter (a tab switch, a guide closing) can drop the scroll back to the
+    // top without a scroll event.
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(check);
+    ro?.observe(document.body);
+    return () => {
+      window.removeEventListener("scroll", check);
+      ro?.disconnect();
+    };
   }, []);
   return (
     <button className={`help-btn${away ? " away" : ""}`} data-tour="help" onClick={onClick} aria-label={t("How to use the app")}>

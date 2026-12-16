@@ -55,7 +55,7 @@ async function onboard(
   await page.getByRole("tab", { name: p.sex, exact: true }).filter({ visible: true }).first().click();
   await page.getByLabel("Age").filter({ visible: true }).fill(p.age);
   await page.getByLabel("Height").filter({ visible: true }).fill(p.height);
-  await page.getByLabel("Weight").filter({ visible: true }).fill(p.weight);
+  await page.getByLabel("Weight", { exact: true }).filter({ visible: true }).fill(p.weight);
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByRole("button", { name: p.goal }).click();
   await page.getByRole("button", { name: "Continue" }).click();
@@ -315,12 +315,12 @@ test("Failures are explained, not silent", async ({ page }) => {
   await page.getByRole("tab", { name: "Male", exact: true }).filter({ visible: true }).first().click();
   await page.getByLabel("Height").filter({ visible: true }).fill("170");
   await page.getByLabel("Age").filter({ visible: true }).fill("");
-  await page.getByLabel("Weight").filter({ visible: true }).fill("70");
+  await page.getByLabel("Weight", { exact: true }).filter({ visible: true }).fill("70");
   await expect(page.getByRole("button", { name: "Continue" })).toBeDisabled();
   await page.getByLabel("Age").filter({ visible: true }).fill("30");
-  await page.getByLabel("Weight").filter({ visible: true }).fill("5");
+  await page.getByLabel("Weight", { exact: true }).filter({ visible: true }).fill("5");
   await expect(page.getByRole("button", { name: "Continue" })).toBeDisabled();
-  await page.getByLabel("Weight").filter({ visible: true }).fill("70");
+  await page.getByLabel("Weight", { exact: true }).filter({ visible: true }).fill("70");
   await page.getByRole("button", { name: "Continue" }).click();
   await finishOnboarding(page);
 
@@ -427,7 +427,7 @@ test("Farid: first-timer takes the quick tour, then uses Body check to set his p
   await page.getByRole("button", { name: /Body check · BMI/ }).click();
   const sheet = page.getByRole("dialog", { name: "Body check" });
   await sheet.getByLabel("Height").filter({ visible: true }).fill("170");
-  await sheet.getByLabel("Weight").filter({ visible: true }).fill("95");
+  await sheet.getByLabel("Weight", { exact: true }).filter({ visible: true }).fill("95");
   await expect(sheet.getByTestId("bmi-value")).toHaveText("32.9");
   await expect(sheet).toContainText("Obese");
   await expect(sheet).toContainText("Healthy weight for 170 cm: 54–66 kg");
@@ -445,12 +445,12 @@ test("Farid: first-timer takes the quick tour, then uses Body check to set his p
   // 4. Apply it: profile, Today and the training plan all update.
   await sheet.getByRole("button", { name: "Use this plan" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Plan updated" })).toBeVisible();
-  await expect(page.getByRole("button", { name: /Body check · BMI 32\.9/ })).toContainText("Obese");
+  await expect(page.getByRole("button", { name: /Body check · BMI 32\.9/ })).toContainText("Well above healthy");
   await tab(page, "Plan");
   await expect(page.locator(".chip.active", { hasText: "Full body" })).toBeVisible();
   await expect(page.locator(".field:visible, .row:visible", { hasText: "Days per week" }).locator(".stepper span")).toHaveText("3");
   await tab(page, "Profile");
-  await expect(page.getByLabel("Weight").filter({ visible: true })).toHaveValue("95");
+  await expect(page.getByLabel("Weight", { exact: true }).filter({ visible: true })).toHaveValue("95");
   await expect(page.getByRole("button", { name: /Lose fat/ })).toHaveAttribute("aria-pressed", "true");
 
   // 5. Mid-workout the guide still works: it points at Clock out and skips "Log other activities".
@@ -475,7 +475,7 @@ async function onboardWithoutSkipping(page: Page) {
   await page.getByRole("tab", { name: "Male", exact: true }).filter({ visible: true }).first().click();
   await page.getByLabel("Age").filter({ visible: true }).fill("30");
   await page.getByLabel("Height").filter({ visible: true }).fill("170");
-  await page.getByLabel("Weight").filter({ visible: true }).fill("80");
+  await page.getByLabel("Weight", { exact: true }).filter({ visible: true }).fill("80");
   await page.getByRole("button", { name: "Continue" }).click();
   await finishOnboarding(page);
 }
@@ -494,7 +494,7 @@ test("Nadia: no sign-up — adds a profile photo, backs up to a file and restore
   await page.getByRole("tab", { name: "Female", exact: true }).filter({ visible: true }).first().click();
   await page.getByLabel("Age").filter({ visible: true }).fill("26");
   await page.getByLabel("Height").filter({ visible: true }).fill("158");
-  await page.getByLabel("Weight").filter({ visible: true }).fill("55");
+  await page.getByLabel("Weight", { exact: true }).filter({ visible: true }).fill("55");
   await page.getByRole("button", { name: "Continue" }).click();
   await finishOnboarding(page);
   await expect(page.getByRole("heading", { name: /Good \w+, Nadia/ })).toBeVisible();

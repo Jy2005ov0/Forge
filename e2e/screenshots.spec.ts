@@ -204,7 +204,7 @@ for (const set of SETS) {
     await page.getByRole("tab", { name: "Female", exact: true }).filter({ visible: true }).first().click();
     await page.getByLabel("Age").filter({ visible: true }).fill("29");
     await page.getByLabel("Height").filter({ visible: true }).fill("160");
-    await page.getByLabel("Weight").filter({ visible: true }).fill("62");
+    await page.getByLabel("Weight", { exact: true }).filter({ visible: true }).fill("62");
     await shot("onboarding-about-you");
     await page.getByRole("button", { name: "Continue" }).click();
     await shot("onboarding-goal");

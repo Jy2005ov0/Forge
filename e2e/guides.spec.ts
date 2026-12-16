@@ -78,6 +78,11 @@ for (const g of GUIDES) {
 test("Guides one after another: a long one, then a short one, then the quick tour", async ({ page }) => {
   const errors = await open(page);
   for (const [title, steps] of [["Profile and family", 8], ["Plan", 0], ["Quick tour", 2]] as const) {
+    // The ? button steps aside while the page is scrolled down (the tour may still be scrolling).
+    await expect(async () => {
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await expect(page.locator(".help-btn")).not.toHaveClass(/away/, { timeout: 500 });
+    }).toPass();
     await page.getByRole("button", { name: "How to use the app" }).click();
     await page.getByRole("dialog", { name: "Guides" }).getByRole("button", { name: new RegExp(`^${title}`) }).click();
     await expect(page.locator(".tour-card")).toBeVisible();
