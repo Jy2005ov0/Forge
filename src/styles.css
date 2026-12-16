@@ -4740,7 +4740,7 @@ html[data-text="xlarge"] body {
 .gauge {
   position: relative;
   /* Leaves room for eaten and burned either side, even with large text on a narrow phone. */
-  width: min(158px, 40vw, calc(100cqi - 112px));
+  width: min(158px, 40vw, calc(100cqi - 136px));
   aspect-ratio: 158 / 150;
 }
 .gauge svg {
