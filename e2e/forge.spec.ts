@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./support/test";
 import { closeSettings, dayKey, openSettings, seedState } from "./support/audit";
 
 // Forge's own features: muscle heat, set types and RPE, sets this week, smart workouts, programs,
@@ -171,6 +171,9 @@ test("Training block: week 2 adds a set to every lift, and finishing a planned w
   expect(errors).toEqual([]);
 });
 
+// Sets its own time with page.clock, so the suite-wide pinned day is off here.
+test.describe(() => {
+  test.use({ pinDate: false });
 test("Interval timer: count-in, work and rest with the round, then it saves as a HIIT workout", async ({ page }) => {
   await page.clock.install();
   const errors = await open(page, { ...seedState(), sessions: [] });
@@ -193,6 +196,7 @@ test("Interval timer: count-in, work and rest with the round, then it saves as a
   await expect(page.getByRole("status").filter({ hasText: /Saved \d+ min of intervals/ })).toBeVisible();
   await expect.poll(async () => (await stored(page)).sessions.map((x: { exercises: { name: string }[] }) => x.exercises[0].name)).toEqual(["HIIT workout"]);
   expect(errors).toEqual([]);
+});
 });
 
 test("Run history: best times from the splits, and a run's splits with the fastest kilometre marked", async ({ page, context }) => {

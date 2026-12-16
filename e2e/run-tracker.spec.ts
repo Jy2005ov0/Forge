@@ -1,4 +1,4 @@
-import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { expect, test, type BrowserContext, type Page } from "./support/test";
 import { seedState } from "./support/audit";
 import { fakeMapTiles } from "./support/mapTiles";
 

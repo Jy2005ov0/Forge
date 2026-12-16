@@ -1,5 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
-import { seedState } from "./support/audit";
+import { expect, test, type Page } from "./support/test";
+import { dayKey, seedState } from "./support/audit";
 
 // Fixes from a first-week review: a Today you can rearrange, a first weight for new lifts,
 // a check-in that steps aside later in the day, and the Asian BMI scale explained.
@@ -63,7 +63,7 @@ test("Edit Today: hide a card, move another to the top, and Reset puts it all ba
   expect(errors).toEqual([]);
 });
 
-test("A first lift with no history suggests a starting weight, and one tap fills the sets", async ({ page }) => {
+test("A first lift with no history starts at a suggested weight, not 0 kg", async ({ page }) => {
   const errors = await open(page, { ...seedState(), sessions: [] });
   await tab(page, "Train");
   await page.getByRole("button", { name: /Clock in & start/ }).click();
@@ -73,18 +73,20 @@ test("A first lift with no history suggests a starting weight, and one tap fills
   const hint = page.getByTestId("starter-weight").filter({ visible: true }).first();
   await expect(hint).toContainText(/First time\? Start around [\d.]+ kg and stop with 2–3 reps to spare\./);
   const kg = (await hint.innerText()).match(/around ([\d.]+) kg/)![1];
-  // Pin the exercise's own card: the hint goes away once the weight is filled in.
   await hint.evaluate((el) => el.closest(".card")!.setAttribute("data-e2e", "first-lift"));
   const card = page.locator(".card[data-e2e=first-lift]");
-  await hint.getByRole("button", { name: `Use ${kg} kg` }).click();
+  // Already filled in: nothing to tap, and no lift starts at 0 kg.
   await expect(card.getByLabel("Set 1 weight").filter({ visible: true })).toHaveValue(kg);
   await expect(card.getByLabel("Set 2 weight").filter({ visible: true })).toHaveValue(kg);
-  await expect(card.getByTestId("starter-weight")).toHaveCount(0);
+  await expect(hint.getByRole("button", { name: /^Use / })).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
+// Sets its own time with page.clock, so the suite-wide pinned day is off here.
+test.describe(() => {
+  test.use({ pinDate: false });
 test("Check-in: folds to one line in the afternoon, and mood alone can be saved without a made-up sleep", async ({ page }) => {
-  await page.clock.install({ time: new Date("2026-10-12T15:00:00+08:00") });
+  await page.clock.install({ time: new Date(`${dayKey(0)}T15:00:00+08:00`) });
   await page.clock.resume();
   const errors = await open(page, { ...seedState(), days: [] });
   const checkin = page.getByTestId("checkin");
@@ -101,14 +103,15 @@ test("Check-in: folds to one line in the afternoon, and mood alone can be saved 
   await expect(checkin).toContainText("🙂");
   expect(errors).toEqual([]);
 });
+});
 
-test("BMI 23–25 is explained as overweight on the Asian scale", async ({ page }) => {
+test("BMI 23–25 is explained, kindly, as just above healthy on the Asian scale", async ({ page }) => {
   // Aisyah: 162 cm, 61 kg → BMI 23.2.
   const errors = await open(page);
   const body = page.getByRole("button", { name: /Body check · BMI 23\.2/ });
-  await expect(body).toContainText("Overweight (Asian scale)");
-  await expect(body).toHaveAccessibleName(/Overweight on the Asian scale \(healthy is under 23\)/);
+  await expect(body).toContainText("Just above healthy (Asian scale)");
+  await expect(body).toHaveAccessibleName(/Just above healthy on the Asian scale \(healthy is under 23\)/);
   await tab(page, "Profile");
-  await expect(page.getByText("Overweight (Asian scale)").filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByText("Just above healthy (Asian scale)").filter({ visible: true }).first()).toBeVisible();
   expect(errors).toEqual([]);
 });

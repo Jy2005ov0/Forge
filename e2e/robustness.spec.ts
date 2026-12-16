@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./support/test";
 import { audit, openMeal, openSettings, seedState, type Issue } from "./support/audit";
 
 /**

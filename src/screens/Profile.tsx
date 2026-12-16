@@ -24,7 +24,8 @@ import { shareFile } from "../lib/native";
 import { isNative } from "../lib/platform";
 import { getState, replaceState, todayKey, useTodayKey } from "../lib/store";
 import type { SheetKind } from "../App";
-import { bmi, bmiLabel, bmr, round, targets, tdee } from "../lib/nutrition";
+import { bmi, bmr, round, targets, tdee } from "../lib/nutrition";
+import { bmiWords, healthyWeightRange } from "../lib/recommend";
 import { confirmDialog } from "../lib/platform";
 import { actions, useStore } from "../lib/store";
 import type { Profile as P } from "../lib/types";
@@ -43,6 +44,36 @@ const GOALS: { value: P["goal"]; label: string; sub: string; icon: typeof Target
   { value: "maintain", label: "Maintain & tone", sub: "Stay at your weight, recompose", icon: Target, color: "var(--blue)" },
   { value: "gain", label: "Build muscle", sub: "Small calorie surplus", icon: TrendingUp, color: "var(--green)" },
 ];
+
+/** A goal weight the person types in themselves, with the healthy range for their height as a guide. */
+function GoalWeightField({ p, set }: { p: P; set: (x: Partial<P>) => void }) {
+  if (p.goal === "maintain" || !p.heightCm) return null;
+  const { min: lo, max: hi } = healthyWeightRange(p.heightCm);
+  const hint = p.goal === "lose" ? Math.min(hi, round(p.weightKg - 3, 1)) : Math.max(lo, round(p.weightKg + 3, 1));
+  return (
+    <>
+      <div className="group" style={{ marginTop: 12 }}>
+        <div className="field">
+          <label htmlFor="goal-kg">{t("Goal weight")}</label>
+          <NumberInput
+            id="goal-kg"
+            value={p.goalKg ?? 0}
+            emptyValue={0}
+            min={0}
+            max={300}
+            inputMode="decimal"
+            placeholder={p.weightKg ? t("e.g. {kg}", { kg: hint }) : ""}
+            onChange={(v) => set({ goalKg: v >= 30 ? v : undefined })}
+          />
+          <span className="muted" style={{ width: 28 }}>
+            kg
+          </span>
+        </div>
+      </div>
+      <p className="footnote">{t("Optional. A healthy weight for your height is {lo}–{hi} kg.", { lo, hi })}</p>
+    </>
+  );
+}
 
 /** Foods someone just doesn't eat: tap a group, or type anything ("I don't eat vege", "durian"). */
 function DislikesSection({ p }: { p: P }) {
@@ -402,10 +433,8 @@ export function ProfileScreen({ openSheet }: { openSheet: (k: SheetKind) => void
   const tg = targets(p);
   const b = bmi(p);
   const weights = useStore((s) => s.weights);
-  const m = p.heightCm / 100;
-  // Where the goal is heading: a healthy BMI if outside it, otherwise a few kilos.
-  const goalKg =
-    p.goal === "lose" && b >= 23 ? round(22.9 * m * m, 1) : p.goal === "gain" && b < 18.5 ? round(18.5 * m * m, 1) : p.goal !== "maintain" ? round(p.weightKg + (p.goal === "lose" ? -3 : 3), 1) : undefined;
+  // Only a goal weight the person set themselves; otherwise the hero offers to set one.
+  const goalKg = p.goal !== "maintain" ? p.goalKg : undefined;
   const first = weights[0];
   const startKg = first?.kg ?? p.weightKg;
   const startDate = first?.date ?? todayKey();
@@ -476,6 +505,14 @@ export function ProfileScreen({ openSheet }: { openSheet: (k: SheetKind) => void
             </div>
           </div>
         )}
+        {goalKg === undefined && p.goal !== "maintain" && p.weightKg > 0 && (
+          <button
+            className="link bold tap profile-goal-set"
+            onClick={() => document.querySelector("#goal-kg")?.scrollIntoView({ behavior: "smooth", block: "center" })}
+          >
+            <Target size={15} aria-hidden /> {t("Set a goal weight")}
+          </button>
+        )}
         <div className="profile-hero-stats">
         <div className="stat-grid">
           <div className="stat">
@@ -483,7 +520,7 @@ export function ProfileScreen({ openSheet }: { openSheet: (k: SheetKind) => void
               <Scale size={13} /> BMI
             </span>
             <span className="stat-value">{round(b, 1)}</span>
-            <span className="row-sub">{b >= 23 && b < 25 ? t("Overweight (Asian scale)") : bmiLabel(b)}</span>
+            <span className="row-sub">{t(bmiWords(b))}</span>
           </div>
           <div className="stat">
             <span className="stat-label">
@@ -555,6 +592,7 @@ export function ProfileScreen({ openSheet }: { openSheet: (k: SheetKind) => void
 
       <div className="section-header today-section" data-jump="goal">{t("Goal")}</div>
       <OptionList options={GOALS} value={p.goal} onChange={(goal) => actions.updateProfile({ goal })} />
+      <GoalWeightField p={p} set={(x) => actions.updateProfile(x)} />
       <div className="section-header today-section">{t("Daily calorie target")}</div>
       <CalorieTargetEditor />
 
@@ -898,15 +936,20 @@ function ProblemReportRow() {
 
 // ── Onboarding ─────────────────────────────────────────
 
+/** Training days a week to start with, by experience (until the person picks their own). */
+const DAYS_FOR: Record<P["experience"], number> = { beginner: 3, intermediate: 4, advanced: 5 };
+
 export function Onboarding() {
   useLanguage();
   const stored = useStore((s) => s.profile);
   // Adding a family member: skip the welcome page, and offer a way back.
   const adding = useStore((s) => s.people.length > 0);
   // Someone new starts with blank numbers (not a made-up 25-year-old), so their targets are really theirs.
-  const [p, setP] = useState<P>(() => (stored.onboarded ? { ...stored } : { ...stored, age: 0, heightCm: 0, weightKg: 0 }));
+  const [p, setP] = useState<P>(() => (stored.onboarded ? { ...stored } : { ...stored, age: 0, heightCm: 0, weightKg: 0, trainingDays: DAYS_FOR[stored.experience] ?? 3 }));
   const [sexPicked, setSexPicked] = useState(!!stored.onboarded);
   const [activityPicked, setActivityPicked] = useState(!!stored.onboarded);
+  const [goalPicked, setGoalPicked] = useState(!!stored.onboarded);
+  const [daysTouched, setDaysTouched] = useState(!!stored.onboarded);
   const [step, setStep] = useState(0);
   const [lastPeriod, setLastPeriod] = useState("");
   const personId = useStore((s) => s.personId);
@@ -958,7 +1001,25 @@ export function Onboarding() {
       ),
       ok: valid,
     },
-    { title: t("Your goal"), sub: t("You can change this any time."), body: <OptionList options={GOALS} value={p.goal} onChange={(goal) => set({ goal })} />, ok: true },
+    {
+      title: t("Your goal"),
+      sub: t("You can change this any time."),
+      // Nothing picked for someone new: the goal sets the calorie target, so it's their call.
+      body: (
+        <>
+          <OptionList
+            options={GOALS}
+            value={goalPicked ? p.goal : ("" as P["goal"])}
+            onChange={(goal) => {
+              setGoalPicked(true);
+              set({ goal });
+            }}
+          />
+          {goalPicked && <GoalWeightField p={p} set={set} />}
+        </>
+      ),
+      ok: goalPicked,
+    },
     {
       title: t("How active are you?"),
       sub: t("Outside of the workouts you'll log here."),
@@ -990,12 +1051,24 @@ export function Onboarding() {
               { value: "advanced", label: "Advanced", sub: "3+ years, know your lifts", icon: Flame, color: "var(--pink)" },
             ]}
             value={p.experience}
-            onChange={(experience) => set({ experience: experience as P["experience"] })}
+            onChange={(experience) =>
+              // Until the days are changed by hand, they follow experience: someone new to the gym
+              // starts on 3 full-body days, not a 4-day upper/lower split.
+              set(daysTouched ? { experience: experience as P["experience"] } : { experience: experience as P["experience"], trainingDays: DAYS_FOR[experience as P["experience"]] })
+            }
           />
           <div className="group" style={{ marginTop: 14 }}>
             <div className="field">
               <label>{t("Days per week")}</label>
-              <Stepper value={p.trainingDays} min={2} max={6} onChange={(trainingDays) => set({ trainingDays })} />
+              <Stepper
+                value={p.trainingDays}
+                min={2}
+                max={6}
+                onChange={(trainingDays) => {
+                  setDaysTouched(true);
+                  set({ trainingDays });
+                }}
+              />
             </div>
           </div>
           <div className="section-header">{t("Diet")}</div>

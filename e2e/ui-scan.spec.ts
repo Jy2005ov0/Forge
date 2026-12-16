@@ -1,4 +1,4 @@
-import { devices, expect, test, type Browser } from "@playwright/test";
+import { devices, expect, test, type Browser } from "./support/test";
 import { audit, closeSettings, dayKey, openMeal, openSettings, seedState, type Issue } from "./support/audit";
 import { fakeMapTiles } from "./support/mapTiles";
 

@@ -192,7 +192,7 @@ export function FoodSheet({
           <>
             <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
               <FoodIcon name={food.name} category={food.category} size={52} />
-              <h2 className="h2" style={{ marginTop: 4, flex: 1, minWidth: 0 }}>
+              <h2 className={`h2 food-title${food.name.length > 30 ? " long" : ""}`} style={{ marginTop: 4, flex: 1, minWidth: 0 }}>
                 {food.name}
               </h2>
               {!onPick && (

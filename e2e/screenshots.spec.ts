@@ -1,9 +1,12 @@
-import { devices, expect, test, type Page } from "@playwright/test";
+import { devices, expect, test, type Page } from "./support/test";
 import { closeSettings, finishOnboarding, openSettings } from "./support/audit";
 import { FOOD_BY_NAME } from "../src/data/foods";
 import { scale } from "../src/lib/nutrition";
 import { EXERCISE_BY_NAME } from "../src/data/exercises";
 import { fakeMapTiles } from "./support/mapTiles";
+
+// These tests set their own time with page.clock, so the suite-wide pinned day stays off.
+test.use({ pinDate: false });
 
 /**
  * Regenerates the README screenshots: `npm run screenshots`.

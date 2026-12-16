@@ -17,4 +17,22 @@ export default defineConfig({
   server: {
     host: true,
   },
+  build: {
+    rolldownOptions: {
+      output: {
+        // The first screen needs the food and exercise lists, so they can't wait to load; split
+        // into a few files instead of one 1.6 MB one, they download side by side, and an app
+        // update that only changes screens leaves the (cached) data files alone.
+        codeSplitting: {
+          groups: [
+            { name: "react", test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/, priority: 30 },
+            { name: "vendor", test: /node_modules[\\/](motion|motion-dom|motion-utils|framer-motion|lucide-react|@capacitor)/, priority: 20 },
+            { name: "foods-more", test: /src[\\/]data[\\/]moreFoods3\.ts$/, priority: 11 },
+            { name: "foods", test: /src[\\/]data[\\/](foods|moreFoods\w*|moreDishes|worldFoods|dishes\w*)\.(ts|json)$/, priority: 10 },
+            { name: "exercises", test: /src[\\/]data[\\/](openExercises|moreExercises\w*|exerciseVariants|exercises\w*)\.(ts|json)$/, priority: 10 },
+          ],
+        },
+      },
+    },
+  },
 });

@@ -1,5 +1,8 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./support/test";
 import { closeSettings, finishOnboarding, openMeal, openSettings } from "./support/audit";
+
+// These tests set their own time with page.clock, so the suite-wide pinned day stays off.
+test.use({ pinDate: false });
 
 // A Monday morning in Kuala Lumpur, so "today's plan" is deterministic.
 // 1x1 PNG used as a profile picture.
@@ -709,11 +712,12 @@ test("New here? Each tab offers its own short guide once, and closing it means i
   await onboardWithoutSkipping(page);
   const tip = page.locator(".page.current").getByTestId("tab-tip");
 
-  // Today: "Not now" closes it.
+  // Today: one compact line; ✕ closes it.
   await expect(tip).toContainText("New here?");
   await expect(tip).toContainText("Your day: calories left");
+  expect((await tip.boundingBox())!.height).toBeLessThan(64);
   await expectNoHorizontalScroll(page);
-  await tip.getByRole("button", { name: "Not now" }).click();
+  await tip.getByTestId("tab-tip-close").click();
   await expect(tip).toHaveCount(0);
 
   // Food: a different tip; "Show me" opens the Food guide.
@@ -733,7 +737,17 @@ test("New here? Each tab offers its own short guide once, and closing it means i
   await expect(tip).toHaveCount(0);
   await tab(page, "Food");
   await expect(tip).toHaveCount(0);
-  // Train still has its own.
+  // Train still has its own…
   await tab(page, "Train");
   await expect(tip).toContainText("Clock in to start a workout");
+  // …until it has shown on three launches; then it stops by itself.
+  for (let i = 0; i < 2; i++) {
+    await page.reload();
+    await tab(page, "Train");
+    await expect(tip).toBeVisible();
+  }
+  await page.reload();
+  await tab(page, "Train");
+  await expect(page.getByRole("heading", { name: "Train" }).first()).toBeVisible();
+  await expect(tip).toHaveCount(0);
 });

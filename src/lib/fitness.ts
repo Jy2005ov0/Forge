@@ -445,7 +445,7 @@ export function buildPlan(p: Pick<Profile, "goal" | "experience" | "trainingDays
   const principles = [
     t("Warm up 5–10 min, then do 1–2 lighter ramp-up sets before your first heavy exercise."),
     t("Progressive overload: when you hit the top of the rep range on every set, add 2.5 kg (upper) or 5 kg (lower) next time."),
-    t('RIR = reps in reserve. "1–2" means stop each set with 1–2 good reps still in the tank.'),
+    t('"1–2 reps left in the tank" means stop each set when you could still do 1–2 more good reps (trainers call this RIR, reps in reserve).'),
     p.goal === "lose"
       ? t("Keep lifting heavy while cutting — it's what tells your body to keep its muscle. Aim for 8–10k steps a day.")
       : p.goal === "gain"

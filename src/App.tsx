@@ -12,7 +12,7 @@ import { t, useLanguage } from "./i18n";
 import type { Food } from "./lib/types";
 import { HelpButton, HelpSheet, Tour, type Guide } from "./components/Tour";
 import { GUIDES } from "./components/guides";
-import { onTipShow } from "./components/TabTip";
+import { noteTabVisit, onTipShow } from "./components/TabTip";
 import { ToastHost, hideToast } from "./components/ui";
 import { applyLook, applyTheme, onBackButton } from "./lib/platform";
 import { actions, useStore } from "./lib/store";
@@ -60,6 +60,8 @@ export default function App() {
 
   const live = useStore((s) => !!s.activeSessionId);
   const [tab, setTab] = useState<Tab>("today");
+  // Each launch counts once towards a tab tip's three showings.
+  useEffect(() => noteTabVisit(tab), [tab]);
   const [sheet, setSheet] = useState<SheetKind>(null);
   const [found, setFound] = useState<Food | null>(null);
   const [newFood, setNewFood] = useState(false);
@@ -138,6 +140,11 @@ export default function App() {
     setTab("today");
     setSheet(null);
   }, [personId]);
+
+  // Setting up finished: Today starts at the top, not where the last setup page was scrolled to.
+  useLayoutEffect(() => {
+    if (onboarded) window.scrollTo(0, 0);
+  }, [onboarded]);
 
   // A new screen starts at the top, already in place after a page turn.
   const firstTab = useRef(true);

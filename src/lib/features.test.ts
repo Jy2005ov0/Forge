@@ -347,3 +347,22 @@ describe("cycle tracking", () => {
     });
   });
 });
+
+describe("Meal ideas sized to the meal, not the whole day", () => {
+  it("splits what's left between the meals still to come", async () => {
+    const { mealBudgets } = await import("./ideas");
+    const ctx = {
+      profile: { fasting: "off" } as never,
+      targets: { kcal: 2000, protein: 120 } as never,
+      log: [],
+      today: "2026-10-14",
+      burned: 0,
+      prefs: {} as never,
+      minutes: 8 * 60,
+    };
+    const lunch = mealBudgets(ctx as never, ["breakfast", "lunch", "dinner", "snack"]).find((b) => b.meal === "lunch")!;
+    // Never the whole day's 2,000 kcal for one lunch.
+    expect(lunch.kcal).toBeLessThan(1000);
+    expect(lunch.kcal).toBeGreaterThan(300);
+  });
+});

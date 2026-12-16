@@ -41,7 +41,7 @@ import {
   phaseTip,
 } from "../lib/cycle";
 import { fastStatus, logStreak } from "../lib/progress";
-import { bmiBand } from "../lib/recommend";
+import { bmiBand, bmiWords } from "../lib/recommend";
 import { actions, todayKey, useStore, useTodayKey } from "../lib/store";
 import type { LogEntry, MealType } from "../lib/types";
 import {
@@ -552,11 +552,11 @@ export function Today({
   const recentWeights = weights.filter((w) => w.date >= monthAgo && w.date <= today).map((w) => w.kg);
   const weightChange = recentWeights.length >= 2 ? round(recentWeights[recentWeights.length - 1] - recentWeights[0], 1) : null;
   const asianOverweight = bmiValue >= 23 && bmiValue < 25;
-  const bandText = asianOverweight ? t("Overweight (Asian scale)") : t(bmiBand(bmiValue).label);
+  const bandText = t(bmiWords(bmiValue));
   const bodyLabel = `${t("Body check · BMI {bmi}", { bmi: bmiValue.toFixed(1) })} · ${
     asianOverweight
-      ? t("Overweight on the Asian scale (healthy is under 23) · see what to train and eat")
-      : t("{band} · see what to train and eat", { band: t(bmiBand(bmiValue).label) })
+      ? t("Just above healthy on the Asian scale (healthy is under 23) · see what to train and eat")
+      : t("{band} · see what to train and eat", { band: bandText })
   }`;
 
   const limits = [
@@ -730,7 +730,8 @@ export function Today({
           <b>{round(eaten.kcal)}</b> {t("eaten")} + <b>{round(burned)}</b> {t("burned")}
         </div>
         </div>
-        <MacroBars n={eaten} t={tg} />
+        {/* Nothing logged yet: three empty bars say nothing, and keeping them out brings "Log food" up on a small phone. */}
+        {entries.length > 0 && <MacroBars n={eaten} t={tg} />}
       </div>
 
       {(() => {

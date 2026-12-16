@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./support/test";
 import { dayKey, openSettings, seedState } from "./support/audit";
 
 // Fixes from a designer's review: settings in one place, one way to clock in, a check before

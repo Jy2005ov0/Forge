@@ -23,6 +23,8 @@ export interface AppState {
   todayLayout?: { order: string[]; hidden: string[] };
   /** Tabs whose one-time "New here?" tip has been opened or closed. */
   tipsSeen?: string[];
+  /** How many times each tab's tip has shown: after the third it stops on its own. */
+  tipShows?: Record<string, number>;
   /** The first-launch intro guide has been finished or skipped. */
   introDone: boolean;
   /** Appearance: follow the phone, or always light / dark. */
@@ -86,7 +88,7 @@ export interface AppState {
 }
 
 /** Settings shared by everyone on the phone; everything else is per person. */
-export const SHARED_KEYS = ["theme", "look", "language", "introDone", "tourDone", "tipsSeen", "textSize"] as const;
+export const SHARED_KEYS = ["theme", "look", "language", "introDone", "tourDone", "tipsSeen", "tipShows", "textSize"] as const;
 const HOUSEHOLD_KEYS = ["personId", "people", "removedPeople", "returnTo"] as const;
 type SharedKey = (typeof SHARED_KEYS)[number] | (typeof HOUSEHOLD_KEYS)[number];
 export type PersonData = Omit<AppState, SharedKey>;
@@ -697,6 +699,11 @@ export const actions = {
   seeTip(tab: string) {
     const seen = state.tipsSeen ?? [];
     if (!seen.includes(tab)) setState({ tipsSeen: [...seen, tab] });
+  },
+  /** A tab's tip came on screen once more; the third time is its last. */
+  countTip(tab: string) {
+    const shows = state.tipShows ?? {};
+    setState({ tipShows: { ...shows, [tab]: (shows[tab] ?? 0) + 1 } });
   },
   setSplit(split: SplitId) {
     setState({ split });

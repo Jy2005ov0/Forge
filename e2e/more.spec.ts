@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./support/test";
 import { dayKey, seedState } from "./support/audit";
 
 // Cook a recipe, the records timeline, "take it easy" days, and workout buddies.

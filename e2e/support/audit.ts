@@ -217,8 +217,9 @@ export async function audit(page: Page, screen: string, issues: Issue[]) {
 }
 
 
-/** From the goal step of setting up: keeps the default goal, picks an activity level (nothing is pre-picked), keeps the training defaults and builds the plan. */
+/** From the goal step of setting up: picks a goal and an activity level (neither is pre-picked), keeps the training defaults and builds the plan. */
 export async function finishOnboarding(page: Page) {
+  await page.getByRole("button", { name: /Maintain & tone/ }).filter({ visible: true }).click();
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByRole("button", { name: /Lightly active/ }).filter({ visible: true }).click();
   await page.getByRole("button", { name: "Continue" }).click();

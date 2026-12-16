@@ -65,6 +65,8 @@ export interface Profile {
   weightKg: number;
   activity: 1.2 | 1.375 | 1.55 | 1.725 | 1.9;
   goal: Goal;
+  /** The weight the person is aiming for, if they set one (never filled in for them). */
+  goalKg?: number;
   experience: Experience;
   trainingDays: number;
   diet: "anything" | "halal" | "vegetarian" | "vegan";

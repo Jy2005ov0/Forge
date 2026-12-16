@@ -1,6 +1,9 @@
 import fs from "node:fs";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./support/test";
 import { closeSettings, openMeal, openSettings } from "./support/audit";
+
+// These tests set their own time with page.clock, so the suite-wide pinned day stays off.
+test.use({ pinDate: false });
 
 // User journeys for barcode scanning, progress, fasting, allergies, rest timer and
 // personal records, export, reminders and languages. Runs on iPhone 14, iPhone SE and Pixel 7.

@@ -608,7 +608,7 @@ function ExerciseRow({
             <div className="row-main">
               <div style={{ fontWeight: 600 }}>{exName(e.name)}</div>
               <div className="row-sub" style={{ whiteSpace: "normal" }}>
-                {tr("{sets} sets × {reps} reps · rest {rest} · RIR {rir}", {
+                {tr("{sets} sets × {reps} reps · rest {rest} · {rir} reps left in the tank", {
                   sets: e.sets,
                   reps: e.reps,
                   rest: e.restSec >= 120 ? `${e.restSec / 60} min` : `${e.restSec}s`,

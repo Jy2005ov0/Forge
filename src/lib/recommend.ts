@@ -15,6 +15,18 @@ export const BMI_BANDS = [
 
 export type BmiBand = (typeof BMI_BANDS)[number];
 
+/**
+ * The BMI band in plain, kind words for everyday screens (the body check keeps the clinical names).
+ * 23–25 is only "overweight" on the Asian scale, so it says so.
+ */
+export function bmiWords(value: number): string {
+  if (value < 18.5) return "Below healthy";
+  if (value < 23) return "Healthy";
+  if (value < 25) return "Just above healthy (Asian scale)";
+  if (value < 27.5) return "Above healthy";
+  return "Well above healthy";
+}
+
 export function bmiBand(value: number): BmiBand {
   return BMI_BANDS.find((b) => value < b.to) ?? BMI_BANDS[BMI_BANDS.length - 1];
 }

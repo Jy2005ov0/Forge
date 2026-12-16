@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./support/test";
 import { dayKey, seedState } from "./support/audit";
 
 // Journeys for the period add-ons: symptoms and patterns, history and health check, the fertile

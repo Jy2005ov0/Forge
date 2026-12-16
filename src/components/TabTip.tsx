@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { Lightbulb, X } from "lucide-react";
 import { t, useLanguage } from "../i18n";
-import { actions, useStore } from "../lib/store";
+import { actions, getState, useStore } from "../lib/store";
 import { SPRING } from "./ui";
 
 const NONE: string[] = [];
@@ -25,13 +25,30 @@ export function onTipShow(fn: (tab: string) => void) {
 }
 const onShow = (tab: string) => openGuide(tab);
 
-/** Sits in the page under the title (not over it), so nothing on screen is covered. */
+/** How many times each tip had shown before this launch (read once, so a tip doesn't vanish mid-visit). */
+let before: Record<string, number> | null = null;
+const countedNow = new Set<string>();
+/** App calls this whenever a tab is opened: each launch counts once towards a tip's three showings. */
+export function noteTabVisit(tab: string) {
+  const s = getState();
+  before ??= { ...(s.tipShows ?? {}) };
+  if (countedNow.has(tab) || s.tourDone || (s.tipsSeen ?? []).includes(tab) || !TIPS[tab]) return;
+  countedNow.add(tab);
+  actions.countTip(tab);
+}
+const MAX_SHOWS = 3;
+
+/**
+ * Sits in the page under the title (not over it), so nothing on screen is covered: one compact
+ * line, "Show me" for the tab's guide and ✕ to close. It stops on its own after three visits.
+ */
 export function TabTip({ tab }: { tab: string }) {
   useLanguage();
   const tourDone = useStore((s) => s.tourDone);
   // A fixed empty list: a new [] on every read would make the store re-render forever.
   const seen = useStore((s) => s.tipsSeen ?? NONE);
-  const show = !tourDone && !seen.includes(tab) && !!TIPS[tab];
+  const shown = (before ?? getState().tipShows ?? {})[tab] ?? 0;
+  const show = !tourDone && !seen.includes(tab) && !!TIPS[tab] && shown < MAX_SHOWS;
   return (
     <AnimatePresence>
       {show && (
@@ -46,28 +63,20 @@ export function TabTip({ tab }: { tab: string }) {
           transition={SPRING}
         >
           <span className="tab-tip-icon" aria-hidden>
-            <Lightbulb size={17} />
+            <Lightbulb size={15} />
           </span>
-          <div className="tab-tip-text">
-            <div style={{ fontWeight: 700 }}>{t("New here?")}</div>
-            <div className="row-sub" style={{ whiteSpace: "normal" }}>
-              {t(TIPS[tab])}
-            </div>
-            <div className="tab-tip-actions">
-              <button
-                className="btn small"
-                onClick={() => {
-                  actions.seeTip(tab);
-                  onShow(tab);
-                }}
-              >
-                {t("Show me")}
-              </button>
-              <button className="link bold tap" onClick={() => actions.seeTip(tab)}>
-                {t("Not now")}
-              </button>
-            </div>
-          </div>
+          <p className="tab-tip-text">
+            <b>{t("New here?")}</b> {t(TIPS[tab])}
+          </p>
+          <button
+            className="link bold tap tab-tip-show"
+            onClick={() => {
+              actions.seeTip(tab);
+              onShow(tab);
+            }}
+          >
+            {t("Show me")}
+          </button>
           <button className="icon-btn" data-testid="tab-tip-close" aria-label={t("Close tip")} onClick={() => actions.seeTip(tab)}>
             <X size={16} />
           </button>

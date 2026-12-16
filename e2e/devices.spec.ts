@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./support/test";
 import { closeSettings, dayKey, openSettings, seedState } from "./support/audit";
 
 // Watch & band: Apple Health / Health Connect sync (a stand-in health app with a Xiaomi band's data),

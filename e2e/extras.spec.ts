@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "./support/test";
 import { PHOTO_URL, closeSettings, dayKey, openMeal, openSettings, seedState } from "./support/audit";
 import { finger, fingerSwipe } from "./support/touch";
 
@@ -454,6 +454,9 @@ test("Meal ideas respect a vegan diet and allergies", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+// Sets its own time with page.clock, so the suite-wide pinned day is off here.
+test.describe(() => {
+  test.use({ pinDate: false });
 test("Meal ideas in the morning: one idea per meal still ahead", async ({ page }) => {
   await page.clock.setFixedTime(new Date(`${dayKey(0)}T09:00:00+08:00`));
   const state = seedState();
@@ -473,6 +476,7 @@ test("Meal ideas in the morning: one idea per meal still ahead", async ({ page }
   // Dinner is logged, so its chip goes.
   await expect(chips).toHaveText(["Breakfast", "Lunch", "Snack"]);
   expect(errors).toEqual([]);
+});
 });
 
 test("Training splits: more split types, train at home, swap an exercise, and my own split", async ({ page }) => {

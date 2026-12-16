@@ -7,7 +7,7 @@ import { useUsda, useWorldFoods } from "../lib/usda";
 import type { SheetKind } from "../App";
 import { FOODS, FOOD_CATEGORIES } from "../data/foods";
 import { defaultMeal, mealLabel, mealOptions, pickMeal, searchOnline } from "../lib/api";
-import { mealBudgets, mealIdeas, type IdeaContext } from "../lib/ideas";
+import { mealBudgets, mealIdeas, mealShare, type IdeaContext } from "../lib/ideas";
 import { useDayBudget } from "../lib/dayBudget";
 import { VoiceLogSheet } from "../components/QuickLog";
 import { plural } from "../lib/fitness";
@@ -71,18 +71,23 @@ function FitsIdeas({ meal, budget, onOpen }: { meal: MealType; budget: ReturnTyp
   const prefs = useStore((s) => s.mealPrefs);
   const hour = new Date().getHours();
   const left = Math.max(0, Math.round(budget.left / 50) * 50);
-  const ideas = useMemo(() => {
-    if (!prefs.on || left < 150) return [];
+  const { kcal, ideas } = useMemo(() => {
+    if (!prefs.on || left < 150) return { kcal: 0, ideas: [] };
     const ctx: IdeaContext = { profile, targets: budget.targets, log, today: budget.today, burned: budget.burned, prefs, minutes: hour * 60 };
-    const b = mealBudgets(ctx, [meal])[0];
-    const kcal = Math.min(left, Math.max(250, b?.kcal ?? left));
-    return mealIdeas(ctx, meal, { kcal, protein: b?.protein ?? 25 }, [], 4);
+    // This meal's share of what's left, with the day's other meals still to come; not the whole day.
+    const b = mealBudgets(ctx, ["breakfast", "lunch", "dinner", "snack"]).find((x) => x.meal === meal);
+    const inMeal = log.filter((e) => e.date === budget.today && e.meal === meal).reduce((a, e) => a + e.nutrients.kcal, 0);
+    const share = b?.kcal ?? budget.target * mealShare(profile.fasting, meal) - inMeal;
+    const kcal = Math.round(Math.min(left, Math.max(meal === "snack" ? 150 : 250, share)) / 10) * 10;
+    // Never suggest a plate well over that.
+    const ideas = mealIdeas(ctx, meal, { kcal, protein: b?.protein ?? 25 }, [], 6).filter((i) => sum(i.items.map((x) => x.nutrients)).kcal <= kcal * 1.15).slice(0, 4);
+    return { kcal, ideas };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [meal, left, prefs, profile, budget.today, hour]);
   if (!ideas.length) return null;
   return (
     <>
-      <div className="section-header today-section">{t("Fits your {n} kcal", { n: round(budget.left) })}</div>
+      <div className="section-header today-section">{t("Ideas for {meal} · about {n} kcal", { meal: mealLabel(meal).toLowerCase(), n: kcal })}</div>
       <div className="fits-row" data-testid="fits-ideas">
         {ideas.map((idea) => {
           const total = sum(idea.items.map((i) => i.nutrients));

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./support/test";
 import { seedState } from "./support/audit";
 
 // The camera coach: a person doing squats (simulated body landmarks stand in for the camera and

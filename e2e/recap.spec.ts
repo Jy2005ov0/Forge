@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./support/test";
 import { dayKey, seedState } from "./support/audit";
 
 // The weekly recap: on Sunday and Monday Today offers "Your week is ready"; the card is a picture

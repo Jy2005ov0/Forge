@@ -123,7 +123,9 @@ export function Tour({ open, steps = GUIDES[0].steps, onClose, setTab }: { open:
       targetRef.current = el;
       const behavior = (reduce || tabChanged ? "instant" : "smooth") as ScrollBehavior;
       // Bring the feature near the top (scroll-margin keeps it clear of the ? button) so the card fits underneath.
-      if (el) el.scrollIntoView({ block: "start", behavior });
+      // The ? button only shows near the top of a page, so a step about it goes back up there.
+      if (el?.classList.contains("help-btn")) window.scrollTo({ top: 0, behavior });
+      else if (el) el.scrollIntoView({ block: "start", behavior });
       else window.scrollTo({ top: 0, behavior });
       if (el) await settled(el);
       else await frame();
@@ -262,8 +264,17 @@ export function Tour({ open, steps = GUIDES[0].steps, onClose, setTab }: { open:
 
 export function HelpButton({ onClick }: { onClick: () => void }) {
   useLanguage();
+  // Only near the top of a page: further down it would sit on top of the cards' own buttons
+  // (a meal's +). Scrolling back up, or moving keyboard focus to it, brings it back.
+  const [away, setAway] = useState(false);
+  useEffect(() => {
+    const check = () => setAway(window.scrollY > 48);
+    check();
+    window.addEventListener("scroll", check, { passive: true });
+    return () => window.removeEventListener("scroll", check);
+  }, []);
   return (
-    <button className="help-btn" data-tour="help" onClick={onClick} aria-label={t("How to use the app")}>
+    <button className={`help-btn${away ? " away" : ""}`} data-tour="help" onClick={onClick} aria-label={t("How to use the app")}>
       ?
     </button>
   );

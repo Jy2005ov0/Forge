@@ -477,18 +477,23 @@ export function Train() {
 
   // Start each lift at the weight progressive overload suggests from last time (or a share of it,
   // for a lighter day around a period).
+  // A lift never done before starts at a light first weight (not 0 kg), like a coach would pick.
+  const firstKg = (e: SessionExercise) => {
+    const next = suggestNext(lastPerformance(sessions, e.exerciseId), e.targetReps, e.exerciseId);
+    return next ? next.weightKg : (starterWeight(e.name, profile) ?? 0);
+  };
   const planned = (day: NonNullable<typeof todaysPlan>, share = 1) =>
     sessionFromPlan(day).map((e) => {
-      const next = suggestNext(lastPerformance(sessions, e.exerciseId), e.targetReps, e.exerciseId);
-      const kg = (w: number) => (share === 1 ? w : Math.round((w * share) / 2.5) * 2.5);
-      return next ? { ...e, sets: e.sets?.map((x) => ({ ...x, weightKg: kg(next.weightKg) })) } : share === 1 ? e : { ...e, sets: e.sets?.map((x) => ({ ...x, weightKg: x.weightKg ? kg(x.weightKg) : x.weightKg })) };
+      const w = firstKg(e);
+      const kg = share === 1 ? w : Math.round((w * share) / 2.5) * 2.5;
+      return w ? { ...e, sets: e.sets?.map((x) => ({ ...x, weightKg: kg })) } : e;
     });
 
   // Any workout Forge builds starts each lift at the weight progressive overload suggests.
   const withSuggested = (list: SessionExercise[]) =>
     list.map((e) => {
-      const next = suggestNext(lastPerformance(sessions, e.exerciseId), e.targetReps, e.exerciseId);
-      return next ? { ...e, sets: e.sets?.map((x) => ({ ...x, weightKg: next.weightKg })) } : e;
+      const w = firstKg(e);
+      return w ? { ...e, sets: e.sets?.map((x) => ({ ...x, weightKg: x.weightKg || w })) } : e;
     });
 
   // With a plan for today, starting it is the main action; a free workout is the quieter option.
@@ -629,6 +634,9 @@ export function Train() {
             </div>
           ))}
         </div>
+        {week.length === 0 ? (
+          <p className="footnote week-empty">{t("Workouts you finish this week add up here: time and calories burned.")}</p>
+        ) : (
         <div className="stat-grid week-stats">
           <div className="stat">
             <span className="stat-value">{week.length}</span>
@@ -649,6 +657,7 @@ export function Train() {
             <span className="stat-label">{t("Burned")}</span>
           </div>
         </div>
+        )}
       </div>
 
       <div className="section-header today-section">{t("Quick start")}</div>
@@ -825,15 +834,17 @@ function LiftHistory({
   const profile = useStore((s) => s.profile);
   const last = lastPerformance(sessions, exerciseId, sessionId);
   if (!last) {
-    // Never done before: suggest a light first weight, one tap to fill the sets.
-    const kg = empty ? starterWeight(name, profile) : null;
+    // Never done before: a light first weight (filled in already when Forge built the workout).
+    const kg = starterWeight(name, profile);
     if (kg == null) return null;
     return (
       <div className="lift-history" data-testid="starter-weight">
         {t("First time? Start around {kg} kg and stop with 2–3 reps to spare.", { kg })}{" "}
-        <button className="btn small tinted" style={{ marginTop: 8 }} onClick={() => onUse(kg)}>
-          {t("Use {kg} kg", { kg })}
-        </button>
+        {empty && (
+          <button className="btn small tinted" style={{ marginTop: 8 }} onClick={() => onUse(kg)}>
+            {t("Use {kg} kg", { kg })}
+          </button>
+        )}
       </div>
     );
   }

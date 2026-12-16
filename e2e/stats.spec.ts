@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./support/test";
 import { dayKey, seedState } from "./support/audit";
 
 // Stats on Profile: worked out from logged workouts, they go up when a workout is added, and the

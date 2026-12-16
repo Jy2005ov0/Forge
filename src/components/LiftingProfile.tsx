@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronRight, Flame, Trophy } from "lucide-react";
+import { ChevronRight, Dumbbell, Flame, Trophy } from "lucide-react";
 import { t, useLanguage } from "../i18n";
 import { exName, useExerciseNames } from "../i18n/exercises";
 import { trainingDays } from "../lib/lifting";
@@ -18,6 +18,19 @@ export function LiftingProfileCard() {
   const today = useTodayKey();
   const [open, setOpen] = useState(false);
   const s = useMemo(() => profileStats(sessions, today), [sessions, today]);
+  // Nothing trained yet: a line about what will be here, not a row of zeros.
+  if (!sessions.some((x) => x.endedAt))
+    return (
+      <div className="card lift-profile lift-profile-empty" data-testid="lifting-profile-empty">
+        <span className="icon-tile" style={{ background: "var(--accent-fill)", color: "var(--on-accent, #fff)" }} aria-hidden>
+          <Dumbbell size={18} />
+        </span>
+        <div className="row-main">
+          <div className="row-title">{t("No workouts yet")}</div>
+          <div className="row-sub wrap">{t("Your workouts, hours, kg lifted and week streak start adding up after your first session.")}</div>
+        </div>
+      </div>
+    );
   return (
     <>
       <button className="card pressable lift-profile" onClick={() => setOpen(true)} data-testid="lifting-profile">

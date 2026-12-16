@@ -1,4 +1,4 @@
-import { devices, expect, test } from "@playwright/test";
+import { devices, expect, test } from "./support/test";
 
 // Regression: on a 320 px phone a long name plus the family avatar and streak chip pushed the
 // greeting past the edge (only in the afternoon, and only with CI's wider fonts).

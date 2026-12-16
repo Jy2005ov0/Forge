@@ -6,21 +6,11 @@ import { round } from "../lib/nutrition";
 import { cycleOf, periodLength } from "../lib/cycle";
 import { useCycleOpen } from "../lib/cycleLock";
 import { GLASS_ML, addDays, logStreak, waterGoalMl, weightTrend, workoutWeekStreak } from "../lib/progress";
-import { bmiBand } from "../lib/recommend";
+import { bmiWords } from "../lib/recommend";
 import { actions, useStore, useTodayKey } from "../lib/store";
 import { DayBars, WeightChart } from "./Charts";
 import { BodySection } from "./BodySection";
 import { Bar, NumberInput, Sheet, haptic, showToast } from "./ui";
-
-/** Healthy weight at the top of the normal BMI band for this height (Asia-Pacific cut-off 23). */
-function goalWeight(heightCm: number, weightKg: number, goal: string) {
-  const m = heightCm / 100;
-  const top = 22.9 * m * m;
-  const bottom = 18.5 * m * m;
-  if (goal === "lose" && weightKg > top) return round(top, 1);
-  if (goal === "gain" && weightKg < bottom) return round(bottom, 1);
-  return undefined;
-}
 
 export function ProgressSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   useLanguage();
@@ -50,7 +40,8 @@ export function ProgressSheet({ open, onClose }: { open: boolean; onClose: () =>
   const week = useMemo(() => [...Array(7).keys()].map((i) => addDays(today, i - 6)), [today]);
   const statsFor = (date: string) => days.find((d) => d.id === date);
   const trend = weightTrend(weights, today);
-  const goalKg = goalWeight(profile.heightCm, profile.weightKg, profile.goal);
+  // Only a goal weight the person set themselves.
+  const goalKg = profile.goal !== "maintain" ? profile.goalKg : undefined;
   const waterGoal = waterGoalMl(profile);
   const streak = logStreak(log, today);
   const gymWeeks = workoutWeekStreak(sessions, today);
@@ -92,7 +83,7 @@ export function ProgressSheet({ open, onClose }: { open: boolean; onClose: () =>
         <div className="stat">
           <span className="stat-label">BMI</span>
           <span className="stat-value">{round(profile.weightKg / (profile.heightCm / 100) ** 2, 1)}</span>
-          <span className="row-sub">{t(bmiBand(profile.weightKg / (profile.heightCm / 100) ** 2).label)}</span>
+          <span className="row-sub">{t(bmiWords(profile.weightKg / (profile.heightCm / 100) ** 2))}</span>
         </div>
       </div>
 

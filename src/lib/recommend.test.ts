@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { bmi } from "./nutrition";
-import { bmiBand, bodyCheck, healthyWeightRange } from "./recommend";
+import { bmiBand, bmiWords, bodyCheck, healthyWeightRange } from "./recommend";
 import { DEFAULT_PROFILE } from "./store";
 import { EXERCISE_BY_NAME } from "../data/exercises";
 import { buildPlan } from "./fitness";
@@ -64,5 +64,15 @@ describe("body check recommendations", () => {
       expect(plan.days).toHaveLength(r.training.days);
       for (const d of plan.days) for (const e of d.exercises) expect(EXERCISE_BY_NAME.has(e.name)).toBe(true);
     }
+  });
+});
+
+describe("BMI in everyday words", () => {
+  it("says where someone is without a clinical label on day one", () => {
+    expect(bmiWords(17)).toBe("Below healthy");
+    expect(bmiWords(21)).toBe("Healthy");
+    expect(bmiWords(23.2)).toBe("Just above healthy (Asian scale)");
+    expect(bmiWords(26)).toBe("Above healthy");
+    expect(bmiWords(32.9)).toBe("Well above healthy");
   });
 });
