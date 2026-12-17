@@ -4,8 +4,9 @@
 
 **Forge** is a training-record app that also counts your calories. It takes everything from the best gym apps (the recovery map of Fitbod, the program library of Boostcamp, the training blocks of RP Hypertrophy, the fast logging of Strong and Hevy) and puts it next to a full calorie, food and health tracker, in English, Malay and Chinese.
 
-**New in 1.1** (latest: [v1.1.9](https://github.com/Jy2005ov0/Forge/releases/latest))
+**New in 1.1** (latest: [v1.1.10](https://github.com/Jy2005ov0/Forge/releases/latest))
 
+- **Your own picture or video (1.1.10):** add a picture or a video of up to 30 seconds to any exercise, taken with the camera or picked from your gallery. It plays at the top of the exercise's page and becomes its icon in every list; built-in photos stay a tap away. Kept on your phone only, never uploaded.
 - **Steadier sheets (1.1.9):** every sheet fills its fields the moment it opens, so typing straight away is never wiped or doubled, and a barcode looked up once works offline every time.
 - **One layout, two looks (1.1.8):** Volt and Ember now share the same layout (Train's tools as tiles, the same tab bar and spacing) and differ only in colour and type. Notes and text never sit flush against the button, field or card under them.
 - **Checked in every language (1.1.8):** the UI scan also covers Ember and flags anything cramped anywhere on a page or sheet, and a new crawl (`e2e/crawl.spec.ts`) taps every button in Chinese and Malay and checks each sheet it opens.

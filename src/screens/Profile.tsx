@@ -1,4 +1,5 @@
 import { DevicesRow } from "../components/Devices";
+import { clearExerciseMedia } from "../lib/exerciseMedia";
 import { clearCrashLog, crashReport, readCrashLog } from "../lib/crashLog";
 import { TabTip } from "../components/TabTip";
 import { BuddiesRow } from "../components/Buddies";
@@ -883,6 +884,7 @@ function SettingsSheet({ open, onClose }: { open: boolean; onClose: () => void }
           onClick={async () => {
             if (await confirmDialog(t("Delete all data?"), t("Your logs, workouts, custom foods and profile on this phone will be erased. This can't be undone."))) {
               actions.resetAll();
+              void clearExerciseMedia().catch(() => undefined);
               showToast(t("All data deleted"));
             }
           }}

@@ -67,9 +67,9 @@
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>Connect to your heart-rate band, watch or chest strap to show your heart rate live while you train.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Scan barcodes, take your profile picture and progress photos, and let the camera coach count your reps. Photos and video stay on your phone.</string>
+	<string>Scan barcodes, take your profile picture, progress photos and exercise pictures or videos, and let the camera coach count your reps. Photos and video stay on your phone.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Choose a profile picture or progress photo from your library. Photos stay on your phone.</string>
+	<string>Choose a profile picture, progress photo or exercise picture or video from your library. They stay on your phone.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>NSMotionUsageDescription</key>
@@ -79,7 +79,7 @@
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>Keep tracking your run or walk with the screen locked or the phone in your pocket. Only while you're recording; your route stays on your phone.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Say what you ate (for example "two roti canai and teh tarik") to log it.</string>
+	<string>Say what you ate (for example "two roti canai and teh tarik") to log it, and record sound with an exercise video.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Turn what you say into foods to log, using your phone's speech recognition.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>

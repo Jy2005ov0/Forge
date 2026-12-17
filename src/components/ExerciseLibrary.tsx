@@ -10,7 +10,8 @@ import { confirmDialog } from "../lib/platform";
 import { actions, useStore } from "../lib/store";
 import type { Exercise } from "../lib/types";
 import { Segmented, Sheet, Stepper, useShowMore, useResetOnOpen } from "./ui";
-import { ExerciseHero, ExerciseThumb } from "./ExercisePicture";
+import { ExerciseThumb } from "./ExercisePicture";
+import { ExerciseMediaHeader } from "./ExerciseMedia";
 import { MyExerciseSheet } from "./MyExercise";
 
 const MINE = "__mine";
@@ -228,7 +229,7 @@ export function ExerciseDetailSheet({
   <Sheet open={!!detail} onClose={onClose} title={isMine(detail ?? undefined) ? t("Your exercise") : exLabel(detail?.category)} full>
       {detail && (
         <>
-          <ExerciseHero name={detail.name} category={detail.category} />
+          <ExerciseMediaHeader id={detail.id} name={detail.name} category={detail.category} />
           <h2 className="h2" style={{ marginTop: 4 }}>
             {exName(detail.name)}
           </h2>

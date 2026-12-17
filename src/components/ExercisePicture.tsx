@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { ChefHat, Compass, Dices, Disc3, Flashlight, Gamepad2, Goal, Hammer, Music, Package, Shirt, Shovel, Store, Swords, Trophy, Wind } from "lucide-react";
+import { useExerciseMedia } from "../lib/exerciseMedia";
+import { ChefHat, Compass, Play, Dices, Disc3, Flashlight, Gamepad2, Goal, Hammer, Music, Package, Shirt, Shovel, Store, Swords, Trophy, Wind } from "lucide-react";
 import type { ComponentType } from "react";
 import {
   GiBallerinaShoes,
@@ -292,6 +293,18 @@ function Icon({ name, kind, category, met, size }: { name: string; kind: "streng
 /** An icon of the exercise itself, used in every list. The photos are on the exercise's own page. */
 export function ExerciseThumb({ name, size = 44 }: { name: string; category?: string; size?: number }) {
   const e = EXERCISE_BY_NAME.get(name);
+  const mine = useExerciseMedia(e?.id);
+  if (mine)
+    return (
+      <div className="ex-pic ex-pic-mine" aria-hidden data-testid="exercise-thumb-mine" style={{ width: size, height: size }}>
+        {mine.kind === "image" || mine.poster ? <img src={mine.poster ?? mine.url} alt="" decoding="async" /> : <video src={mine.url} muted playsInline preload="metadata" />}
+        {mine.kind === "video" && (
+          <span className="ex-pic-play">
+            <Play size={Math.max(8, Math.round(size / 5))} fill="currentColor" />
+          </span>
+        )}
+      </div>
+    );
   return <Icon name={name} kind={e?.kind ?? "strength"} category={e?.category ?? ""} met={e?.met} size={size} />;
 }
 

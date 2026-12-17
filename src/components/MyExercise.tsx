@@ -8,7 +8,8 @@ import { kcalFor } from "../lib/fitness";
 import { round } from "../lib/nutrition";
 import { actions, uid, useStore } from "../lib/store";
 import type { Exercise } from "../lib/types";
-import { Segmented, Sheet, haptic, useResetOnOpen } from "./ui";
+import { Segmented, Sheet, haptic, showToast, useResetOnOpen } from "./ui";
+import { MediaField, commitMedia, type PendingMedia } from "./ExerciseMedia";
 
 type Target = MuscleGroup | "full";
 
@@ -84,7 +85,11 @@ export function MyExerciseSheet({
   const [d, setD] = useState<Draft>(() => (open ? fresh() : blank()));
   // Filled in as the sheet opens (not in an effect after it shows), so typing straight away
   // can't end up added onto the old name.
-  useResetOnOpen(open, () => setD(fresh()));
+  const [media, setMedia] = useState<PendingMedia>(undefined);
+  useResetOnOpen(open, () => {
+    setD(fresh());
+    setMedia(undefined);
+  });
   const set = (p: Partial<Draft>) => setD((x) => ({ ...x, ...p }));
 
   const name = d.name.trim().replace(/\s+/g, " ");
@@ -96,6 +101,10 @@ export function MyExerciseSheet({
     if (!name || taken) return;
     const ex = exerciseOf(d, editing?.id ?? `my-${uid()}`);
     actions.saveCustomExercise(ex);
+    if (media !== undefined)
+      void commitMedia(ex.id, media).then((ok) => {
+        if (!ok) showToast(t("Couldn't save the picture or video. Your phone may be out of space."));
+      });
     haptic("success");
     onSaved?.(ex);
     onClose();
@@ -170,6 +179,8 @@ export function MyExerciseSheet({
           <input id="my-ex-note" value={d.note} onChange={(e) => set({ note: e.target.value })} placeholder={t("Optional, e.g. a form cue")} maxLength={120} autoComplete="off" />
         </div>
       </div>
+
+      <MediaField id={editing?.id} value={media} onChange={setMedia} />
 
       <div className="spacer" />
       <button className="btn" disabled={!name || taken} onClick={save}>

@@ -3,6 +3,7 @@ import type { SplitId } from "./fitness";
 import type { ProgramState } from "./programs";
 import type { BlockState } from "./block";
 import { readDurable, writeDurable } from "./platform";
+import { deleteExerciseMedia } from "./exerciseMedia";
 import type { Buddy, BuddyCard } from "./buddies";
 import type { Challenge, CustomMeal, DayStats, Devices, Exercise, Food, LogEntry, MealPrefs, Measurement, PeriodEntry, PlannedMeal, Profile, ProgressPhoto, Reminders, Routine, Supplement, WeightEntry, WorkoutSession } from "./types";
 
@@ -626,6 +627,8 @@ export const actions = {
   /** Delete an exercise; workouts already logged with it stay as they are. */
   deleteCustomExercise(id: string) {
     setState((s) => ({ customExercises: s.customExercises.filter((e) => e.id !== id) }));
+    // Its picture or video goes with it.
+    void deleteExerciseMedia(id).catch(() => undefined);
   },
   // ── Daily meal ideas ──
   setMealPrefs(p: Partial<MealPrefs>) {
