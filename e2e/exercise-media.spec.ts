@@ -140,8 +140,20 @@ test("Exercise picture or video: add, show, change, remove, keep after reload, d
   await expect(edit.getByTestId("media-field-thumb")).toBeVisible();
   await edit.getByRole("button", { name: "Remove" }).click();
   await expect(edit.getByTestId("media-field-thumb")).toHaveCount(0);
+  // A slow phone: while the new picture is still being got ready, Save waits for it
+  // (tapping it straight away used to save "removed" and lose the picture).
+  await page.evaluate(() => {
+    const real = window.createImageBitmap.bind(window);
+    (window as unknown as { createImageBitmap: unknown }).createImageBitmap = (...a: Parameters<typeof createImageBitmap>) =>
+      new Promise((r) => setTimeout(r, 1500)).then(() => real(...a));
+  });
   await edit.getByTestId("exercise-media-input").setInputFiles(FIX("exercise.jpg"));
-  await edit.getByRole("button", { name: "Save", exact: true }).click();
+  const saveBtn = edit.getByRole("button", { name: "Save", exact: true });
+  await expect(saveBtn).toBeDisabled();
+  await saveBtn.click({ force: true });
+  await expect(edit.getByTestId("media-field-thumb")).toBeVisible();
+  await expect(saveBtn).toBeEnabled();
+  await saveBtn.click();
   await expect(mine.getByTestId("exercise-media").locator("img")).toBeVisible();
 
   // Deleting the exercise deletes its picture.

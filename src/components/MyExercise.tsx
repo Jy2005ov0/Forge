@@ -119,9 +119,11 @@ export function MyExerciseSheet({
   // Filled in as the sheet opens (not in an effect after it shows), so typing straight away
   // can't end up added onto the old name.
   const [media, setMedia] = useState<PendingMedia>(undefined);
+  const [mediaBusy, setMediaBusy] = useState(false);
   useResetOnOpen(open, () => {
     setD(fresh());
     setMedia(start?.media);
+    setMediaBusy(false);
   });
   const existing = start?.guess ? libraryFor(start.guess) : undefined;
   const useExisting = () => {
@@ -141,7 +143,7 @@ export function MyExerciseSheet({
   const preview = exerciseOf(d, editing?.id ?? "my-new");
 
   const save = () => {
-    if (!name || taken) return;
+    if (!name || taken || mediaBusy) return;
     const ex = exerciseOf(d, editing?.id ?? `my-${uid()}`);
     actions.saveCustomExercise(ex);
     if (media !== undefined)
@@ -244,10 +246,10 @@ export function MyExerciseSheet({
         </div>
       </div>
 
-      <MediaField id={editing?.id} value={media} onChange={setMedia} />
+      <MediaField id={editing?.id} value={media} onChange={setMedia} onBusy={setMediaBusy} />
 
       <div className="spacer" />
-      <button className="btn" disabled={!name || taken} onClick={save}>
+      <button className="btn" disabled={!name || taken || mediaBusy} onClick={save}>
         <Check size={18} /> {editing ? t("Save") : t("Create exercise")}
       </button>
     </Sheet>

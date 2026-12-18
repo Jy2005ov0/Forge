@@ -44,6 +44,12 @@ let ids: Set<string> | null = null;
 let idsLoading: Promise<void> | null = null;
 const urls = new Map<string, MediaUrls>();
 const loading = new Map<string, Promise<void>>();
+// Bumped on every save or delete, so a read that started before it can't put the old picture back.
+const version = new Map<string, number>();
+const changed = (id: string) => {
+  version.set(id, (version.get(id) ?? 0) + 1);
+  loading.delete(id);
+};
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach((f) => f());
 
@@ -69,24 +75,26 @@ function forget(id: string) {
 }
 
 function loadUrls(id: string) {
-  if (!loading.has(id))
-    loading.set(
-      id,
-      run<ExerciseMedia | undefined>("readonly", (s) => s.get(id) as IDBRequest<ExerciseMedia | undefined>)
-        .then((m) => {
-          if (m) urls.set(id, { kind: m.kind, url: URL.createObjectURL(m.blob), poster: m.poster && URL.createObjectURL(m.poster) });
-          else ids?.delete(id);
-        })
-        .catch(() => undefined)
-        .finally(() => {
-          loading.delete(id);
-          notify();
-        }),
-    );
+  if (loading.has(id)) return;
+  const v = version.get(id) ?? 0;
+  const current = () => (version.get(id) ?? 0) === v;
+  const p = run<ExerciseMedia | undefined>("readonly", (s) => s.get(id) as IDBRequest<ExerciseMedia | undefined>)
+    .then((m) => {
+      if (!current()) return;
+      if (m) urls.set(id, { kind: m.kind, url: URL.createObjectURL(m.blob), poster: m.poster && URL.createObjectURL(m.poster) });
+      else ids?.delete(id);
+    })
+    .catch(() => undefined)
+    .finally(() => {
+      if (loading.get(id) === p) loading.delete(id);
+      notify();
+    });
+  loading.set(id, p);
 }
 
 export async function saveExerciseMedia(id: string, media: ExerciseMedia) {
   await run("readwrite", (s) => s.put(media, id));
+  changed(id);
   forget(id);
   await loadIds();
   ids!.add(id);
@@ -97,6 +105,7 @@ export async function deleteExerciseMedia(id: string) {
   await loadIds();
   if (!ids!.has(id)) return;
   await run("readwrite", (s) => s.delete(id));
+  changed(id);
   forget(id);
   ids!.delete(id);
   notify();
@@ -221,6 +230,7 @@ export function readExerciseMedia(file: File): Promise<ExerciseMedia> {
 /** Delete every picture and video (when starting over). */
 export async function clearExerciseMedia() {
   await run("readwrite", (s) => s.clear());
+  for (const id of new Set([...urls.keys(), ...loading.keys()])) changed(id);
   for (const id of [...urls.keys()]) forget(id);
   ids = new Set();
   notify();

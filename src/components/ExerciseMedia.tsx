@@ -135,7 +135,7 @@ export function ExerciseMediaHeader({ id, name, category }: { id: string; name: 
 export type PendingMedia = ExerciseMedia | null | undefined;
 
 /** Picture or video field for the New/Edit exercise form. Saved when the exercise is. */
-export function MediaField({ id, value, onChange }: { id?: string; value: PendingMedia; onChange: (m: PendingMedia) => void }) {
+export function MediaField({ id, value, onChange, onBusy }: { id?: string; value: PendingMedia; onChange: (m: PendingMedia) => void; onBusy?: (busy: boolean) => void }) {
   useLanguage();
   const saved = useExerciseMedia(id);
   const [busy, setBusy] = useState(false);
@@ -149,15 +149,20 @@ export function MediaField({ id, value, onChange }: { id?: string; value: Pendin
     return () => URL.revokeObjectURL(url);
   }, [value]);
   const shown = value === undefined ? (saved ? { url: saved.poster ?? saved.url, video: saved.kind === "video" } : null) : preview;
+  // The form can't be saved while a picked file is still being got ready, or the save would miss it.
+  const working = (b: boolean) => {
+    setBusy(b);
+    onBusy?.(b);
+  };
   const picker = useMediaPicker(async (f) => {
-    setBusy(true);
+    working(true);
     setError("");
     try {
       onChange(await readExerciseMedia(f));
     } catch (err) {
       setError(mediaErrorText(err));
     } finally {
-      setBusy(false);
+      working(false);
     }
   });
   return (
