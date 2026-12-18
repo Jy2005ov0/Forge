@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { P, features, newCoach, step, type Frame, type Landmark, type MoveId } from "./poseRecog";
+import { P, features, newCoach, step, voteMove, type Frame, type Landmark, type MoveId } from "./poseRecog";
 
 // Simulated people doing exercises: landmarks built from joint angles, 30 frames a second.
 
@@ -162,5 +162,29 @@ describe("camera coach", () => {
     const push = run((p) => prone(0.23 - p * 0.12), 5, { perRep: 25, ms: 66 });
     expect(push.move).toBe("pushup");
     expect(push.reps).toBe(5);
+  });
+});
+
+describe("recognising a whole clip", () => {
+  // A clip at 6 frames a second (as a video is checked), `reps` reps of `secs` seconds each.
+  const clip = (pose: (p: number) => Frame, reps: number, secs = 2, fps = 6) => {
+    const out = [];
+    for (let i = 0; i < fps; i++) out.push(features(pose(0)));
+    for (let r = 0; r < reps; r++) for (let i = 0; i < secs * fps; i++) out.push(features(pose(Math.sin((i / (secs * fps)) * Math.PI))));
+    return out;
+  };
+  it("names the exercise most of the clip shows", () => {
+    expect(voteMove(clip((p) => sideLegs(p * 100, p * 35), 6), 6)).toBe("squat");
+    expect(voteMove(clip((p) => prone(0.23 - p * 0.12), 6), 6)).toBe("pushup");
+    expect(voteMove(clip((p) => sideLegs(p * 60, 5, { kneeGap: p * 50 }), 6), 6)).toBe("lunge");
+  });
+  it("gives no answer for a clip that's too short, has no one in it, or shows no clear move", () => {
+    expect(voteMove(clip((p) => sideLegs(p * 100, p * 35), 1), 6)).toBeNull();
+    expect(voteMove(Array(120).fill(null), 6)).toBeNull();
+    expect(voteMove(clip(() => sideLegs(0, 0), 6), 6)).toBeNull();
+  });
+  it("ignores a few seconds of something else in the clip", () => {
+    const frames = [...clip(() => sideLegs(0, 0), 2), ...clip((p) => sideLegs(p * 100, p * 35), 6)];
+    expect(voteMove(frames, 6)).toBe("squat");
   });
 });

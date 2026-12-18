@@ -11,7 +11,7 @@ import { actions, useStore } from "../lib/store";
 import type { Exercise } from "../lib/types";
 import { Segmented, Sheet, Stepper, useShowMore, useResetOnOpen } from "./ui";
 import { ExerciseThumb } from "./ExercisePicture";
-import { ExerciseMediaHeader } from "./ExerciseMedia";
+import { CreateFromMedia, ExerciseMediaHeader, type MediaStart } from "./ExerciseMedia";
 import { MyExerciseSheet } from "./MyExercise";
 
 const MINE = "__mine";
@@ -35,7 +35,7 @@ export function ExerciseLibrary({
   const [q, setQ] = useState("");
   const [detail, setDetail] = useState<Exercise | null>(null);
   const mine = useStore((s) => s.customExercises);
-  const [editor, setEditor] = useState<{ editing: Exercise | null; name: string } | null>(null);
+  const [editor, setEditor] = useState<{ editing: Exercise | null; name: string; start?: MediaStart } | null>(null);
   const [minutes, setMinutes] = useState(30);
 
   useResetOnOpen(open, () => {
@@ -97,10 +97,15 @@ export function ExerciseLibrary({
             </div>
           </>
         )}
-        {!q && group !== MINE && (
-          <button className="link tap-link" onClick={() => create()}>
-            <Plus size={16} /> {t("Create your own exercise")}
-          </button>
+        {!q && (
+          <div className="create-links">
+            {group !== MINE && (
+              <button className="link tap-link" onClick={() => create()}>
+                <Plus size={16} /> {t("Create your own exercise")}
+              </button>
+            )}
+            <CreateFromMedia onReady={(start) => setEditor({ editing: null, name: "", start })} />
+          </div>
         )}
         <div className="group" style={{ marginTop: 12 }}>
           {((typed && !exact) || group === MINE) && (
@@ -195,7 +200,13 @@ export function ExerciseLibrary({
         open={!!editor}
         editing={editor?.editing}
         initialName={editor?.name}
+        start={editor?.start}
         onClose={() => setEditor(null)}
+        onUseExisting={(ex) => {
+          setQ("");
+          setKind(ex.kind);
+          setDetail(ex);
+        }}
         onSaved={(ex) => {
           setQ("");
           setKind(ex.kind);

@@ -28,8 +28,11 @@ export function loadPose(): Promise<PoseLandmarker> {
 }
 
 /** The body in a video frame, or null if no one is in view. */
+let lastAt = 0;
 export function detect(model: PoseLandmarker, video: HTMLVideoElement, at: number): Frame | null {
-  const r = model.detectForVideo(video, at);
+  // The model needs each timestamp later than the last, across the camera coach and video checks.
+  lastAt = Math.max(at, lastAt + 1);
+  const r = model.detectForVideo(video, lastAt);
   return r.landmarks?.[0] ?? null;
 }
 

@@ -9,7 +9,8 @@ import { audit, seedState, type Issue } from "./support/audit";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const FIX = (f: string) => path.join(here, "fixtures", f);
-const IGNORED_CONSOLE = /openfoodfacts|ERR_TUNNEL|ERR_INTERNET|Failed to load resource/;
+// MediaPipe prints this info line on the error channel when the pose model starts.
+const IGNORED_CONSOLE = /openfoodfacts|ERR_TUNNEL|ERR_INTERNET|Failed to load resource|XNNPACK delegate/;
 
 async function open(page: Page) {
   const errors: string[] = [];
@@ -148,6 +149,94 @@ test("Exercise picture or video: add, show, change, remove, keep after reload, d
   await mine.getByRole("button", { name: "Delete", exact: true }).click();
   await expect.poll(() => savedIds(page)).toEqual([]);
   await close(page);
+
+  expect(issues).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+/** Side view of someone squatting `reps` times (body landmarks stand in for the pose model). */
+const squatFrames = (reps: number, depth = 100) => {
+  const add = (p: { x: number; y: number }, len: number, deg: number) => ({ x: p.x + len * Math.sin((deg * Math.PI) / 180), y: p.y - len * Math.cos((deg * Math.PI) / 180) });
+  const frame = (flex: number) => {
+    const f = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, visibility: 0.99 }));
+    const ank = { x: 0.5, y: 0.9 };
+    const knee = add(ank, 0.2, flex / 2);
+    const hip = add(knee, 0.2, -flex / 2);
+    const sh = add(hip, 0.3, flex / 3);
+    const set = (i: number, p: { x: number; y: number }) => (f[i] = { ...p, visibility: 0.99 });
+    set(27, ank); set(28, { x: ank.x + 0.01, y: ank.y }); set(25, knee); set(26, knee); set(23, hip); set(24, hip);
+    set(11, sh); set(12, { x: sh.x + 0.05, y: sh.y });
+    const el = add(sh, 0.14, 175);
+    const wr = add(el, 0.13, 175);
+    set(13, el); set(14, el); set(15, wr); set(16, wr); set(0, add(sh, 0.08, 0));
+    return f;
+  };
+  const out = [];
+  for (let i = 0; i < 10; i++) out.push(frame(0));
+  for (let r = 0; r < reps; r++) for (let i = 0; i < 40; i++) out.push(frame(depth * Math.sin((i / 40) * Math.PI)));
+  return out;
+};
+const feedPose = (page: Page, frames: unknown[]) => page.evaluate((f) => ((globalThis as { __forgePoseFrames?: unknown }).__forgePoseFrames = f), frames);
+
+test("Create an exercise from a picture or video: the video's movement fills in the form", async ({ page }) => {
+  const errors = await open(page);
+  const issues: Issue[] = [];
+  const lib = await openLibrary(page);
+
+  // From a picture: the form opens with it, nothing guessed.
+  await lib.getByTestId("create-from-media").click({ trial: true });
+  await lib.getByTestId("exercise-media-input").setInputFiles(FIX("exercise.jpg"));
+  const form = sheet(page, "New exercise");
+  await expect(form.getByTestId("media-field-thumb")).toBeVisible();
+  await expect(form.getByTestId("media-guess")).toHaveCount(0);
+  await form.getByLabel("Name").filter({ visible: true }).fill("Wall angels");
+  await form.getByRole("group", { name: "Main muscle" }).getByRole("button", { name: "Shoulders", exact: true }).click();
+  await form.getByRole("button", { name: "Create exercise" }).click();
+  const mine = sheet(page, "Your exercise");
+  await expect(mine.getByRole("heading", { name: "Wall angels" })).toBeVisible();
+  await expect(mine.getByTestId("exercise-media").locator("img")).toBeVisible();
+  await close(page);
+
+  // From a squat video: recognised, and the library's squat is offered with your video on it.
+  await feedPose(page, squatFrames(5));
+  await lib.getByTestId("exercise-media-input").setInputFiles(FIX("exercise.webm"));
+  await expect(form.getByTestId("media-guess")).toContainText("Looks like: Squat");
+  await expect(form.getByTestId("media-guess")).toContainText("“Bodyweight squat” is already in the list.");
+  await audit(page, "new exercise · recognised video", issues);
+  // The form is filled in for your own version too (the name is left to you: the library already has "Squat").
+  await expect(form.getByLabel("Name").filter({ visible: true })).toHaveValue("");
+  await expect(form.getByRole("group", { name: "Main muscle" }).getByRole("button", { name: "Quads", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(form.getByRole("group", { name: "Equipment" }).getByRole("button", { name: "Bodyweight", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await form.getByRole("button", { name: "Use Bodyweight squat" }).click();
+  const squat = page.getByRole("dialog").last();
+  await expect(squat.getByRole("heading", { name: "Bodyweight squat" })).toBeVisible();
+  await expect(squat.getByTestId("exercise-media").locator("video")).toBeVisible();
+  await close(page);
+  await lib.getByPlaceholder(/Search .* exercises/).fill("Bodyweight squat");
+  await expect(lib.getByRole("button", { name: /^Bodyweight squat/ }).first().getByTestId("exercise-thumb-mine")).toBeVisible();
+  await lib.getByPlaceholder(/Search .* exercises/).fill("");
+
+  // A video of someone standing still: no guess, you fill it in.
+  await feedPose(page, squatFrames(4, 0));
+  await lib.getByTestId("exercise-media-input").setInputFiles(FIX("exercise.webm"));
+  await expect(form.getByTestId("media-no-guess")).toBeVisible();
+  await expect(form.getByTestId("media-guess")).toHaveCount(0);
+  await expect(form.getByLabel("Name").filter({ visible: true })).toHaveValue("");
+  await form.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(form).toHaveCount(0);
+
+  // The real pose model on a real video (a test pattern, no one in it): it runs, shows its
+  // progress, and finds no exercise.
+  await page.evaluate(() => delete (globalThis as { __forgePoseFrames?: unknown }).__forgePoseFrames);
+  await lib.getByTestId("exercise-media-input").setInputFiles(FIX("exercise.webm"));
+  await expect(form.getByTestId("media-no-guess")).toBeVisible({ timeout: 60_000 });
+  await form.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(form).toHaveCount(0);
+
+  // A video that's too long is turned away before anything opens.
+  await lib.getByTestId("exercise-media-input").setInputFiles(FIX("too-long.webm"));
+  await expect(lib.getByRole("alert")).toHaveText("Videos can be up to 30 seconds. Trim it and try again.");
+  await expect(form).toHaveCount(0);
 
   expect(issues).toEqual([]);
   expect(errors).toEqual([]);

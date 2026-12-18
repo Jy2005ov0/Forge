@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { ImagePlus, Images, Loader2, Play, RefreshCw, Trash2 } from "lucide-react";
+import { Clapperboard, ImagePlus, Images, Loader2, Play, RefreshCw, Trash2 } from "lucide-react";
 import { t, useLanguage } from "../i18n";
 import { exName } from "../i18n/exercises";
 import { MAX_VIDEO_SECONDS, MediaError, deleteExerciseMedia, readExerciseMedia, saveExerciseMedia, useExerciseMedia, type ExerciseMedia, type MediaUrls } from "../lib/exerciseMedia";
 import { confirmDialog } from "../lib/platform";
-import { haptic, showToast } from "./ui";
+import { Sheet, haptic, showToast } from "./ui";
+import { recogniseVideo } from "../lib/recogniseVideo";
+import type { MoveId } from "../lib/poseRecog";
 import { ExerciseHero } from "./ExercisePicture";
 
 export function mediaErrorText(err: unknown) {
@@ -208,3 +210,80 @@ export async function commitMedia(id: string, value: PendingMedia) {
 }
 
 export { PHONE_ONLY };
+
+/** What a new exercise starts from: your picture or video, and the move the video looked like (if any). */
+export interface MediaStart {
+  media: ExerciseMedia;
+  guess: MoveId | null;
+  /** True when a video was checked (so "couldn't tell" can be said). */
+  checked: boolean;
+}
+
+/**
+ * "Create from picture or video": pick or record one, then (for a video) the phone watches the
+ * movement to fill in the form. Returns the button and the sheet that shows the progress.
+ */
+export function CreateFromMedia({ onReady }: { onReady: (start: MediaStart) => void }) {
+  useLanguage();
+  const [stage, setStage] = useState<"idle" | "reading" | "watching">("idle");
+  const [progress, setProgress] = useState(0);
+  const [error, setError] = useState("");
+  const abort = useRef<AbortController | null>(null);
+  const picker = useMediaPicker(async (f) => {
+    setError("");
+    setProgress(0);
+    setStage("reading");
+    let media: ExerciseMedia;
+    try {
+      media = await readExerciseMedia(f);
+    } catch (err) {
+      setStage("idle");
+      setError(mediaErrorText(err));
+      return;
+    }
+    if (media.kind === "image") {
+      setStage("idle");
+      return onReady({ media, guess: null, checked: false });
+    }
+    setStage("watching");
+    const ctl = new AbortController();
+    abort.current = ctl;
+    let guess: MoveId | null = null;
+    try {
+      guess = await recogniseVideo(media.blob, setProgress, ctl.signal);
+    } catch {
+      guess = null;
+    }
+    abort.current = null;
+    setStage("idle");
+    onReady({ media, guess, checked: !ctl.signal.aborted });
+  });
+  return (
+    <>
+      <button className="link tap-link" onClick={picker.open} data-testid="create-from-media">
+        <Clapperboard size={16} /> {t("Create from picture or video")}
+      </button>
+      {error && (
+        <p className="footnote" role="alert" style={{ color: "var(--red)" }}>
+          {error}
+        </p>
+      )}
+      {picker.el}
+      <Sheet open={stage !== "idle"} onClose={() => abort.current?.abort()} title={t("Checking your video")}>
+        <div className="media-check" role="status" aria-live="polite">
+          <Loader2 size={28} className="spin" />
+          <p>{stage === "reading" ? t("Opening it…") : t("Watching the movement to see which exercise it is…")}</p>
+          <div className="media-check-bar" aria-hidden>
+            <span style={{ width: `${Math.round(progress * 100)}%` }} />
+          </div>
+          <p className="footnote">{t("It all happens on your phone.")}</p>
+        </div>
+        {stage === "watching" && (
+          <button className="btn secondary" onClick={() => abort.current?.abort()}>
+            {t("Skip, I'll fill it in")}
+          </button>
+        )}
+      </Sheet>
+    </>
+  );
+}

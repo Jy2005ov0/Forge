@@ -241,3 +241,23 @@ function count(s: CoachState, f: Features, at: number): CoachState {
   }
   return { ...s, lo, hi, phase, reps, tip, tips, rep: rep.slice(-120), lastAt: at };
 }
+
+/**
+ * The exercise a whole clip shows: each few seconds is classified on its own, and the move that
+ * most of them agree on wins. Null if the clip is too short or nothing clear stands out.
+ */
+export function voteMove(frames: (Features | null)[], fps: number): MoveId | null {
+  const ok = frames.filter((f): f is Features => !!f);
+  const size = Math.max(15, Math.round(fps * 3));
+  if (ok.length < size) return null;
+  const stride = Math.max(1, Math.round(size / 6));
+  const votes = new Map<MoveId, number>();
+  let windows = 0;
+  for (let i = 0; i + size <= ok.length; i += stride) {
+    windows++;
+    const m = classify(ok.slice(i, i + size));
+    if (m) votes.set(m, (votes.get(m) ?? 0) + 1);
+  }
+  const [best, n] = [...votes].sort((a, b) => b[1] - a[1])[0] ?? [null, 0];
+  return best && n >= Math.max(2, windows * 0.4) ? best : null;
+}

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Check } from "lucide-react";
+import { Check, Sparkles } from "lucide-react";
 import { t, useLanguage } from "../i18n";
 import { exLabel } from "../i18n/exercises";
 import { EXERCISE_BY_NAME } from "../data/exercises";
@@ -9,7 +9,9 @@ import { round } from "../lib/nutrition";
 import { actions, uid, useStore } from "../lib/store";
 import type { Exercise } from "../lib/types";
 import { Segmented, Sheet, haptic, showToast, useResetOnOpen } from "./ui";
-import { MediaField, commitMedia, type PendingMedia } from "./ExerciseMedia";
+import { MediaField, commitMedia, type MediaStart, type PendingMedia } from "./ExerciseMedia";
+import { MOVE, type MoveId } from "../lib/poseRecog";
+import { exName } from "../i18n/exercises";
 
 type Target = MuscleGroup | "full";
 
@@ -44,6 +46,24 @@ interface Draft {
   note: string;
 }
 
+/** What a recognised move fills in on the form. */
+const FROM_MOVE: Record<MoveId, Partial<Draft>> = {
+  squat: { kind: "strength", target: "quads", equipment: "Bodyweight" },
+  lunge: { kind: "strength", target: "quads", equipment: "Bodyweight" },
+  pushup: { kind: "strength", target: "chest", equipment: "Bodyweight" },
+  plank: { kind: "strength", target: "core", equipment: "Bodyweight" },
+  situp: { kind: "strength", target: "core", equipment: "Bodyweight" },
+  bridge: { kind: "strength", target: "glutes", equipment: "Bodyweight" },
+  curl: { kind: "strength", target: "biceps", equipment: "Dumbbell" },
+  press: { kind: "strength", target: "shoulders", equipment: "Dumbbell" },
+  lateral: { kind: "strength", target: "shoulders", equipment: "Dumbbell" },
+  jack: { kind: "cardio", effort: "moderate" },
+  deadlift: { kind: "strength", target: "hamstrings", equipment: "Barbell" },
+};
+
+/** The library's own exercise for a recognised move, if it has one. */
+export const libraryFor = (m: MoveId) => MOVE[m].names.map((n) => EXERCISE_BY_NAME.get(n)).find((e) => e && !e.id.startsWith("my-"));
+
 const blank = (name = ""): Draft => ({ name, kind: "strength", target: "chest", equipment: "Dumbbell", effort: "moderate", note: "" });
 
 function draftOf(e: Exercise): Draft {
@@ -68,28 +88,51 @@ export function MyExerciseSheet({
   editing,
   initialName,
   initialGroup,
+  start,
   onClose,
   onSaved,
+  onUseExisting,
 }: {
   open: boolean;
   editing?: Exercise | null;
   initialName?: string;
   /** Start a new exercise on this muscle group (when made from the plan's swap list). */
   initialGroup?: MuscleGroup;
+  /** Made from a picture or video (and what the video looked like). */
+  start?: MediaStart | null;
   onClose: () => void;
   onSaved?: (ex: Exercise) => void;
+  /** Use the library's exercise instead (your picture or video is put on it). */
+  onUseExisting?: (ex: Exercise) => void;
 }) {
   useLanguage();
   const weight = useStore((s) => s.profile.weightKg);
-  const fresh = (): Draft => (editing ? draftOf(editing) : { ...blank(initialName?.trim() ?? ""), target: initialGroup ?? "chest" });
+  const fresh = (): Draft => {
+    if (editing) return draftOf(editing);
+    const d = { ...blank(initialName?.trim() ?? ""), target: initialGroup ?? ("chest" as Target) };
+    if (!start?.guess) return d;
+    const label = MOVE[start.guess].label;
+    // Its name too, unless the library already uses it (then you name your own version).
+    return { ...d, ...FROM_MOVE[start.guess], name: d.name || (EXERCISE_BY_NAME.has(label) ? "" : t(label)) };
+  };
   const [d, setD] = useState<Draft>(() => (open ? fresh() : blank()));
   // Filled in as the sheet opens (not in an effect after it shows), so typing straight away
   // can't end up added onto the old name.
   const [media, setMedia] = useState<PendingMedia>(undefined);
   useResetOnOpen(open, () => {
     setD(fresh());
-    setMedia(undefined);
+    setMedia(start?.media);
   });
+  const existing = start?.guess ? libraryFor(start.guess) : undefined;
+  const useExisting = () => {
+    if (!existing || !start) return;
+    void commitMedia(existing.id, start.media).then((ok) => {
+      if (!ok) showToast(t("Couldn't save the picture or video. Your phone may be out of space."));
+    });
+    haptic("success");
+    onUseExisting?.(existing);
+    onClose();
+  };
   const set = (p: Partial<Draft>) => setD((x) => ({ ...x, ...p }));
 
   const name = d.name.trim().replace(/\s+/g, " ");
@@ -112,6 +155,27 @@ export function MyExerciseSheet({
 
   return (
     <Sheet open={open} onClose={onClose} title={editing ? t("Edit exercise") : t("New exercise")}>
+      {start?.guess && (
+        <div className="card media-guess" data-testid="media-guess">
+          <Sparkles size={18} aria-hidden />
+          <div>
+            <strong>{t("Looks like: {move}", { move: t(MOVE[start.guess].label) })}</strong>
+            <div className="footnote">
+              {existing ? t("“{name}” is already in the list. Use it with your video, or make your own below.", { name: exName(existing.name) }) : t("We filled in the details. Check them and save.")}
+            </div>
+            {existing && (
+              <button className="btn small" style={{ marginTop: 8 }} onClick={useExisting}>
+                {t("Use {name}", { name: exName(existing.name) })}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+      {start?.checked && !start.guess && (
+        <p className="footnote" data-testid="media-no-guess">
+          {t("Couldn't tell which exercise this is. Give it a name and pick the muscle below.")}
+        </p>
+      )}
       <div className="group">
         <div className="field">
           <label htmlFor="my-ex-name">{t("Name")}</label>
