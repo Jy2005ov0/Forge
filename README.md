@@ -7,6 +7,7 @@
 **New in 1.1** (latest: [v1.1.10](https://github.com/Jy2005ov0/Forge/releases/latest))
 
 - **Create an exercise from a picture or video (1.1.10):** tap *Create from picture or video* in the exercise list and take or pick one. For a video, the phone watches the movement and fills in the form (squat, lunge, push-up, plank, sit-up, glute bridge, curl, shoulder press, lateral raise, jumping jacks, deadlift); if the list already has that exercise, it offers it with your video on it. Any exercise can also get your own picture or video (up to 30 s), shown on its page and as its icon in every list. All on the phone; nothing is uploaded.
+- **Fix (1.1.10):** with Large or Extra large text, the top of a full-height sheet (its title and close button) could sit above the screen. Sheets now fit at every text size.
 - **Steadier sheets (1.1.9):** every sheet fills its fields the moment it opens, so typing straight away is never wiped or doubled, and a barcode looked up once works offline every time.
 - **One layout, two looks (1.1.8):** Volt and Ember now share the same layout (Train's tools as tiles, the same tab bar and spacing) and differ only in colour and type. Notes and text never sit flush against the button, field or card under them.
 - **Checked in every language (1.1.8):** the UI scan also covers Ember and flags anything cramped anywhere on a page or sheet, and a new crawl (`e2e/crawl.spec.ts`) taps every button in Chinese and Malay and checks each sheet it opens.
