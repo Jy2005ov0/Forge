@@ -33,3 +33,43 @@ test("Today's title row never spills on a small phone, whatever the greeting or 
     await ctx.close();
   }
 });
+
+// Regression: Large and Extra large text zoom the interface, and sheets were sized in viewport
+// units, which grow with the zoom: a long sheet's title and ✕ ended up above the screen.
+test("Every sheet's title and close button stay on screen at every text size", async ({ page }) => {
+  const { seedState } = await import("./support/audit");
+  for (const textSize of ["normal", "large", "xlarge"]) {
+    await page.goto("/");
+    await page.evaluate((s) => localStorage.setItem("calories-detector:v1", s), JSON.stringify({ ...seedState(), textSize }));
+    await page.reload();
+    await expect(page.getByRole("navigation")).toBeVisible();
+    const check = async (open: () => Promise<unknown>, name: string) => {
+      await open();
+      const sheet = page.getByRole("dialog").last();
+      await expect(sheet).toBeVisible();
+      await page.waitForTimeout(600); // finished sliding up
+      const r = await sheet.evaluate((el) => {
+        const head = el.querySelector(".sheet-header")!.getBoundingClientRect();
+        const box = el.getBoundingClientRect();
+        return { headTop: head.top, headBottom: head.bottom, top: box.top, bottom: box.bottom, vh: window.innerHeight };
+      });
+      expect(r.top, `${name} at ${textSize} text`).toBeGreaterThanOrEqual(0);
+      expect(r.headTop, `${name} at ${textSize} text`).toBeGreaterThanOrEqual(0);
+      expect(r.bottom, `${name} at ${textSize} text`).toBeLessThanOrEqual(r.vh + 1);
+      await sheet.getByRole("button", { name: "Close", exact: true }).click();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+    };
+    await page.getByRole("navigation").getByRole("button", { name: /^Profile/ }).click();
+    await check(() => page.locator(".page.current").getByTestId("open-settings").click(), "Settings");
+    await page.getByRole("navigation").getByRole("button", { name: /^Train/ }).click();
+    const add = page.getByRole("button", { name: "Add exercise" });
+    await expect(add.or(page.locator("[data-tour=clock-in]")).first()).toBeVisible();
+    if (!(await add.isVisible())) await page.locator("[data-tour=clock-in]").click();
+    await check(async () => {
+      await expect(async () => {
+        if (!(await page.getByRole("dialog").count())) await add.click();
+        await expect(page.getByRole("dialog", { name: "Exercises" })).toBeVisible({ timeout: 2000 });
+      }).toPass();
+    }, "Exercises");
+  }
+});
