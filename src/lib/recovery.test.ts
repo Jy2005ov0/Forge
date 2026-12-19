@@ -32,11 +32,19 @@ describe("muscle heat", () => {
     expect(of(fresh, "triceps").heat).toBeCloseTo(0.49, 1);
     expect(heatLevel(of(fresh, "chest").heat)).toBe(3);
     expect(of(fresh, "quads").heat).toBe(0);
+    // How much it was trained: 8 hard sets is a full workout for the chest, the triceps helped (half).
+    expect(of(fresh, "chest").trained).toBe(100);
+    expect(of(fresh, "triceps").trained).toBe(50);
+    expect(of(fresh, "quads").trained).toBe(0);
     // A day and a half later the chest (3-day muscle) is about half recovered…
     const later = muscleHeat([session(37, "Barbell bench press", 8)], now);
     expect(of(later, "chest").recovered).toBeGreaterThan(40);
     expect(of(later, "chest").recovered).toBeLessThan(60);
     expect(of(later, "chest").readyIn).toBeGreaterThan(20);
+    // …but how much it was trained stays what it was.
+    expect(of(later, "chest").trained).toBe(100);
+    expect(of(muscleHeat([session(1, "Barbell bench press", 4)], now), "chest").trained).toBe(50);
+    expect(of(muscleHeat([session(1, "Barbell bench press", 16)], now), "chest").trained).toBe(100);
     // …and after three days it's cool again.
     expect(of(muscleHeat([session(73, "Barbell bench press", 8)], now), "chest").heat).toBe(0);
   });

@@ -137,7 +137,7 @@ test("Forge intro video", async ({ page, context }) => {
   await pause(page, 2800);
   await page.getByTestId("heat-card").filter({ visible: true }).click();
   await pause(page, 2600);
-  await caption(page, "Recovery for every muscle", "How recovered each one is, and how many hours until it's ready");
+  await caption(page, "Recovery for every muscle", "How much each one was trained, and how many hours until it's ready");
   await scrollSheet(page, 700);
   await pause(page, 2600);
   await closeTop(page);

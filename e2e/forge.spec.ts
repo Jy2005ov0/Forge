@@ -44,7 +44,7 @@ const workout = (hoursAgo: number, exercises: object[], title = "Workout") => {
   return { id: `w${hoursAgo}`, date: dayKey(-Math.floor(hoursAgo / 24)), title, startedAt: at - H, endedAt: at, kcal: 250, exercises };
 };
 
-test("Muscle heat: what you trained glows hot, shows how recovered each muscle is, and the rest is ready", async ({ page }) => {
+test("Muscle heat: what you trained glows hot, shows how much each muscle was trained and when it's ready, and the rest is ready", async ({ page }) => {
   const errors = await open(page, { ...seedState(), sessions: [workout(2, [lift("Barbell bench press", sets(8, 60))])] });
   await tab(page, "Train");
   const card = page.getByTestId("heat-card").filter({ visible: true });
@@ -57,6 +57,10 @@ test("Muscle heat: what you trained glows hot, shows how recovered each muscle i
   await expect(sheet.locator('[data-region="quads"]').first()).toHaveAttribute("data-level", "0");
   await expect(sheet.getByTestId("heat-recovering")).toContainText("Chest");
   await expect(sheet.getByTestId("heat-recovering")).toContainText("ready in");
+  // 8 hard sets of bench press: a full workout for the chest, half for the triceps that helped.
+  const row = (name: string) => sheet.getByTestId("heat-recovering").locator(".row").filter({ hasText: name });
+  await expect(row("Chest")).toContainText("Trained 100%");
+  await expect(row("Triceps")).toContainText("Trained 50%");
   await expect(sheet.getByTestId("heat-ready")).toContainText("Quads");
   expect(errors).toEqual([]);
 });

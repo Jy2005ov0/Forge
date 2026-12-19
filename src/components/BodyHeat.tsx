@@ -10,6 +10,9 @@ import { Sheet, useNow } from "./ui";
 
 type Shape = { r?: Region; d: string };
 
+// The same colour as the muscle on the body and its dot in the list.
+const HEAT_COLOR = ["var(--bg-fill)", "var(--bh-warm)", "var(--bh-hot)", "var(--bh-max)"] as const;
+
 const FRONT: Shape[] = [
   { r: "traps", d: "M90 58 Q82 64 70 68 L92 68 Z" },
   { r: "sideDelts", d: "M52 88 Q47 98 49 110 Q53 108 57 104 Q52 99 52 88 Z" },
@@ -146,6 +149,9 @@ export function MuscleHeatCard() {
         {working.length > 0 && (
           <>
             <div className="section-header">{t("Recovering")}</div>
+            <p className="footnote" style={{ marginTop: 0 }}>
+              {t("How much each muscle was trained. 100% is a full workout for it, about 8 hard sets.")}
+            </p>
             <div className="group" data-testid="heat-recovering">
               {working.map((m) => (
                 <div className="row" key={m.id}>
@@ -153,11 +159,11 @@ export function MuscleHeatCard() {
                   <div className="row-main">
                     <div className="row-title">{t(m.label)}</div>
                     <div className="heat-bar" aria-hidden>
-                      <span style={{ width: `${m.recovered}%`, background: m.recovered >= 75 ? "var(--green)" : m.recovered >= 40 ? "var(--bh-warm)" : "var(--bh-max)" }} />
+                      <span style={{ width: `${m.trained}%`, background: HEAT_COLOR[heatLevel(m.heat)] }} />
                     </div>
                   </div>
                   <div className="row-value tabular">
-                    {m.recovered}%
+                    {t("Trained {p}%", { p: m.trained })}
                     <div className="row-sub">{t("ready in {h} h", { h: m.readyIn })}</div>
                   </div>
                 </div>

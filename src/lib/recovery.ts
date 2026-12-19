@@ -82,6 +82,8 @@ export interface MuscleHeat {
   heat: number;
   /** 0–100: how recovered the muscle is. */
   recovered: number;
+  /** 0–100: how much it was trained in the workouts it's still recovering from (100 = a full workout, about 8 hard sets). */
+  trained: number;
   /** Hours until it's 90% recovered (0 when it already is). */
   readyIn: number;
 }
@@ -118,11 +120,14 @@ export function muscleHeat(sessions: WorkoutSession[], now = Date.now()): Muscle
     const heatAt = (t: number) =>
       parts.reduce((a, p) => a + (p.sets / SETS_FOR_FULL_HEAT) * Math.max(0, 1 - (t - p.at) / 3_600_000 / window), 0);
     const heat = heatAt(now);
+    // The work itself, not how much of it is left: the hard sets it's still recovering from.
+    const dose = parts.reduce((a, p) => a + (now - p.at < window * 3_600_000 ? p.sets / SETS_FOR_FULL_HEAT : 0), 0);
+    const trained = Math.round(Math.min(1, dose) * 100);
     const recovered = Math.round(Math.max(0, Math.min(100, 100 - heat * 100)));
     // Step forward an hour at a time until it's 90% recovered.
     let readyIn = 0;
     if (recovered < 90) while (readyIn < window && heatAt(now + readyIn * 3_600_000) > 0.1) readyIn++;
-    return { id, label, heat, recovered, readyIn };
+    return { id, label, heat, recovered, trained, readyIn };
   });
 }
 

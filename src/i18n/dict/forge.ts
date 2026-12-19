@@ -627,6 +627,9 @@ export const FORGE: AreaDict = {
     "We filled in the details. Check them and save.": "Butiran telah diisi. Semak dan simpan.",
     "Use {name}": "Guna {name}",
     "Couldn't tell which exercise this is. Give it a name and pick the muscle below.": "Tidak dapat dikenal pasti senaman ini. Beri nama dan pilih otot di bawah.",
+    "Trained {p}%": "Dilatih {p}%",
+    "How much each muscle was trained. 100% is a full workout for it, about 8 hard sets.": "Berapa banyak setiap otot dilatih. 100% ialah satu latihan penuh untuknya, kira-kira 8 set berat.",
+    "How much each one was trained, and how many hours until it's ready": "Berapa banyak setiap otot dilatih, dan berapa jam lagi sebelum sedia",
   },
   zh: {
     "Worked recently: {list}": "最近练过:{list}",
@@ -1252,5 +1255,8 @@ export const FORGE: AreaDict = {
     "We filled in the details. Check them and save.": "已帮你填好详情。确认后保存。",
     "Use {name}": "使用{name}",
     "Couldn't tell which exercise this is. Give it a name and pick the muscle below.": "看不出这是哪个运动。请在下面起个名字并选择肌群。",
+    "Trained {p}%": "训练量 {p}%",
+    "How much each muscle was trained. 100% is a full workout for it, about 8 hard sets.": "每块肌肉练了多少。100% 表示该肌肉的一次完整训练,约 8 组高强度组。",
+    "How much each one was trained, and how many hours until it's ready": "每块肌肉练了多少,以及还要几小时恢复",
   },
 };
