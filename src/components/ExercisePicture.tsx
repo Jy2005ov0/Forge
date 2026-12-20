@@ -86,7 +86,7 @@ import { t, useLanguage } from "../i18n";
 import { exName } from "../i18n/exercises";
 import { PICTOGRAMS, type Shape } from "./pictograms";
 import { EXERCISE_BY_NAME } from "../data/exercises";
-import { hasMove } from "../lib/moveFigure";
+import { moveFor } from "../lib/moveFigure";
 import { MoveFigure } from "./MoveFigure";
 import { Segmented } from "./ui";
 
@@ -314,9 +314,9 @@ export function ExerciseThumb({ name, size = 44 }: { name: string; category?: st
 const VIEW_KEY = "forge:exercise-view";
 const savedView = (): "photos" | "move" => {
   try {
-    return localStorage.getItem(VIEW_KEY) === "move" ? "move" : "photos";
+    return localStorage.getItem(VIEW_KEY) === "photos" ? "photos" : "move";
   } catch {
-    return "photos";
+    return "move";
   }
 };
 
@@ -327,8 +327,8 @@ export function ExerciseHero({ name }: { name: string; category?: string }) {
   const [broken, setBroken] = useState(false);
   const [view, setView] = useState(savedView);
   const e = EXERCISE_BY_NAME.get(name);
-  const key = e ? exerciseIconKey(e) : "";
-  const move = hasMove(key);
+  const key = e ? moveFor(exerciseIconKey(e), e.kind) : "";
+  const move = !!key;
   const photos = !!id && !broken;
   const choose = (v: "photos" | "move") => {
     setView(v);

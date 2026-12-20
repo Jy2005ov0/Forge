@@ -4,6 +4,7 @@ import { variantExercises } from "./exerciseVariants";
 import { MORE_CARDIO, MORE_STRENGTH } from "./moreExercises";
 import { MORE_CARDIO_2, MORE_STRENGTH_2 } from "./moreExercises2";
 import { OPEN_CARDIO, OPEN_STRENGTH } from "./openExercises";
+import { DUMBBELL_STRENGTH } from "./moreExercises3";
 
 // MET values from the 2024 Adult Compendium of Physical Activities (Herrmann et al.).
 // kcal ≈ MET × body weight (kg) × hours.
@@ -331,6 +332,7 @@ const LIBRARY: Exercise[] = [
   ...strengthOf(MORE_STRENGTH_2, "s3"),
   ...cardioOf(OPEN_CARDIO, "co"),
   ...strengthOf(OPEN_STRENGTH, "so"),
+  ...strengthOf(DUMBBELL_STRENGTH, "s4"),
 ];
 
 /** The library plus thousands of variations of its lifts (equipment, angle, grip, position, tempo). */

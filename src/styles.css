@@ -6659,3 +6659,6 @@ html[data-text] .tab-tip-show {
   color: var(--label-2);
 }
 .ex-hero-switch { margin: -4px 0 12px; }
+.gear-chips { margin-top: 8px; }
+.gear-chips .chip { font-size: 13px; }
+.move-box { fill: var(--label-2); }

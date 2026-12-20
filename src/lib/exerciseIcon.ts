@@ -11,6 +11,7 @@ const STRENGTH: Rule[] = [
   [/slam|throw|toss|chest push|chest pass|scoop/i, "slam"],
   [/atlas|stone|keg|tyre flip|tire flip|log lift|sandbag (load|over|shoulder)/i, "deadlift"],
   [/butt kick|acceleration|start technique|wall drill|push-off|leap|sprint|shuffle|cone/i, "sprint"],
+  [/drag curl/i, "curl"],
   [/drag\b|backward drag|forward drag/i, "sled"],
   [/inchworm|crab|beast|body saw|fallout/i, "plank"],
   [/pallof|cable (lift|chop)|wood ?chop|half-kneeling cable/i, "twist"],

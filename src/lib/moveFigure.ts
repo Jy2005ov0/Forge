@@ -8,7 +8,13 @@ export type P = [number, number];
 export type Prop =
   | { t: "line"; pts: number[]; w?: number }
   | { t: "plate"; c: P; r: number; back?: boolean }
-  | { t: "bell"; c: P; r: number };
+  | { t: "bell"; c: P; r: number }
+  /** An outlined circle: a wheel, a ball's outline. */
+  | { t: "ring"; c: P; r: number }
+  /** A free SVG path, drawn as a thin line (a skipping rope). */
+  | { t: "path"; d: string }
+  /** A filled box held or carried. */
+  | { t: "box"; c: P; w: number; h: number };
 export type Limb = { a: P; b: P; c: P; d?: P };
 export type Frame = {
   head: P;
@@ -18,7 +24,11 @@ export type Frame = {
   far: Limb[];
   props: Prop[];
 };
-export type Pattern = { period: number; frame: (k: number) => Frame };
+/**
+ * period: seconds for one loop. A back-and-forth move goes 0 → 1 → 0 each loop; a cyclic one
+ * (pedalling, a swimming stroke, a running stride) runs k from 0 to 1 and starts again.
+ */
+export type Pattern = { period: number; frame: (k: number) => Frame; cyclic?: boolean };
 
 const T = 24, TH = 18, SH = 18, UA = 13, FA = 12, NECK = 7, FOOT = 5.5, FLOOR = 95;
 const rad = (d: number) => (d * Math.PI) / 180;
@@ -69,20 +79,35 @@ function side(o: { hip: P; torso: number; arm: Arm; leg: Leg; arm2?: Arm; leg2?:
   return { head, trunk: [[...o.hip, ...sh]], near, far, props: o.props?.({ sh, hand: a.c, hand2: a2?.c, hip: o.hip, head }) ?? [] };
 }
 
-/** A front view: arms at angle a on the right and mirrored on the left (0 = straight out, 90 = down). */
-function front(o: { y?: number; ua: number; fa: number; feet?: number; leg?: number; props?: (hands: [P, P]) => Prop[] }): Frame {
+/**
+ * A front view: arms at angle ua/fa on the right and mirrored on the left (0 = straight out, 90 = down),
+ * unless each arm is given; legs straight, angled out so the feet are `feet` from the middle.
+ */
+function front(o: {
+  x?: number;
+  y?: number;
+  ua?: number;
+  fa?: number;
+  armR?: Arm;
+  armL?: Arm;
+  feet?: number;
+  /** How far out each leg is angled, in degrees; overrides `feet`. */
+  leg?: number;
+  legL?: number;
+  props?: (hands: [P, P]) => Prop[];
+}): Frame {
   const y = o.y ?? 0;
-  const cx = 75;
+  const cx = 75 + (o.x ?? 0);
   const shR: P = [cx + 8, 35 + y], shL: P = [cx - 8, 35 + y];
   const hipR: P = [cx + 5, 59 + y], hipL: P = [cx - 5, 59 + y];
   const mirror = (d: number) => 180 - d;
-  const armR = arm(shR, { ua: o.ua, fa: o.fa });
-  const armL = arm(shL, { ua: mirror(o.ua), fa: mirror(o.fa) });
+  const armR = arm(shR, o.armR ?? { ua: o.ua ?? 90, fa: o.fa ?? 90 });
+  const armL = arm(shL, o.armL ?? { ua: mirror(o.ua ?? 90), fa: mirror(o.fa ?? 90) });
   const spread = o.feet ?? 7;
-  // Straight legs, angled out so the feet are `spread` from the middle.
   const out = (Math.asin(Math.min(1, (spread - 5) / (TH + SH))) * 180) / Math.PI;
-  const legR = leg(hipR, { th: 90 - (o.leg ?? out), sh: 90 - (o.leg ?? out), foot: 0 });
-  const legL = leg(hipL, { th: 90 + out, sh: 90 + out, foot: 180 });
+  const r = o.leg ?? out, l = o.legL ?? o.leg ?? out;
+  const legR = leg(hipR, { th: 90 - r, sh: 90 - r, foot: 0 });
+  const legL = leg(hipL, { th: 90 + l, sh: 90 + l, foot: 180 });
   return {
     head: [cx, 27 + y],
     trunk: [[...shL, ...shR], [cx, 31 + y, cx, 59 + y], [...hipL, ...hipR]],
@@ -368,7 +393,7 @@ Object.assign(PATTERNS, {
   },
   hipAbduct: {
     period: 2.6,
-    frame: (k: number) => front({ ua: 86, fa: 86, leg: mix(2, 32, k), props: () => [floorLine] }),
+    frame: (k: number) => front({ ua: 86, fa: 86, leg: mix(2, 32, k), legL: 2, props: () => [floorLine] }),
   },
   superman: {
     period: 3,
@@ -403,7 +428,818 @@ Object.assign(PATTERNS, {
   },
 });
 
+// ── Moving about: walking, running, cycling, swimming and the rest ──
+
+const TAU = Math.PI * 2;
+
+/** Every point of a frame moved by dx, dy. */
+function shift(f: Frame, dx: number, dy: number): Frame {
+  const m = (p: P): P => [p[0] + dx, p[1] + dy];
+  const limb = (l: Limb): Limb => ({ a: m(l.a), b: m(l.b), c: m(l.c), d: l.d && m(l.d) });
+  return { head: m(f.head), trunk: f.trunk.map((t) => t.map((v, i) => v + (i % 2 ? dy : dx))), near: f.near.map(limb), far: f.far.map(limb), props: f.props };
+}
+
+/** Moves a frame up or down so its lowest foot is on the floor. */
+function grounded(f: Frame, floor = FLOOR - 1): Frame {
+  const feet = [...f.near, ...f.far].filter((l) => l.d).flatMap((l) => [l.c[1], l.d![1]]);
+  return feet.length ? shift(f, 0, floor - Math.max(...feet)) : f;
+}
+
+const withProps = (f: Frame, props: (f: Frame) => Prop[]): Frame => ({ ...f, props: [...f.props, ...props(f)] });
+const hands = (f: Frame): [P, P] => [f.near[1].c, (f.far[1] ?? f.near[1]).c];
+
+/**
+ * A stride on the spot, one loop per two steps: thighs swing opposite each other, the knee folds
+ * as the leg comes through, the arms swing against the legs.
+ */
+function gait(ph: number, o: { stride: number; knee: number; swing: number; bend: number; lean?: number; x?: number; arms?: [Arm, Arm] }): Frame {
+  const legAt = (q: number): Leg => {
+    const sn = Math.sin(TAU * q), cs = Math.cos(TAU * q);
+    const th = 90 - o.stride * sn;
+    const sh = th + o.knee * Math.max(0, cs);
+    return { th, sh, foot: Math.min(sh - 90, 20) };
+  };
+  const armAt = (q: number): Arm => {
+    const ua = 90 + o.swing * Math.sin(TAU * q);
+    return { ua: ua - (o.lean ?? 0) * 0.5, fa: ua - o.bend };
+  };
+  const f = side({
+    hip: [o.x ?? 72, 0],
+    torso: -90 + (o.lean ?? 0),
+    leg: legAt(ph),
+    leg2: legAt(ph + 0.5),
+    arm: o.arms?.[0] ?? armAt(ph),
+    arm2: o.arms?.[1] ?? armAt(ph + 0.5),
+  });
+  return grounded(f);
+}
+
+const walkF = (k: number) => gait(k, { stride: 22, knee: 30, swing: 22, bend: 18 });
+const runF = (k: number, lean = 10) => gait(k, { stride: 34, knee: 80, swing: 40, bend: 95, lean });
+
+/** Two points on a pedal crank, half a turn apart. */
+const crank = (c: P, r: number, k: number): [P, P] => [go(c, k * 360, r), go(c, k * 360 + 180, r)];
+
+const seat = (x1: number, x2: number, y: number): Prop[] => [{ t: "line", pts: [x1, y, x2, y], w: 4 }];
+const stick = (a: P, b: P, w = 1.8): Prop => ({ t: "line", pts: [a[0], a[1], b[0], b[1]], w });
+const along = (a: P, b: P, len: number): P => go(a, ang(a, b), len);
+
+Object.assign(PATTERNS, {
+  walk: { period: 1.4, cyclic: true, frame: (k: number) => withProps(walkF(k), () => [floorLine]) },
+  run: { period: 0.8, cyclic: true, frame: (k: number) => withProps(runF(k), () => [floorLine]) },
+  sprintRun: { period: 0.55, cyclic: true, frame: (k: number) => withProps(runF(k, 18), () => [floorLine]) },
+  hike: {
+    period: 1.6,
+    cyclic: true,
+    frame: (k: number) =>
+      withProps(gait(k, { stride: 22, knee: 34, swing: 16, bend: 30, lean: 12 }), (f) => {
+        const sh = [f.trunk[0][2], f.trunk[0][3]] as P, hip = [f.trunk[0][0], f.trunk[0][1]] as P;
+        return [floorLine, { t: "box", c: go(mixP(sh, hip, 0.35), ang(hip, sh) - 90, 6), w: 9, h: 15 }];
+      }),
+  },
+  nordic: {
+    period: 1.5,
+    cyclic: true,
+    frame: (k: number) =>
+      withProps(gait(k, { stride: 24, knee: 30, swing: 30, bend: 10, lean: 6 }), (f) => {
+        const [a, b] = hands(f);
+        return [floorLine, stick(a, [a[0] - 14, FLOOR]), stick(b, [b[0] - 14, FLOOR])];
+      }),
+  },
+  treadmill: {
+    period: 1.3,
+    cyclic: true,
+    frame: (k: number) =>
+      withProps(gait(k, { stride: 22, knee: 34, swing: 22, bend: 30 }), () => [floorLine, { t: "line", pts: [40, 92, 112, 92, 116, 86], w: 3 }, stick([108, 88], [114, 50], 2.5), stick([114, 50], [98, 52], 2.5)]),
+  },
+  stairs: {
+    period: 1.4,
+    cyclic: true,
+    frame: (k: number) =>
+      withProps(gait(k, { stride: 30, knee: 70, swing: 22, bend: 30, lean: 6 }), (): Prop[] => [floorLine, { t: "line", pts: [86, 95, 86, 86, 102, 86, 102, 77, 118, 77, 118, 68, 140, 68], w: 1.8 }]),
+  },
+  carry: {
+    period: 1.4,
+    cyclic: true,
+    frame: (k: number) =>
+      withProps(gait(k, { stride: 18, knee: 28, swing: 3, bend: 2 }), (f) => {
+        const [a, b] = hands(f);
+        return [floorLine, bell(a, 4.4), bell(b, 4.4)];
+      }),
+  },
+  sled: {
+    period: 0.9,
+    cyclic: true,
+    frame: (k: number) => {
+      const f = gait(k, { stride: 30, knee: 60, swing: 0, bend: 0, lean: 42, x: 60 });
+      const sh = [f.trunk[0][2], f.trunk[0][3]] as P;
+      const g = side({ hip: [f.trunk[0][0], f.trunk[0][1]], torso: ang([f.trunk[0][0], f.trunk[0][1]], sh), leg: { th: 0, sh: 0 }, arm: { to: [sh[0] + 24, sh[1] + 4], s: 1 } });
+      const hand = g.near[1].c;
+      return { ...f, near: [f.near[0], g.near[1]], far: [f.far[0], g.near[1]], props: [floorLine, { t: "box", c: [hand[0] + 9, 84], w: 18, h: 18 }, stick(hand, [hand[0] + 4, 76], 2.5)] };
+    },
+  },
+  bike: {
+    period: 1.1,
+    cyclic: true,
+    frame: (k: number) => {
+      const c: P = [80, 80];
+      const [p1, p2] = crank(c, 8, k);
+      return side({
+        hip: [66, 54],
+        torso: -42,
+        leg: { to: go(p1, 180, 2), s: -1, foot: 0 },
+        leg2: { to: go(p2, 180, 2), s: -1, foot: 0 },
+        arm: { to: [100, 50], s: 1 },
+        props: () => [floorLine, { t: "ring", c: [52, 83], r: 11 }, { t: "ring", c: [110, 83], r: 11 }, { t: "line", pts: [52, 83, 66, 58, 80, 80, 52, 83] }, { t: "line", pts: [80, 80, 100, 52, 110, 83] }, stick([98, 50], [104, 48], 2.5), stick([62, 57], [70, 57], 3), stick(p1, p2, 1.2)],
+      });
+    },
+  },
+  spinBike: {
+    period: 0.9,
+    cyclic: true,
+    frame: (k: number) => {
+      const c: P = [80, 78];
+      const [p1, p2] = crank(c, 8, k);
+      return side({
+        hip: [66, 54],
+        torso: -48,
+        leg: { to: go(p1, 180, 2), s: -1, foot: 0 },
+        leg2: { to: go(p2, 180, 2), s: -1, foot: 0 },
+        arm: { to: [98, 46], s: 1 },
+        props: () => [floorLine, { t: "line", pts: [66, 58, 76, 92, 104, 92, 98, 48], w: 3 }, { t: "ring", c: [100, 76], r: 9 }, stick([62, 57], [70, 57], 3), stick(p1, p2, 1.2)],
+      });
+    },
+  },
+  wheelchair: {
+    period: 1.4,
+    frame: (k: number) => {
+      const c: P = [70, 78];
+      return side({
+        hip: [66, 70],
+        torso: mix(-96, -84, k),
+        leg: { th: 2, sh: 90, foot: 0 },
+        arm: { to: go(c, mix(-110, -10, k), 15), s: 1 },
+        props: () => [floorLine, { t: "ring", c, r: 16 }, { t: "line", pts: [56, 72, 84, 72], w: 3 }, { t: "line", pts: [56, 72, 54, 46], w: 3 }],
+      });
+    },
+  },
+  swim: {
+    period: 1.6,
+    cyclic: true,
+    frame: (k: number) => {
+      const hip: P = [52, 56];
+      const kick = 10 * Math.sin(TAU * k * 3);
+      return side({
+        hip,
+        torso: 4,
+        tilt: -14,
+        leg: { th: 180 + kick, sh: 182 + kick, foot: 180 },
+        leg2: { th: 180 - kick, sh: 182 - kick, foot: 180 },
+        arm: { ua: k * 360 - 90, fa: k * 360 - 80 },
+        arm2: { ua: k * 360 + 90, fa: k * 360 + 100 },
+        props: () => [{ t: "path", d: "M8 50 Q 26 46 44 50 T 80 50 T 116 50 T 142 50" }],
+      });
+    },
+  },
+  scuba: {
+    period: 1.6,
+    cyclic: true,
+    frame: (k: number) => {
+      const kick = 12 * Math.sin(TAU * k);
+      return side({
+        hip: [56, 58],
+        torso: 0,
+        tilt: -18,
+        leg: { th: 180 + kick, sh: 186 + kick, foot: 200 },
+        leg2: { th: 180 - kick, sh: 186 - kick, foot: 200 },
+        arm: { ua: 172, fa: 178 },
+        props: () => [{ t: "path", d: "M8 20 Q 26 16 44 20 T 80 20 T 116 20 T 142 20" }, { t: "box", c: [66, 52], w: 14, h: 6 }],
+      });
+    },
+  },
+  treadWater: {
+    period: 1.6,
+    cyclic: true,
+    frame: (k: number) => {
+      const sw = Math.sin(TAU * k);
+      return front({
+        y: 4 + sw,
+        ua: 24 + 22 * sw,
+        fa: 40 + 22 * sw,
+        leg: 8 + 8 * sw,
+        legL: 8 - 8 * sw,
+        props: () => [{ t: "path", d: "M8 46 Q 26 42 44 46 T 80 46 T 116 46 T 142 46" }],
+      });
+    },
+  },
+  rowErg: {
+    period: 2.2,
+    frame: (k: number) => {
+      // Catch (k = 0): knees up, leaning in. Finish (k = 1): legs long, leaning back, handle at the ribs.
+      const foot: P = [106, 84];
+      const legs = Math.min(1, k * 1.5);
+      const back = Math.max(0, k * 1.6 - 0.4);
+      const hip: P = [mix(80, 66, legs), 82];
+      const torso = mix(-58, -112, Math.min(1, back * 1.1));
+      const sh = go(hip, torso, T);
+      const reachK = Math.max(0, k * 2 - 1);
+      const hand = mixP(go(sh, torso + 90, 22), go(sh, 90, 9), reachK);
+      const f = side({ hip, torso, leg: { to: foot, s: -1, foot: -70 }, arm: { to: hand, s: 1 } });
+      return withProps(f, (g) => [floorLine, { t: "line", pts: [44, 87, 124, 87], w: 3 }, stick(g.near[1].c, [118, 74]), { t: "ring", c: [120, 74], r: 6 }]);
+    },
+  },
+  paddle: {
+    period: 1.8,
+    frame: (k: number) => {
+      const hip: P = [64, 76];
+      const torso = mix(-80, -100, k);
+      const sh = go(hip, torso, T);
+      const top = mixP([sh[0] + 4, sh[1] - 8], [sh[0] - 6, sh[1] - 4], k);
+      const low = mixP([sh[0] + 22, sh[1] + 10], [sh[0] - 8, sh[1] + 14], k);
+      const f = side({ hip, torso, leg: { th: 4, sh: 0, foot: -80 }, arm: { to: low, s: 1 }, arm2: { to: top, s: 1 } });
+      const tip = along(top, low, 46);
+      return withProps(f, () => [{ t: "path", d: "M30 80 Q 70 94 124 80" }, stick(go(top, ang(low, top), 4), tip, 2), { t: "line", pts: [tip[0] - 1, tip[1] - 4, tip[0] + 1, tip[1] + 4], w: 4 }]);
+    },
+  },
+  jumpRope: {
+    period: 0.5,
+    cyclic: true,
+    frame: (k: number) => {
+      const lift = Math.max(0, Math.sin(TAU * k)) * 5;
+      const f = shift(side({ ...stand(), leg2: { to: [70, FLOOR - 2], s: -1 }, torso: -90, arm: { ua: 100, fa: 30 }, arm2: { ua: 96, fa: 26 } }), 0, -lift);
+      const h = f.near[1].c;
+      // The rope's far end goes round the body; it leaves and comes back to the hands in a loop.
+      const c: P = [74, 54];
+      const a = k * 360 + 90;
+      const p = go(c, a, 44);
+      const c1 = go(c, a - 50, 52), c2 = go(c, a + 50, 52);
+      const n = (q: P) => `${q[0].toFixed(1)} ${Math.min(FLOOR, q[1]).toFixed(1)}`;
+      return withProps(f, () => [floorLine, { t: "path", d: `M${n(h)} Q ${n(c1)} ${n(p)} Q ${n(c2)} ${n(h)}` }]);
+    },
+  },
+  dance: {
+    period: 1.6,
+    cyclic: true,
+    frame: (k: number) => {
+      const sw = Math.sin(TAU * k), up = Math.cos(TAU * k);
+      return front({
+        x: 5 * sw,
+        y: Math.abs(sw) * -1.5 + 1.5,
+        armR: { ua: -40 + 70 * up, fa: -70 + 80 * up },
+        armL: { ua: 220 - 70 * up, fa: 250 - 80 * up },
+        leg: 6 + 8 * Math.max(0, sw),
+        legL: 6 + 8 * Math.max(0, -sw),
+        props: () => [floorLine],
+      });
+    },
+  },
+  taiChi: {
+    period: 6,
+    frame: (k: number) => front({ y: 3 * k, ua: mix(80, 10, k), fa: mix(84, 0, k), feet: 12, props: () => [floorLine] }),
+  },
+  yogaFlow: {
+    period: 6,
+    frame: (k: number) => {
+      // Reach up tall, then fold forward to the toes.
+      const s = stand(68);
+      const torso = mix(-92, 40, k);
+      return side({ ...s, torso, arm: { ua: torso + mix(-4, 44, k), fa: torso + mix(-4, 46, k) }, props: () => [floorLine] });
+    },
+  },
+  meditate: {
+    period: 5,
+    frame: (k: number) => {
+      const hip: P = [72, 86];
+      return side({
+        hip,
+        torso: -90,
+        tilt: 0,
+        leg: { th: 10, sh: 168, foot: 160 },
+        leg2: { th: 4, sh: 172, foot: 150 },
+        arm: { to: [86, 82 - k * 2], s: -1 },
+        props: () => [floorLine],
+      }) as Frame;
+    },
+  },
+  punch: {
+    period: 1.1,
+    frame: (k: number) => {
+      const st = stand(66);
+      const sh = go(st.hip, -84, T);
+      return side({
+        ...st,
+        leg: { to: [80, FLOOR - 2], s: -1 },
+        leg2: { to: [56, FLOOR - 2], s: -1, foot: 0 },
+        torso: -84,
+        arm: { to: mixP([sh[0] + 9, sh[1] - 4], [sh[0] + 25, sh[1] - 2], k), s: 1 },
+        arm2: { to: [sh[0] + 6, sh[1] - 7], s: 1 },
+        props: () => [floorLine],
+      });
+    },
+  },
+  kick: {
+    period: 1.4,
+    frame: (k: number) => {
+      const st = stand(64);
+      const sh = go(st.hip, mix(-90, -110, k), T);
+      const th = mix(92, -6, k);
+      return side({
+        hip: st.hip,
+        leg2: st.leg,
+        torso: mix(-90, -110, k),
+        leg: { th, sh: mix(130, -6, k), foot: th - 70 },
+        arm: { to: [sh[0] + 7, sh[1] - 6], s: 1 },
+        arm2: { to: [sh[0] + 4, sh[1] + 2], s: 1 },
+        props: () => [floorLine],
+      });
+    },
+  },
+  grapple: {
+    period: 1.8,
+    frame: (k: number) =>
+      side({
+        hip: [mix(66, 72, k), 64],
+        torso: -40,
+        leg: { to: [86, FLOOR - 2], s: -1 },
+        leg2: { to: [54, FLOOR - 2], s: -1 },
+        arm: { ua: mix(10, 30, k), fa: mix(-10, 20, k) },
+        arm2: { ua: mix(40, 20, k), fa: mix(10, -10, k) },
+        props: () => [floorLine],
+      }),
+  },
+  fence: {
+    period: 1.6,
+    frame: (k: number) => {
+      const hip: P = [mix(64, 72, k), mix(58, 66, k)];
+      const sh = go(hip, -84, T);
+      const f = side({
+        hip,
+        torso: -84,
+        leg: { to: [mix(80, 98, k), FLOOR - 2], s: -1 },
+        leg2: { to: [48, FLOOR - 2], s: -1, foot: -20 },
+        arm: { to: mixP([sh[0] + 14, sh[1] + 8], [sh[0] + 25, sh[1] + 1], k), s: 1 },
+        arm2: { ua: -150, fa: -100 },
+      });
+      return withProps(f, (g) => [floorLine, stick(g.near[1].c, along(g.near[1].b, g.near[1].c, 46), 1.6)]);
+    },
+  },
+  racket: {
+    period: 1.5,
+    frame: (k: number) => {
+      const hip: P = [mix(66, 72, k), 59];
+      const sh = go(hip, mix(-96, -80, k), T);
+      const f = side({
+        hip,
+        torso: mix(-96, -80, k),
+        leg: { to: [86, FLOOR - 2], s: -1 },
+        leg2: { to: [56, FLOOR - 2], s: -1 },
+        arm: { ua: mix(190, -20, k), fa: mix(200, -40, k) },
+        arm2: { to: [sh[0] + mix(14, 4, k), sh[1] + 6], s: 1 },
+      });
+      const h = f.near[1].c;
+      const tip = go(h, mix(170, -60, k), 14);
+      return withProps(f, () => [floorLine, stick(h, tip, 1.8), { t: "ring", c: go(tip, mix(170, -60, k), 4), r: 4 }]);
+    },
+  },
+  overhead: {
+    period: 1.4,
+    frame: (k: number) => {
+      const s = stand(70);
+      const f = side({ ...s, leg2: { to: [60, FLOOR - 2], s: -1 }, torso: mix(-104, -76, k), arm: { ua: mix(-150, -20, k), fa: mix(-200, -30, k) }, arm2: { ua: mix(-60, 100, k), fa: mix(-60, 90, k) } });
+      const h = f.near[1].c;
+      const tip = go(h, mix(-200, -30, k), 14);
+      return withProps(f, () => [floorLine, stick(h, tip, 1.8), { t: "ring", c: go(tip, mix(-200, -30, k), 4), r: 4 }]);
+    },
+  },
+  throwBall: {
+    period: 1.5,
+    frame: (k: number) => {
+      const hip: P = [mix(64, 74, k), 58];
+      const f = side({
+        hip,
+        torso: mix(-104, -74, k),
+        leg: { to: [86, FLOOR - 2], s: -1 },
+        leg2: { to: [54, FLOOR - 2], s: -1 },
+        arm: { ua: mix(-170, -10, k), fa: mix(-130, 10, k) },
+        arm2: { ua: mix(10, 110, k), fa: mix(0, 100, k) },
+      });
+      const ball = k < 0.75 ? f.near[1].c : go(f.near[1].c, -10, (k - 0.75) * 120);
+      return withProps(f, () => [floorLine, { t: "plate", c: ball, r: 3.5 }]);
+    },
+  },
+  bowl: {
+    period: 2,
+    frame: (k: number) => {
+      const hip: P = [mix(60, 74, k), mix(58, 64, k)];
+      const f = side({
+        hip,
+        torso: mix(-80, -60, k),
+        leg: { to: [mix(74, 94, k), FLOOR - 2], s: -1 },
+        leg2: { to: [50, FLOOR - 2], s: -1, foot: -10 },
+        arm: { ua: mix(150, 40, k), fa: mix(150, 30, k) },
+        arm2: { ua: mix(20, -30, k), fa: mix(10, -40, k) },
+      });
+      return withProps(f, (g) => [floorLine, { t: "plate", c: g.near[1].c, r: 4.5 }]);
+    },
+  },
+  bat: {
+    period: 1.6,
+    frame: (k: number) => {
+      const s = stand(70);
+      const sh = go(s.hip, -88, T);
+      const a = mix(-150, 20, k);
+      const h = go(sh, a + 60, 16);
+      const f = side({ ...s, leg2: { to: [58, FLOOR - 2], s: -1 }, torso: mix(-96, -84, k), arm: { to: h, s: 1 }, arm2: { to: h, s: 1 } });
+      const hand = f.near[1].c;
+      return withProps(f, () => [floorLine, stick(hand, go(hand, a, 30), 2.4)]);
+    },
+  },
+  golf: {
+    period: 2.2,
+    frame: (k: number) => {
+      const hip: P = [70, 60];
+      const torso = -66;
+      const sh = go(hip, torso, T);
+      const a = mix(-110, 110, k);
+      const h = go(sh, mix(160, 70, k), 20);
+      const f = side({ hip, torso, leg: { to: [80, FLOOR - 2], s: -1 }, leg2: { to: [64, FLOOR - 2], s: -1 }, arm: { to: h, s: 1 }, arm2: { to: h, s: 1 } });
+      const hand = f.near[1].c;
+      return withProps(f, () => [floorLine, stick(hand, go(hand, a, 32), 1.8)]);
+    },
+  },
+  kickBall: {
+    period: 1.6,
+    frame: (k: number) => {
+      const st = stand(62);
+      const th = mix(130, 30, k);
+      const f = side({ hip: st.hip, leg2: st.leg, torso: mix(-84, -100, k), leg: { th, sh: mix(160, 40, k), foot: mix(80, 10, k) }, arm: { ua: mix(40, 140, k), fa: mix(40, 140, k) }, arm2: { ua: mix(130, 30, k), fa: mix(120, 20, k) } });
+      const ball: P = k < 0.6 ? [86, FLOOR - 5] : [86 + (k - 0.6) * 120, FLOOR - 5 - (k - 0.6) * 80];
+      return withProps(f, () => [floorLine, { t: "ring", c: ball, r: 5 }]);
+    },
+  },
+  shoot: {
+    period: 1.8,
+    frame: (k: number) => {
+      const up = Math.max(0, k * 1.4 - 0.4);
+      const hip = mixP([70, 66], [74, 55], Math.min(1, k * 1.4));
+      const torso = mix(-74, -94, Math.min(1, k * 1.4));
+      const sh = go(hip, torso, T);
+      const hand = mixP([sh[0] + 10, sh[1] - 2], [sh[0] + 8, sh[1] - 21], up);
+      const f = side({ hip, torso, leg: { to: [76, mix(FLOOR - 2, FLOOR - 10, up)], s: -1, foot: mix(0, 40, up) }, arm: { to: hand, s: 1 }, arm2: { to: hand, s: 1 } });
+      return withProps(f, (g) => [floorLine, { t: "ring", c: go(g.near[1].c, -60, 5), r: 5 }]);
+    },
+  },
+  climb: {
+    period: 2.4,
+    cyclic: true,
+    frame: (k: number) => {
+      const sw = Math.sin(TAU * k);
+      const hip: P = [76, 58 + sw];
+      return side({
+        hip,
+        torso: -92,
+        leg: { to: [92, 86 - 8 * Math.max(0, sw)], s: -1, foot: 0 },
+        leg2: { to: [92, 86 - 8 * Math.max(0, -sw)], s: -1, foot: 0 },
+        arm: { to: [94, 14 - 6 * Math.max(0, sw)], s: 1 },
+        arm2: { to: [94, 24 - 6 * Math.max(0, -sw)], s: 1 },
+        props: () => [{ t: "line", pts: [98, 4, 98, 98], w: 3 }, { t: "plate", c: [96, 12], r: 2.2 }, { t: "plate", c: [96, 30], r: 2.2 }, { t: "plate", c: [96, 70], r: 2.2 }],
+      });
+    },
+  },
+  ski: {
+    period: 1.8,
+    frame: (k: number) => {
+      const hip: P = [70, mix(62, 66, k)];
+      const f = side({
+        hip,
+        torso: -62,
+        leg: { to: [82, FLOOR - 3], s: -1, foot: 0 },
+        leg2: { to: [78, FLOOR - 3], s: -1, foot: 0 },
+        arm: { ua: mix(60, 100, k), fa: mix(0, 20, k) },
+      });
+      return withProps(f, (g) => [{ t: "line", pts: [50, FLOOR - 1, 112, FLOOR - 1, 116, FLOOR - 4], w: 2.5 }, stick(g.near[1].c, [g.near[1].c[0] - mix(-4, 14, k), FLOOR - 2], 1.4)]);
+    },
+  },
+  board: {
+    period: 2.4,
+    frame: (k: number) => {
+      const hip: P = [mix(72, 76, k), 64];
+      const f = side({ hip, torso: mix(-70, -80, k), leg: { to: [90, FLOOR - 6], s: -1, foot: 0 }, leg2: { to: [60, FLOOR - 6], s: -1, foot: 0 }, arm: { ua: mix(-10, 10, k), fa: mix(-10, 10, k) }, arm2: { ua: mix(170, 190, k), fa: mix(170, 190, k) } });
+      return withProps(f, () => [{ t: "path", d: `M44 ${FLOOR - 3} L110 ${FLOOR - 3} Q 116 ${FLOOR - 3} 118 ${FLOOR - 7}` }]);
+    },
+  },
+  skate: {
+    period: 1.6,
+    cyclic: true,
+    frame: (k: number) => {
+      const sw = Math.sin(TAU * k);
+      return front({ x: -6 * sw, y: 3, ua: 70 - 40 * sw, fa: 70 - 40 * sw, armL: { ua: 110 - 40 * sw, fa: 110 - 40 * sw }, leg: 4 + 22 * Math.max(0, sw), legL: 4 + 22 * Math.max(0, -sw), props: () => [floorLine] });
+    },
+  },
+  ride: {
+    period: 0.9,
+    frame: (k: number) => {
+      const hip: P = [70, 52 - 2 * k];
+      return side({
+        hip,
+        torso: -80,
+        leg: { to: [80, 80], s: -1, foot: 0 },
+        arm: { to: [90, 50], s: 1 },
+        props: () => [floorLine, { t: "path", d: "M44 64 Q 70 52 96 60 L 106 42 M 50 66 L 48 95 M 92 66 L 94 95" }],
+      });
+    },
+  },
+  scoot: {
+    period: 1.4,
+    cyclic: true,
+    frame: (k: number) => {
+      const sw = Math.sin(TAU * k);
+      const f = side({ hip: [74, 56], torso: -84, leg: { to: [78, FLOOR - 6], s: -1, foot: 0 }, leg2: { th: 100 + 30 * sw, sh: 110 + 30 * sw, foot: 10 }, arm: { to: [96, 42], s: 1 } });
+      return withProps(grounded(f, FLOOR - 1), () => [floorLine, { t: "line", pts: [60, FLOOR - 3, 100, FLOOR - 3, 98, 40, 92, 40], w: 2 }]);
+    },
+  },
+  counter: {
+    period: 1.8,
+    cyclic: true,
+    frame: (k: number) => {
+      const st = stand(62);
+      const sh = go(st.hip, -84, T);
+      const c: P = [sh[0] + 18, sh[1] + 20];
+      return side({ ...st, torso: -84, arm: { to: go(c, k * 360, 4), s: 1 }, arm2: { to: go(c, k * 360 + 180, 3), s: 1 }, props: () => [floorLine, { t: "line", pts: [78, 64, 116, 64], w: 3 }, { t: "line", pts: [110, 64, 110, FLOOR] }] });
+    },
+  },
+  sitTable: {
+    period: 2.4,
+    frame: (k: number) =>
+      side({
+        hip: [62, 72],
+        torso: -92,
+        leg: { th: 0, sh: 90, foot: 0 },
+        arm: { to: [86, mix(62, 58, k)], s: 1 },
+        props: () => [floorLine, ...seat(52, 70, 76), { t: "line", pts: [54, 76, 54, FLOOR] }, { t: "line", pts: [80, 64, 120, 64], w: 3 }, { t: "line", pts: [112, 64, 112, FLOOR] }],
+      }),
+  },
+  dig: {
+    period: 2,
+    frame: (k: number) => {
+      const hip = mixP([60, 64], [66, 58], k);
+      const torso = mix(-30, -80, k);
+      const sh = go(hip, torso, T);
+      const blade = mixP([96, 92], [92, 66], k);
+      const grip = along(blade, sh, 14);
+      const f = side({ hip, torso, leg: { to: [74, FLOOR - 2], s: -1 }, leg2: { to: [56, FLOOR - 2], s: -1 }, arm: { to: grip, s: 1 }, arm2: { to: along(blade, sh, 26), s: 1 } });
+      return withProps(f, () => [floorLine, stick(blade, along(blade, sh, 34), 1.8), { t: "line", pts: [blade[0] - 2, blade[1] - 3, blade[0] + 2, blade[1] + 3], w: 4 }]);
+    },
+  },
+  liftBox: {
+    period: 3,
+    frame: (k: number) => {
+      const hip = mixP([60, 74], [72, 57], k);
+      const torso = mix(-50, -88, k);
+      const sh = go(hip, torso, T);
+      const c: P = mixP([88, 84], [sh[0] + 13, sh[1] + 16], k);
+      return side({ hip, torso, leg: { to: [76, FLOOR - 2], s: -1 }, arm: { to: [c[0] - 2, c[1]], s: 1 }, props: () => [floorLine, { t: "box", c, w: 16, h: 14 }] });
+    },
+  },
+  fish: {
+    period: 2.4,
+    frame: (k: number) => {
+      const s = stand(66);
+      const f = side({ ...s, torso: mix(-96, -84, k), arm: { ua: mix(-120, 20, k), fa: mix(-110, -20, k) } });
+      const h = f.near[1].c;
+      const tip = go(h, mix(-110, -30, k), 34);
+      return withProps(f, () => [floorLine, stick(h, tip, 1.4), { t: "path", d: `M${tip[0].toFixed(1)} ${tip[1].toFixed(1)} Q ${(tip[0] + 18).toFixed(1)} ${(tip[1] + 10).toFixed(1)} 136 ${FLOOR}` }]);
+    },
+  },
+  archery: {
+    period: 3,
+    frame: (k: number) => {
+      const s = stand(62);
+      const sh = go(s.hip, -90, T);
+      const bow: P = [sh[0] + 25, sh[1] + 1];
+      const pull: P = mixP([sh[0] + 22, sh[1] + 1], [sh[0] + 2, sh[1] - 1], k);
+      const f = side({ ...s, torso: -90, arm: { to: bow, s: 1 }, arm2: { to: pull, s: -1 } });
+      return withProps(f, () => [floorLine, { t: "path", d: `M${bow[0]} ${bow[1] - 16} Q ${bow[0] + 10} ${bow[1]} ${bow[0]} ${bow[1] + 16}` }, { t: "line", pts: [bow[0], bow[1] - 16, pull[0], pull[1], bow[0], bow[1] + 16], w: 0.8 }]);
+    },
+  },
+  // ── More gym moves ──
+  woodchop: {
+    period: 2,
+    frame: (k: number) => {
+      const h = mixP([104, 18], [56, 70], k);
+      return front({ y: 2 * k, armR: { to: h, s: -1 }, armL: { to: h, s: -1 }, feet: 14, props: ([a]) => [floorLine, bell(a, 4.4)] });
+    },
+  },
+  stretch: {
+    period: 5,
+    frame: (k: number) => {
+      // A slow reach over to one side and back.
+      const lean = mix(0, 24, k);
+      const f = front({ ua: 90, fa: 90, feet: 12 });
+      const piv: P = [75, 59];
+      const rot = (p: P): P => {
+        const a = (lean * Math.PI) / 180, dx = p[0] - piv[0], dy = p[1] - piv[1];
+        return [piv[0] + dx * Math.cos(a) - dy * Math.sin(a), piv[1] + dx * Math.sin(a) + dy * Math.cos(a)];
+      };
+      const shR: P = rot([83, 35]), shL: P = rot([67, 35]);
+      const armL = arm(shL, { ua: -90 + lean - 10, fa: -90 + lean + 30 });
+      const armR = arm(shR, { ua: 90 + lean, fa: 90 + lean });
+      return { ...f, head: rot([75, 27]), trunk: [[...shL, ...shR], [...rot([75, 31]), 75, 59], f.trunk[2]], near: [f.near[0], f.near[1], armR, armL], props: [floorLine] };
+    },
+  },
+  wrist: {
+    period: 1.6,
+    frame: (k: number) =>
+      side({
+        hip: [62, 72],
+        torso: -84,
+        leg: { th: 0, sh: 90, foot: 0 },
+        arm: { ua: 76, fa: mix(-20, 4, k) },
+        props: ({ hand }) => [floorLine, ...seat(52, 72, 76), { t: "line", pts: [56, 76, 56, FLOOR] }, bell(hand, 4)],
+      }),
+  },
+  plank: {
+    period: 3.2,
+    frame: (k: number) => {
+      const ankle: P = [32, FLOOR - 4];
+      const lean = mix(-14, -11, k);
+      const hip = go(ankle, lean, TH + SH);
+      const sh = go(hip, lean, T);
+      return side({ hip, torso: lean, leg: { to: ankle, s: -1, foot: 70 }, arm: { to: [sh[0] + 9, FLOOR - 1], s: 1 }, props: () => [floorLine] });
+    },
+  },
+  hang: {
+    period: 3,
+    frame: (k: number) => {
+      const sway = mix(-5, 5, k);
+      const handP: P = [76, 9];
+      const sh = go(handP, 90 + sway, UA + FA - 0.2);
+      const torso = -90 + sway;
+      const hip = go(sh, torso + 180, T);
+      return side({ hip, torso, leg: { th: 90 + sway, sh: 94 + sway, foot: 70 }, arm: { to: handP, s: -1 }, props: () => [{ t: "line", pts: [40, 9, 112, 9], w: 2.5 }] });
+    },
+  },
+  slam: {
+    period: 1.6,
+    frame: (k: number) => {
+      const hip = mixP([72, 57], [62, 64], k);
+      const torso = mix(-92, -30, k);
+      const f = side({ hip, torso, leg: { to: [76, FLOOR - 2], s: -1 }, arm: { ua: mix(-100, 80, k), fa: mix(-96, 86, k) } });
+      return withProps(f, (g) => [floorLine, { t: "plate", c: go(g.near[1].c, mix(-96, 86, k), 4), r: 5 }]);
+    },
+  },
+  handstand: {
+    period: 3,
+    frame: (k: number) => {
+      const handP: P = [78, FLOOR - 1];
+      const sh: P = [76, mix(FLOOR - 25, FLOOR - 13, k)];
+      const hip: P = [sh[0] + 1, sh[1] - T];
+      return side({ hip, torso: ang(hip, sh), tilt: 0, leg: { th: -90, sh: -90, foot: 0 }, arm: { to: handP, s: -1 }, props: () => [floorLine, { t: "line", pts: [96, 4, 96, FLOOR], w: 3 }] });
+    },
+  },
+  battleRopes: {
+    period: 0.7,
+    cyclic: true,
+    frame: (k: number) => {
+      const sw = Math.sin(TAU * k);
+      const f = side({ hip: [62, 64], torso: -70, leg: { to: [74, FLOOR - 2], s: -1 }, leg2: { to: [52, FLOOR - 2], s: -1 }, arm: { ua: 40 + 20 * sw, fa: 0 + 26 * sw }, arm2: { ua: 40 - 20 * sw, fa: 0 - 26 * sw } });
+      const [a, b] = hands(f);
+      const wave = (h: P, ph: number) => `M${h[0].toFixed(1)} ${h[1].toFixed(1)} Q ${(h[0] + 14).toFixed(1)} ${(h[1] + 14 * Math.sin(TAU * (k + ph))).toFixed(1)} ${(h[0] + 28).toFixed(1)} ${(h[1] + 6).toFixed(1)} T 138 86`;
+      return withProps(f, () => [floorLine, { t: "path", d: wave(a, 0) }, { t: "path", d: wave(b, 0.5) }, { t: "line", pts: [138, 80, 138, FLOOR], w: 3 }]);
+    },
+  },
+  skiErg: {
+    period: 2,
+    frame: (k: number) => {
+      const hip = mixP([72, 57], [64, 62], k);
+      const torso = mix(-92, -40, k);
+      const f = side({ hip, torso, leg: { to: [76, FLOOR - 2], s: -1 }, arm: { ua: mix(-70, 100, k), fa: mix(-70, 110, k) } });
+      return withProps(f, (g) => [floorLine, stick(g.near[1].c, [108, 8], 1.2), { t: "line", pts: [110, 4, 110, FLOOR], w: 3 }]);
+    },
+  },
+});
+
+// The push pattern holds a handle (a vacuum, a mower, a trolley) out in front while walking.
+PATTERNS.push = {
+  period: 1.6,
+  cyclic: true,
+  frame: (k: number) => {
+    const g = gait(k, { stride: 18, knee: 26, swing: 0, bend: 0, lean: 8, x: 60 });
+    const sh: P = [g.trunk[0][2], g.trunk[0][3]];
+    const grip: P = [sh[0] + 18 + 3 * Math.sin(TAU * k * 2), sh[1] + 18];
+    const a = arm(sh, { to: grip, s: 1 });
+    const end: P = [grip[0] + 26, FLOOR - 1];
+    return { ...g, near: [g.near[0], a], far: [g.far[0], a], props: [floorLine, stick(grip, end, 2), { t: "box", c: [end[0] + 3, FLOOR - 4], w: 14, h: 6 }] };
+  },
+};
+
+/** Which move to show for each icon key that doesn't have its own. */
+const ALIAS: Record<string, string> = {
+  // Gym
+  twist: "woodchop",
+  sprint: "sprintRun",
+  // Getting about
+  trailRun: "run",
+  hiking: "hike",
+  mountain: "hike",
+  compass: "walk",
+  dog: "walk",
+  delivery: "walk",
+  nordicWalk: "nordic",
+  nordicSki: "nordic",
+  snowshoe: "nordic",
+  elliptical: "nordic",
+  mountainBike: "bike",
+  eBike: "bike",
+  rowing: "paddle",
+  kayak: "paddle",
+  sailing: "paddle",
+  pool: "treadWater",
+  waterPolo: "treadWater",
+  diving: "shoot",
+  surf: "board",
+  kitesurf: "board",
+  snowboard: "board",
+  skateboard: "scoot",
+  scooter: "scoot",
+  iceSkate: "skate",
+  rollerSkate: "skate",
+  jetSki: "ride",
+  horse: "ride",
+  ropeClimb: "climb",
+  climbing: "climb",
+  caving: "climb",
+  // Classes and mind-body
+  aerobics: "dance",
+  lionDance: "dance",
+  ballet: "dance",
+  gymnastics: "jump",
+  yoga: "yogaFlow",
+  stretching: "stretch",
+  pilates: "legRaise",
+  meditation: "meditate",
+  // Combat
+  boxing: "punch",
+  punchingBag: "punch",
+  videoGame: "punch",
+  martialArts: "kick",
+  wrestling: "grapple",
+  kabaddi: "grapple",
+  // Sports
+  badminton: "overhead",
+  volleyball: "shoot",
+  basketball: "shoot",
+  tennis: "racket",
+  squash: "racket",
+  pingPong: "racket",
+  baseball: "bat",
+  cricket: "bat",
+  hockey: "bat",
+  iceHockey: "bat",
+  soccer: "kickBall",
+  takraw: "kickBall",
+  rugby: "throwBall",
+  americanFootball: "throwBall",
+  handball: "throwBall",
+  frisbee: "throwBall",
+  darts: "throwBall",
+  top: "throwBall",
+  trophy: "throwBall",
+  bowling: "bowl",
+  fencing: "fence",
+  kite: "fish",
+  fishing: "fish",
+  // Everyday
+  house: "counter",
+  cleaning: "push",
+  vacuum: "push",
+  mowing: "push",
+  shopping: "push",
+  child: "liftBox",
+  caregiving: "liftBox",
+  boxes: "liftBox",
+  gardening: "dig",
+  shovel: "dig",
+  tools: "dig",
+  cooking: "counter",
+  dishes: "counter",
+  laundry: "counter",
+  car: "counter",
+  store: "counter",
+  desk: "counter",
+  billiards: "counter",
+  boardGame: "sitTable",
+};
+
+/** The move for an exercise's icon key: its own, a close one, or walking/squatting if nothing fits. */
+export function moveFor(key: string, kind: "strength" | "cardio" = "strength"): string {
+  if (key in PATTERNS) return key;
+  const alias = ALIAS[key];
+  if (alias && alias in PATTERNS) return alias;
+  return kind === "cardio" ? "walk" : "squat";
+}
+
 /** How far through the move, 0 to 1 and back, t seconds into the loop. */
 export const tempo = (t: number, period: number) => (1 - Math.cos((2 * Math.PI * t) / period)) / 2;
 
-export const hasMove = (key: string) => key in PATTERNS;
+export const hasMove = (key: string) => key in PATTERNS || key in ALIAS;

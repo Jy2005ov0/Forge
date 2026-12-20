@@ -10,9 +10,15 @@ const pts = (l: Limb) => [l.a, l.b, l.c, ...(l.d ? [l.d] : [])].map((p) => `${p[
 export function FigureSvg({ frame }: { frame: Frame }) {
   return (
     <svg viewBox="0 0 150 100" className="move-svg" aria-hidden>
-      {frame.props
-        .filter((p) => p.t === "line")
-        .map((p, i) => (p.t === "line" ? <polyline key={i} points={p.pts.join(" ")} className="move-prop" strokeWidth={p.w ?? 1.8} /> : null))}
+      {frame.props.map((p, i) =>
+        p.t === "line" ? (
+          <polyline key={i} points={p.pts.map((v) => +v.toFixed(1)).join(" ")} className="move-prop" strokeWidth={p.w ?? 1.8} />
+        ) : p.t === "ring" ? (
+          <circle key={i} cx={p.c[0]} cy={p.c[1]} r={p.r} className="move-prop" strokeWidth={1.8} />
+        ) : p.t === "path" ? (
+          <path key={i} d={p.d} className="move-prop" strokeWidth={1.4} />
+        ) : null,
+      )}
       {frame.props.map((p, i) => (p.t === "plate" && p.back ? <circle key={i} cx={p.c[0]} cy={p.c[1]} r={p.r} className="move-plate" /> : null))}
       {frame.far.map((l, i) => (
         <polyline key={i} points={pts(l)} className="move-limb move-far" />
@@ -28,7 +34,9 @@ export function FigureSvg({ frame }: { frame: Frame }) {
       ))}
       <circle cx={frame.head[0]} cy={frame.head[1]} r={5} className="move-head" />
       {frame.props.map((p, i) =>
-        p.t === "bell" ? <circle key={i} cx={p.c[0]} cy={p.c[1]} r={p.r} className="move-bell" /> : p.t === "plate" && !p.back ? <circle key={i} cx={p.c[0]} cy={p.c[1]} r={p.r} className="move-plate" /> : null,
+        p.t === "box" ? (
+          <rect key={i} x={p.c[0] - p.w / 2} y={p.c[1] - p.h / 2} width={p.w} height={p.h} rx={1.5} className="move-box" />
+        ) : p.t === "bell" ? <circle key={i} cx={p.c[0]} cy={p.c[1]} r={p.r} className="move-bell" /> : p.t === "plate" && !p.back ? <circle key={i} cx={p.c[0]} cy={p.c[1]} r={p.r} className="move-plate" /> : null,
       )}
     </svg>
   );
@@ -44,9 +52,12 @@ export function MoveFigure({ pattern, label }: { pattern: string; label: string 
   useEffect(() => {
     if (still || !p) return;
     let raf = 0;
-    const t0 = performance.now() - (Math.acos(1 - 2 * k) / (2 * Math.PI)) * p.period * 1000;
+    // Carry on from where it was paused.
+    const at = p.cyclic ? k : Math.acos(1 - 2 * k) / (2 * Math.PI);
+    const t0 = performance.now() - at * p.period * 1000;
     const loop = (now: number) => {
-      if (!document.hidden) setK(tempo((now - t0) / 1000, p.period));
+      const secs = (now - t0) / 1000;
+      if (!document.hidden) setK(p.cyclic ? (secs / p.period) % 1 : tempo(secs, p.period));
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);

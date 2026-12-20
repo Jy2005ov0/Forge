@@ -16,6 +16,10 @@ import { MyExerciseSheet } from "./MyExercise";
 
 const MINE = "__mine";
 
+const ANY_GEAR = "Any";
+/** Equipment to filter the strength list by, most asked-for first. */
+const GEAR = ["Dumbbell", "Barbell", "Bodyweight", "Kettlebell", "Machine", "Cable", "Resistance band", "EZ bar", "Smith machine"];
+
 export function ExerciseLibrary({
   open,
   onClose,
@@ -32,6 +36,7 @@ export function ExerciseLibrary({
   const weight = useStore((s) => s.profile.weightKg);
   const [kind, setKind] = useState<"strength" | "cardio">("strength");
   const [group, setGroup] = useState("All");
+  const [gear, setGear] = useState(ANY_GEAR);
   const [q, setQ] = useState("");
   const [detail, setDetail] = useState<Exercise | null>(null);
   const mine = useStore((s) => s.customExercises);
@@ -42,7 +47,10 @@ export function ExerciseLibrary({
     setQ("");
     setDetail(null);
   });
-  useEffect(() => setGroup("All"), [kind]);
+  useEffect(() => {
+    setGroup("All");
+    setGear(ANY_GEAR);
+  }, [kind]);
 
   // Search finds an exercise by its English name and by its name in the app's language.
   const haystack = (e: Exercise) =>
@@ -56,9 +64,10 @@ export function ExerciseLibrary({
       (e) =>
         (term ? true : e.kind === kind) &&
         (term || group === "All" || (group === MINE ? isMine(e) : e.category === group)) &&
+        (term || group === MINE || gear === ANY_GEAR || e.equipment === gear) &&
         (!term || haystack(e).includes(term)),
     );
-  }, [kind, group, query, lang, mine]);
+  }, [kind, group, gear, query, lang, mine]);
   const typed = q.trim().replace(/\s+/g, " ");
   const exact = list.some((e) => e.name.toLowerCase() === typed.toLowerCase() || exName(e.name).toLowerCase() === typed.toLowerCase());
   const create = (name = "") => setEditor({ editing: null, name });
@@ -95,6 +104,15 @@ export function ExerciseLibrary({
                 </button>
               ))}
             </div>
+            {kind === "strength" && group !== MINE && (
+              <div className="chips gear-chips" role="group" aria-label={t("Equipment")}>
+                {[ANY_GEAR, ...GEAR].map((g) => (
+                  <button key={g} className={`chip ${g === gear ? "active" : ""}`} aria-pressed={g === gear} onClick={() => setGear(g)}>
+                    {g === ANY_GEAR ? t("Any equipment") : exLabel(g)}
+                  </button>
+                ))}
+              </div>
+            )}
           </>
         )}
         {!q && (

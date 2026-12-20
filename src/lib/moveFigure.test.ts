@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { PATTERNS, hasMove, reach, tempo, type P } from "./moveFigure";
+import { PATTERNS, hasMove, moveFor, reach, tempo, type P } from "./moveFigure";
 import { exerciseIconKey } from "./exerciseIcon";
-import { EXERCISE_BY_NAME } from "../data/exercises";
+import { EXERCISES, EXERCISE_BY_NAME } from "../data/exercises";
 
 const dist = (a: P, b: P) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
 describe("moving figure", () => {
   it("keeps every limb its own length and stays inside the picture, all the way through every move", () => {
     for (const [name, p] of Object.entries(PATTERNS)) {
-      for (let k = 0; k <= 1.0001; k += 0.05) {
+      for (let k = 0; k <= 1.0001; k += 0.025) {
         const f = p.frame(k);
         for (const l of [...f.near, ...f.far]) {
           const [a, b] = [dist(l.a, l.b), dist(l.b, l.c)];
@@ -28,8 +28,28 @@ describe("moving figure", () => {
     }
   });
 
+  it("has a move for every exercise in the library, picked from what it is", () => {
+    const missing = EXERCISES.filter((e) => !(moveFor(exerciseIconKey(e), e.kind) in PATTERNS)).map((e) => e.name);
+    expect(missing).toEqual([]);
+    // Nothing falls through to the stand-in moves: each icon has its own move or a close one.
+    const fallthrough = [...new Set(EXERCISES.map((e) => exerciseIconKey(e)).filter((k) => !hasMove(k)))];
+    expect(fallthrough).toEqual([]);
+    expect(moveFor("badminton", "cardio")).toBe("overhead");
+    expect(moveFor("no-such-thing", "cardio")).toBe("walk");
+    expect(moveFor("no-such-thing", "strength")).toBe("squat");
+  });
+
+  it("draws every prop with finite numbers", () => {
+    for (const [name, p] of Object.entries(PATTERNS))
+      for (const k of [0, 0.3, 0.5, 0.8, 1]) {
+        const s = JSON.stringify(p.frame(k));
+        expect(s, name).not.toMatch(/null|NaN|Infinity/);
+      }
+  });
+
   it("actually moves: start and end positions differ", () => {
-    for (const [name, p] of Object.entries(PATTERNS)) expect(JSON.stringify(p.frame(0)), name).not.toBe(JSON.stringify(p.frame(1)));
+    // A back-and-forth move ends where it turns round; a looping one is a quarter of the way round.
+    for (const [name, p] of Object.entries(PATTERNS)) expect(JSON.stringify(p.frame(0)), name).not.toBe(JSON.stringify(p.frame(p.cyclic ? 0.25 : 1)));
   });
 
   it("bends a limb to reach a point, or reaches as far as it can toward it", () => {
