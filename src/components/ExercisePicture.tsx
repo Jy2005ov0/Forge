@@ -86,6 +86,9 @@ import { t, useLanguage } from "../i18n";
 import { exName } from "../i18n/exercises";
 import { PICTOGRAMS, type Shape } from "./pictograms";
 import { EXERCISE_BY_NAME } from "../data/exercises";
+import { hasMove } from "../lib/moveFigure";
+import { MoveFigure } from "./MoveFigure";
+import { Segmented } from "./ui";
 
 // Lists show an icon for each exercise's category. An exercise's own page shows its photos from
 // free-exercise-db (public domain): a start and an end position, 240 px WebP files in public/exercises.
@@ -308,21 +311,63 @@ export function ExerciseThumb({ name, size = 44 }: { name: string; category?: st
   return <Icon name={name} kind={e?.kind ?? "strength"} category={e?.category ?? ""} met={e?.met} size={size} />;
 }
 
-/** Large picture for an exercise's page: start and end positions, shown one after the other. */
+const VIEW_KEY = "forge:exercise-view";
+const savedView = (): "photos" | "move" => {
+  try {
+    return localStorage.getItem(VIEW_KEY) === "move" ? "move" : "photos";
+  } catch {
+    return "photos";
+  }
+};
+
+/** Large picture for an exercise's page: the start and end photos, and a drawn figure doing the move. */
 export function ExerciseHero({ name }: { name: string; category?: string }) {
   useLanguage();
   const id = useImageId(name);
   const [broken, setBroken] = useState(false);
-  if (!id || broken)
-    return (
+  const [view, setView] = useState(savedView);
+  const e = EXERCISE_BY_NAME.get(name);
+  const key = e ? exerciseIconKey(e) : "";
+  const move = hasMove(key);
+  const photos = !!id && !broken;
+  const choose = (v: "photos" | "move") => {
+    setView(v);
+    try {
+      localStorage.setItem(VIEW_KEY, v);
+    } catch {
+      /* only a remembered choice */
+    }
+  };
+  let hero;
+  if (move && (!photos || view === "move")) hero = <MoveFigure pattern={key} label={exName(name)} />;
+  else if (photos)
+    hero = (
+      <div className="ex-hero" role="img" aria-label={t("{name}: start and end position", { name: exName(name) })} data-testid="exercise-picture">
+        <img src={src(id, 0)} alt="" decoding="async" onError={() => setBroken(true)} />
+        <img src={src(id, 1)} alt="" decoding="async" className="ex-hero-end" />
+      </div>
+    );
+  else
+    hero = (
       <div className="ex-hero ex-hero-icon">
         <ExerciseThumb name={name} size={88} />
       </div>
     );
   return (
-    <div className="ex-hero" role="img" aria-label={t("{name}: start and end position", { name: exName(name) })} data-testid="exercise-picture">
-      <img src={src(id, 0)} alt="" decoding="async" onError={() => setBroken(true)} />
-      <img src={src(id, 1)} alt="" decoding="async" className="ex-hero-end" />
-    </div>
+    <>
+      {hero}
+      {move && photos && (
+        <Segmented
+          className="ex-hero-switch"
+          value={view}
+          onChange={choose}
+          ariaLabel={t("Show")}
+          options={[
+            { value: "photos", label: t("Photos") },
+            { value: "move", label: t("Animation") },
+          ]}
+        />
+      )}
+    </>
   );
 }
