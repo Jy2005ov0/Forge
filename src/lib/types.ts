@@ -303,6 +303,8 @@ export interface SessionExercise {
   sets?: SetEntry[];
   /** plan target, e.g. "8–12" */
   targetReps?: string;
+  /** Plan target: reps to leave in the tank, e.g. "2" or "1–2". */
+  targetRir?: string;
   /** Rest between sets, from the plan. */
   restSec?: number;
   /** Superset group letter from a routine: exercises sharing it are done back to back. */

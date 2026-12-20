@@ -13,7 +13,7 @@ import { CycleTrainingCard } from "../components/CycleCare";
 import { MuscleHeatCard } from "../components/BodyHeat";
 import { BlockFeedbackSheet, ProgramTodayCard } from "../components/Programs";
 import { advance, programById } from "../lib/programs";
-import { blockOver, blockWeek, isDeload } from "../lib/block";
+import { blockOver, blockWeek, isDeload, blockKg } from "../lib/block";
 import { SmartWorkoutCard, WeeklySetsCard } from "../components/ForgeTrain";
 import { IntervalTile } from "../components/IntervalTimer";
 import { ExerciseThumb } from "../components/ExercisePicture";
@@ -243,8 +243,12 @@ export function Train() {
                   {(() => {
                     // Calories only once there's something to count; the target on its own otherwise.
                     const kcal = round(exerciseKcal(ex, profile.weightKg));
-                    const target = ex.targetReps ? `${t("Target")} ${ex.sets?.length} × ${ex.targetReps}` : "";
-                    const line = [target, kcal > 0 ? `${kcal} kcal` : ""].filter(Boolean).join(" · ");
+                    // The plan's target for each set: sets × reps at the weight, and how many reps to leave.
+                    const work = (ex.sets ?? []).filter((x) => !x.warmup);
+                    const kg = (work.find((x) => !x.done) ?? work[0])?.weightKg ?? 0;
+                    const target = ex.targetReps ? `${t("Target")} ${work.length} × ${ex.targetReps}${kg > 0 ? ` @ ${kg} kg` : ""}` : "";
+                    const rir = ex.targetRir ? (ex.targetRir === "0" ? t("to the last good rep") : t("{rir} reps left", { rir: ex.targetRir })) : "";
+                    const line = [target, rir, kcal > 0 ? `${kcal} kcal` : ""].filter(Boolean).join(" · ");
                     return line ? <div className="row-sub">{line}</div> : null;
                   })()}
                   {ex.kind === "strength" && (
@@ -485,7 +489,9 @@ export function Train() {
   const planned = (day: NonNullable<typeof todaysPlan>, share = 1) =>
     sessionFromPlan(day).map((e) => {
       const w = firstKg(e);
-      const kg = share === 1 ? w : Math.round((w * share) / 2.5) * 2.5;
+      // A lighter day, and in a training block the week's weight (10% less on the deload, and the feedback's nudges).
+      const f = share * day.kgFactor;
+      const kg = f === 1 ? w : blockKg(w, f);
       return w ? { ...e, sets: e.sets?.map((x) => ({ ...x, weightKg: kg })) } : e;
     });
 

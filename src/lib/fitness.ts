@@ -2,7 +2,7 @@ import { EXERCISE_BY_NAME } from "../data/exercises";
 import { MUSCLE_GROUPS, allowed, exerciseByName, poolFor, type Equipment, type MuscleGroup } from "../data/exercisePools";
 import { t } from "../i18n";
 import { inOrder } from "./order";
-import { blockOver, blockSets, blockWeek, type BlockState } from "./block";
+import { blockFactor, blockOver, blockRirText, blockSets, blockWeek, type BlockState } from "./block";
 import { getState } from "./store";
 import type { Experience, Goal, Profile, SessionExercise, WorkoutSession } from "./types";
 
@@ -283,6 +283,8 @@ export interface PlannedDay {
   removed: { swapKey: string; name: string }[];
   cardio?: string;
   estMinutes: number;
+  /** In a training block: how much of the usual weight to use this week (1 outside a block). */
+  kgFactor: number;
 }
 
 export interface TrainingPlan {
@@ -317,7 +319,7 @@ export interface PlanOptions {
   /** Days and exercises the person put in their own order: key → original positions in the new order. */
   order?: Record<string, number[]>;
   /** A training block running: this week's extra sets (and the deload). */
-  block?: { week: number; weeks: number; adjust: Record<string, number> };
+  block?: { week: number; weeks: number; adjust: Record<string, number>; load?: Record<string, number> };
 }
 
 /** Where the order of a plan's days is kept: per split and number of days. */
@@ -376,7 +378,7 @@ function daySlots(tpl: DayTemplate, where: Equipment, count: number): Slot[] {
 
 /** The plan for the person using the app now, with their equipment, swaps and own split. */
 export function planFor(s: { profile: Profile; split: SplitId; planSwaps?: Record<string, string>; customSplit?: string[][]; planOrder?: Record<string, number[]>; block?: BlockState | null }, today = localToday()): TrainingPlan {
-  const block = s.block && !blockOver(s.block, today) && blockWeek(s.block, today) >= 1 ? { week: blockWeek(s.block, today), weeks: s.block.weeks, adjust: s.block.adjust } : undefined;
+  const block = s.block && !blockOver(s.block, today) && blockWeek(s.block, today) >= 1 ? { week: blockWeek(s.block, today), weeks: s.block.weeks, adjust: s.block.adjust, load: s.block.load } : undefined;
   return buildPlan(s.profile, s.split, { equipment: s.profile.equipment, swaps: s.planSwaps, custom: s.customSplit as CustomDay[] | undefined, order: s.planOrder, block });
 }
 
@@ -410,7 +412,9 @@ export function buildPlan(p: Pick<Profile, "goal" | "experience" | "trainingDays
       const compound = swapped ? (ex?.muscles?.length ?? 0) >= 3 || slot.compound : slot.compound;
       const base = scheme(p.goal, p.experience, compound);
       const sets = opts.block ? blockSets(base.sets, opts.block.week, opts.block.weeks, opts.block.adjust[key] ?? 0) : base.sets;
-      return { name, group: slot.group, swapKey: `${key}#${pos}`, ...base, sets, tip: ex?.tip, muscles: ex?.muscles };
+      // In a block, the reps in reserve go from 3 down to 0 over the weeks (easy again on the deload).
+      const rir = opts.block ? blockRirText(opts.block.week, opts.block.weeks) : base.rir;
+      return { name, group: slot.group, swapKey: `${key}#${pos}`, ...base, sets, rir, tip: ex?.tip, muscles: ex?.muscles };
     });
     // Exercises taken out of the day (never the last one).
     const out = new Set(all.filter((e) => opts.swaps?.[e.swapKey] === REMOVED).map((e) => e.swapKey));
@@ -439,6 +443,7 @@ export function buildPlan(p: Pick<Profile, "goal" | "experience" | "trainingDays
       removed,
       cardio,
       estMinutes: Math.round((lifting + 8 + (cardio ? 15 : 0)) / 5) * 5,
+      kgFactor: opts.block ? blockFactor(opts.block.week, opts.block.weeks, opts.block.load?.[key] ?? 0) : 1,
     };
   });
 
@@ -466,6 +471,7 @@ export function sessionFromPlan(day: PlannedDay): SessionExercise[] {
       kind: "strength",
       met: ex?.met ?? 5,
       targetReps: e.reps,
+      targetRir: e.rir,
       restSec: e.restSec,
       sets: Array.from({ length: e.sets }, () => ({ reps: parseInt(e.reps, 10) || 10, weightKg: 0, done: false })),
     };

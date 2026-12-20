@@ -4,7 +4,7 @@ import { t, useLanguage } from "../i18n";
 import { exName, useExerciseNames } from "../i18n/exercises";
 import { EXERCISE_BY_NAME } from "../data/exercises";
 import { PROGRAMS, nextWorkout, plateRound, position, programById, startProgram, startingLifts, type Program } from "../lib/programs";
-import { blockOver, blockWeek, clampAdjust, feedbackDelta, isDeload, type Joints, type Pump, type Soreness } from "../lib/block";
+import { blockOver, blockRir, blockWeek, clampAdjust, clampLoad, feedbackDelta, feedbackLoad, isDeload, type Joints, type Pump, type Soreness } from "../lib/block";
 import { personalRecords } from "../lib/records";
 import { confirmDialog } from "../lib/platform";
 import { actions, getState, useStore, useTodayKey } from "../lib/store";
@@ -210,7 +210,7 @@ function BlockSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   return (
     <Sheet open={open} onClose={onClose} title={t("Training block")}>
       <p className="footnote" style={{ marginTop: 0 }}>
-        {t("A block adds one set to each lift every week (up to three), so you do a little more as you adapt. The last week is a deload: half the sets and about 10% less weight, to recover before the next block. After each workout, three quick questions fine-tune that day's sets.")}
+        {t("A block adds one set to each lift every week (up to three) and asks for harder sets: 3 reps left in the tank in week 1, down to the last good rep before the deload. The last week is a deload: half the sets and 10% less weight. After each workout, three quick questions fine-tune that day's sets and weights.")}
       </p>
       {block && !blockOver(block, today) ? (
         <>
@@ -222,7 +222,11 @@ function BlockSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
             ))}
           </div>
           <p className="row-sub" style={{ whiteSpace: "normal" }}>
-            {isDeload(block, week) ? t("Deload week: lighter and fewer sets. Let your body catch up.") : t("Week {w}: {s} extra sets on every lift.", { w: week, s: Math.min(week - 1, 3) })}
+            {isDeload(block, week)
+              ? t("Deload week: lighter and fewer sets. Let your body catch up.")
+              : blockRir(week, block.weeks) === 0
+                ? t("Week {w}: {s} extra sets on every lift. Take each set to the last good rep.", { w: week, s: Math.min(week - 1, 3) })
+                : t("Week {w}: {s} extra sets on every lift. Stop each set with {r} reps left.", { w: week, s: Math.min(week - 1, 3), r: blockRir(week, block.weeks) })}
           </p>
           <button
             className="btn secondary"
@@ -305,7 +309,7 @@ export function BlockFeedbackSheet({ day, onClose }: { day: { template: string; 
   return (
     <Sheet open={!!day} onClose={onClose} title={t("How did it go?")}>
       <p className="footnote" style={{ marginTop: 0 }}>
-        {t("Three taps tune {day}'s sets for the rest of your block.", { day: day?.title ?? "" })}
+        {t("Three taps tune {day}'s sets and weights for the rest of your block.", { day: day?.title ?? "" })}
       </p>
       <div className="section-header">{t("Pump")}</div>
       <Segmented ariaLabel={t("Pump")} value={pump} onChange={setPump} options={[{ value: "low", label: t("Barely") }, { value: "good", label: t("Good") }, { value: "great", label: t("Huge") }]} />
@@ -320,8 +324,17 @@ export function BlockFeedbackSheet({ day, onClose }: { day: { template: string; 
           const b = getState().block;
           if (b && day) {
             const delta = feedbackDelta(pump, sore, joints);
-            actions.setBlock({ ...b, adjust: { ...b.adjust, [day.template]: clampAdjust((b.adjust[day.template] ?? 0) + delta) } });
-            showToast(delta > 0 ? t("One more set per lift next time") : delta < 0 ? t("One set fewer per lift next time") : t("Same sets next time"));
+            const load = feedbackLoad(pump, sore, joints);
+            const before = b.load?.[day.template] ?? 0;
+            const after = clampLoad(before + load);
+            actions.setBlock({
+              ...b,
+              adjust: { ...b.adjust, [day.template]: clampAdjust((b.adjust[day.template] ?? 0) + delta) },
+              load: { ...b.load, [day.template]: after },
+            });
+            const sets = delta > 0 ? t("One more set per lift next time") : delta < 0 ? t("One set fewer per lift next time") : t("Same sets next time");
+            const kg = after > before ? t("a little heavier") : after < before ? t("a little lighter") : "";
+            showToast(kg ? `${sets} · ${kg}` : sets);
           }
           onClose();
         }}

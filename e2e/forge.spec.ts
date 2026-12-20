@@ -154,12 +154,18 @@ test("Training block: week 2 adds a set to every lift, and finishing a planned w
   await expect(page.getByTestId("block-card").filter({ visible: true })).toContainText("Week 2 of 5 · +1 sets a lift");
   const first = page.getByTestId("plan-exercise").filter({ visible: true }).first();
   await expect(first).toContainText("4 sets");
+  // Week 2 of 5: stop each set with 2 reps left (3 in week 1, down to 0 before the deload).
+  await expect(first).toContainText("2 reps left in the tank");
+  await page.getByRole("button", { name: /Training block/ }).filter({ visible: true }).first().click();
+  await expect(page.getByRole("dialog", { name: "Training block" })).toContainText("Stop each set with 2 reps left");
+  await page.keyboard.press("Escape");
 
   // Start a planned day from the plan (today may be a rest day).
   const day = page.getByTestId("plan-day").filter({ visible: true }).first();
   if (!(await day.getByRole("button", { expanded: true }).count())) await day.getByRole("button", { expanded: false }).first().click();
   await day.getByRole("button", { name: /Clock in & start/ }).click();
   await expect(page.getByTestId("set-type").filter({ visible: true }).first()).toBeVisible();
+  await expect(page.locator(".row-sub", { hasText: "Target 4 ×" }).filter({ visible: true }).first()).toContainText("2 reps left");
   await page.locator(".check").filter({ visible: true }).first().click();
   await clockOut(page);
   await top(page).getByRole("button", { name: "Finish workout" }).click();
@@ -170,8 +176,9 @@ test("Training block: week 2 adds a set to every lift, and finishing a planned w
   await feedback.getByRole("tab", { name: "Barely" }).click();
   await feedback.getByRole("tab", { name: "Not at all" }).click();
   await feedback.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "One more set per lift next time" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "One more set per lift next time · a little heavier" })).toBeVisible();
   await expect.poll(async () => Object.values((await stored(page)).block.adjust)).toEqual([1]);
+  expect(Object.values((await stored(page)).block.load)).toEqual([1]);
   expect(errors).toEqual([]);
 });
 

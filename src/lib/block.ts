@@ -9,6 +9,8 @@ export interface BlockState {
   weeks: 4 | 5 | 6;
   /** Extra (or fewer) sets per lift for a plan day, by its template key, from the feedback. */
   adjust: Record<string, number>;
+  /** Weight steps (2.5% each) per plan day, by its template key, from the feedback. */
+  load?: Record<string, number>;
 }
 
 const DAY = 86_400_000;
@@ -39,3 +41,33 @@ export function feedbackDelta(pump: Pump, soreness: Soreness, joints: Joints) {
   return 0;
 }
 export const clampAdjust = (v: number) => Math.max(-1, Math.min(2, v));
+
+/**
+ * Reps to leave in the tank this week: 3 in week 1, coming down to 0 (a hard last set) in the last
+ * week before the deload. The deload itself stays easy.
+ */
+export function blockRir(week: number, weeks: number) {
+  if (week >= weeks) return 4;
+  const hard = weeks - 1;
+  if (hard <= 1) return 2;
+  return Math.max(0, Math.min(3, Math.round(3 - (3 * (week - 1)) / (hard - 1))));
+}
+/** As shown in the plan: "3", "0" or "3–4" for the deload. */
+export const blockRirText = (week: number, weeks: number) => (week >= weeks ? "3–4" : String(blockRir(week, weeks)));
+
+/** How much of the usual weight to use: the feedback's steps (2.5% each), and 10% less on the deload. */
+export function blockFactor(week: number, weeks: number, load = 0) {
+  return (week >= weeks ? 0.9 : 1) * (1 + 0.025 * load);
+}
+/** A weight for the block week, rounded to what plates make (2.5 kg). */
+export const blockKg = (kg: number, factor: number) => Math.max(0, Math.round((kg * factor) / 2.5) * 2.5);
+
+/** How the answers move the day's weight, in 2.5% steps. */
+export function feedbackLoad(pump: Pump, soreness: Soreness, joints: Joints) {
+  if (joints === "painful") return -2;
+  if (joints === "achy" || soreness === "very") return -1;
+  if (pump === "low" && soreness === "none") return 1;
+  return 0;
+}
+/** Kept between 10% lighter and 5% heavier. */
+export const clampLoad = (v: number) => Math.max(-4, Math.min(2, v));
