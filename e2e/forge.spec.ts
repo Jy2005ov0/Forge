@@ -182,6 +182,46 @@ test("Training block: week 2 adds a set to every lift, and finishing a planned w
   expect(errors).toEqual([]);
 });
 
+test("This week: drag a planned workout onto another day to swap them, also with the keyboard", async ({ page }) => {
+  const s = seedState() as Record<string, unknown>;
+  const errors = await open(page, { ...s, sessions: [], profile: { ...(s.profile as object), trainingDays: 5 }, split: "bodypart" });
+  await tab(page, "Train");
+  const strip = page.getByTestId("week-strip").filter({ visible: true });
+  const moves = strip.getByTestId("week-move");
+  await expect(moves).toHaveCount(5);
+  await expect(page.getByText("Drag a workout onto another day to swap them.").filter({ visible: true })).toBeVisible();
+  const labels = async () => moves.evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")!.split(".")[0]));
+  const before = await labels();
+
+  // Drag the first workout sideways onto the second.
+  await moves.nth(0).evaluate((el) => el.scrollIntoView({ block: "center" }));
+  const a = (await moves.nth(0).boundingBox())!;
+  const b = (await moves.nth(1).boundingBox())!;
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+  await page.mouse.down();
+  for (let i = 1; i <= 8; i++) await page.mouse.move(a.x + a.width / 2 + ((b.x - a.x) * i) / 8, a.y + a.height / 2);
+  await page.mouse.up();
+  await expect(page.getByRole("status").filter({ hasText: " is now on " })).toBeVisible();
+  const swapped = await labels();
+  expect(swapped[0].split(": ")[1]).toBe(before[1].split(": ")[1]);
+  expect(swapped[1].split(": ")[1]).toBe(before[0].split(": ")[1]);
+  await expect.poll(async () => Object.values((await stored(page)).planOrder ?? {})).toEqual([[1, 0, 2, 3, 4]]);
+
+  // The Plan tab shows the same order.
+  await tab(page, "Plan");
+  await expect(page.getByTestId("plan-day").filter({ visible: true }).first()).toContainText(swapped[0].split(": ")[1]);
+
+  // A tap is not a drag, and the keyboard moves it too.
+  await tab(page, "Train");
+  await moves.nth(2).click();
+  await page.waitForTimeout(600);
+  expect(Object.values((await stored(page)).planOrder)).toEqual([[1, 0, 2, 3, 4]]);
+  await moves.nth(2).focus();
+  await page.keyboard.press("Alt+ArrowRight");
+  await expect.poll(async () => Object.values((await stored(page)).planOrder)).toEqual([[1, 0, 3, 2, 4]]);
+  expect(errors).toEqual([]);
+});
+
 // Sets its own time with page.clock, so the suite-wide pinned day is off here.
 test.describe(() => {
   test.use({ pinDate: false });

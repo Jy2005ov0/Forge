@@ -12,6 +12,7 @@ import { exName, useExerciseNames } from "../i18n/exercises";
 import { CycleTrainingCard } from "../components/CycleCare";
 import { MuscleHeatCard } from "../components/BodyHeat";
 import { BlockFeedbackSheet, ProgramTodayCard } from "../components/Programs";
+import { WeekStrip } from "../components/WeekStrip";
 import { advance, programById } from "../lib/programs";
 import { blockOver, blockWeek, isDeload } from "../lib/block";
 import { SmartWorkoutCard, WeeklySetsCard } from "../components/ForgeTrain";
@@ -512,6 +513,9 @@ export function Train() {
     return {
       key,
       letter: date.toLocaleDateString(locale(), { weekday: "narrow" }),
+      name,
+      // A workout not done yet can be dragged to another planned day.
+      pos: !done && p ? plan.days.indexOf(p) : -1,
       done,
       today: i === weekday,
       planned: !done && p ? (p.title.trim()[0] ?? "•").toUpperCase() : "",
@@ -623,20 +627,7 @@ export function Train() {
 
       <div className="section-header today-section">{t("This week")}</div>
       <div className="card week-card" data-testid="train-week">
-        <div className="week-strip">
-          {weekDays.map((d) => (
-            <div key={d.key} className="week-day">
-              <span className="week-letter">{d.letter}</span>
-              <span
-                className={`week-dot${d.done ? " done" : d.planned ? " planned" : ""}${d.today ? " today" : ""}`}
-                aria-label={d.label}
-                role="img"
-              >
-                {d.done ? <Check size={15} aria-hidden /> : d.planned ? d.planned : "–"}
-              </span>
-            </div>
-          ))}
-        </div>
+        <WeekStrip days={weekDays} plan={plan} />
         {week.length === 0 ? (
           <p className="footnote week-empty">{t("Workouts you finish this week add up here: time and calories burned.")}</p>
         ) : (

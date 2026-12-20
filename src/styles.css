@@ -6178,6 +6178,36 @@ html[data-text] .tab-tip-show {
   outline: 2px solid var(--accent-fill, var(--blue));
   outline-offset: 2px;
 }
+/* A planned workout that can be dragged to another day: sideways drags move it, up and down scroll. */
+.week-dot.movable {
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+.week-dot.lifted {
+  cursor: grabbing;
+  position: relative;
+  z-index: 2;
+  transition: none;
+  border-style: solid;
+  border-color: var(--accent-fill, var(--blue));
+  color: var(--label);
+  background: var(--bg-elev);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+}
+.week-dot.target {
+  border-style: solid;
+  border-color: var(--accent-fill, var(--blue));
+  background: var(--bg-fill);
+  transform: scale(1.08);
+}
+.week-hint {
+  margin: 10px 0 0;
+  text-align: center;
+}
 .week-stats {
   margin-top: 14px;
   padding-top: 12px;

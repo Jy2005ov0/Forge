@@ -684,6 +684,9 @@ export const FORGE: AreaDict = {
     "{name} · {reps} reps · set {n} of {of}": "{name} · {reps} ulangan · set {n} daripada {of}",
     "1 rep left": "1 ulangan berbaki",
     "Week {w}: {s} extra sets on every lift. Stop each set with 1 rep left.": "Minggu {w}: {s} set tambahan pada setiap angkatan. Hentikan setiap set dengan 1 ulangan berbaki.",
+    "{a} is now on {dayA}, {b} on {dayB}": "{a} kini pada {dayA}, {b} pada {dayB}",
+    "Drag onto another workout day to swap them.": "Seret ke hari senaman lain untuk menukarnya.",
+    "Drag a workout onto another day to swap them.": "Seret senaman ke hari lain untuk menukar kedua-duanya.",
   },
   zh: {
     "Worked recently: {list}": "最近练过:{list}",
@@ -1366,5 +1369,8 @@ export const FORGE: AreaDict = {
     "{name} · {reps} reps · set {n} of {of}": "{name} · {reps} 次 · 第 {n}/{of} 组",
     "1 rep left": "留 1 次余力",
     "Week {w}: {s} extra sets on every lift. Stop each set with 1 rep left.": "第 {w} 周：每个动作多做 {s} 组。每组留 1 次余力就停。",
+    "{a} is now on {dayA}, {b} on {dayB}": "{a}改到{dayA}，{b}改到{dayB}",
+    "Drag onto another workout day to swap them.": "拖到另一个训练日即可互换。",
+    "Drag a workout onto another day to swap them.": "把训练拖到另一天即可互换两天。",
   },
 };
