@@ -11,6 +11,7 @@ import { haidToday, pillDay, qadaOwed } from "./cycleCare";
 import { GLASS_ML, minutesOf, waterGoalMl } from "./progress";
 import { sum, targets } from "./nutrition";
 import { setLiveRest, syncLiveActivity } from "./liveActivity";
+import { markNextDone, nextSet, nextSetText, setRestTimer } from "./setDone";
 import { actions, getState, subscribe, todayKey, weekdayOf, type AppState } from "./store";
 
 // ── Notifications ────────────────────────────────────────
@@ -35,7 +36,13 @@ export function notificationsReady(): Promise<boolean> {
       await LocalNotifications.registerActionTypes({
         types: [
           { id: GYM_TYPE, actions: [{ id: "clock-in", title: t("Clock in"), foreground: false }] },
-          { id: WORKOUT_TYPE, actions: [{ id: "clock-out", title: t("Clock out"), foreground: false, destructive: true }] },
+          {
+            id: WORKOUT_TYPE,
+            actions: [
+              { id: "set-done", title: t("Set done"), foreground: false },
+              { id: "clock-out", title: t("Clock out"), foreground: false, destructive: true },
+            ],
+          },
         ],
       });
       if (platform === "android") {
@@ -232,7 +239,7 @@ async function syncWorkoutNotification(s: AppState) {
         {
           id: ID.workout,
           title: t("{title} · clocked in", { title: active.title }),
-          body: t("Started at {time}. Tap Clock out when you're done.", { time: at }),
+          body: t("Started at {time}. Tap Set done after each set, Clock out at the end.", { time: at }),
           channelId: "workout",
           ongoing: true,
           autoCancel: false,
@@ -246,13 +253,20 @@ async function syncWorkoutNotification(s: AppState) {
   }
 }
 
-/** "Rest 1:30" and "Next set at 10:32 AM.", for the notification shown when a set is done. */
-export function restMessage(endsAt: number, now = Date.now()) {
+/** "Rest 1:30" and "Next set at 10:32 AM.", for the notification shown when a set is done, with what the next set is. */
+export function restMessage(endsAt: number, now = Date.now(), next?: string) {
   const secs = Math.max(0, Math.round((endsAt - now) / 1000));
   const length = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`;
   const clock = new Date(endsAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-  return { title: t("Rest {time}", { time: length }), body: t("Next set at {clock}. Your phone will buzz when it's time.", { clock }) };
+  const when = t("Next set at {clock}. Your phone will buzz when it's time.", { clock });
+  return { title: t("Rest {time}", { time: length }), body: next ? `${when}\n${next}` : when };
 }
+
+/** What the next set of the running workout is, for the notifications. */
+const upNext = (s: AppState = getState()) => {
+  const active = s.sessions.find((x) => x.id === s.activeSessionId && !x.endedAt);
+  return active ? nextSetText(nextSet(active)) : undefined;
+};
 
 /** Tell the person when their next set is, and buzz when rest is over, even with the screen off. */
 export async function scheduleRestEnd(endsAt: number | null) {
@@ -261,13 +275,16 @@ export async function scheduleRestEnd(endsAt: number | null) {
   try {
     await LocalNotifications.cancel({ notifications: [{ id: ID.rest }, { id: ID.restStart }] });
     if (endsAt && (await notificationsReady())) {
-      const { title, body } = restMessage(endsAt);
+      const next = upNext();
+      const { title, body } = restMessage(endsAt, Date.now(), next);
+      // Both carry the Set done button, so the next set can be ticked from the lock screen or a watch.
+      const buttons = { actionTypeId: WORKOUT_TYPE, extra: { kind: "workout" } };
       await LocalNotifications.schedule({
         notifications: [
-          // Now: how long to rest and when the next set is.
-          { id: ID.restStart, title, body, channelId: "workout" },
+          // Now: how long to rest, when the next set is and what it is.
+          { id: ID.restStart, title, body, channelId: "workout", ...buttons },
           // When it's time: buzz.
-          { id: ID.rest, title: t("Rest over"), body: t("Time for your next set."), channelId: "reminders", schedule: { at: new Date(endsAt), allowWhileIdle: true } },
+          { id: ID.rest, title: t("Rest over"), body: next ?? t("Time for your next set."), channelId: "reminders", schedule: { at: new Date(endsAt), allowWhileIdle: true }, ...buttons },
         ],
       });
     }
@@ -291,6 +308,26 @@ export function clockOutFromNotification() {
   if (active) actions.clockOut(active.id, sessionKcal(active, s.profile.weightKg, Date.now()));
 }
 
+/** "Set done" on a notification or watch: tick the next set and start the rest. */
+export function setDoneFromNotification(now = Date.now()) {
+  const s = getState();
+  const active = s.sessions.find((x) => x.id === s.activeSessionId && !x.endedAt);
+  const r = active && markNextDone(active);
+  if (!active || !r) return null;
+  actions.updateSession(active.id, () => r.session);
+  const rest = r.restSec ? { endsAt: now + r.restSec * 1000, total: r.restSec } : null;
+  setRestTimer(rest);
+  if (rest) void scheduleRestEnd(rest.endsAt);
+  else {
+    // No rest (a superset or a warm-up set): straight on, with the button for the next one.
+    setLiveRest(null);
+    LocalNotifications.schedule({
+      notifications: [{ id: ID.restStart, title: t("Next set"), body: upNext() ?? "", channelId: "workout", actionTypeId: WORKOUT_TYPE, extra: { kind: "workout" } }],
+    }).catch(() => {});
+  }
+  return r;
+}
+
 /** Wire notification buttons and keep notifications in step with the app's data. */
 export function startNativeServices() {
   if (!isNative) return;
@@ -301,6 +338,7 @@ export function startNativeServices() {
   LocalNotifications.addListener("localNotificationActionPerformed", (e) => {
     if (e.actionId === "clock-in") clockInFromReminder();
     if (e.actionId === "clock-out") clockOutFromNotification();
+    if (e.actionId === "set-done") setDoneFromNotification();
   }).catch(() => {});
 
   startWidgetSync();

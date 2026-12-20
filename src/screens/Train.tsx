@@ -19,6 +19,7 @@ import { IntervalTile } from "../components/IntervalTimer";
 import { ExerciseThumb } from "../components/ExercisePicture";
 import { workoutCard } from "../lib/export";
 import { scheduleRestEnd, shareFile } from "../lib/native";
+import { getRest, onRest, setRestTimer } from "../lib/setDone";
 import { e1rm, isNewRecord, lastPerformance, personalRecords, recordTimeline, starterWeight, suggestNext } from "../lib/records";
 import { RecordsTimelineSheet, celebrateRecord } from "../components/Celebrate";
 import { ExerciseLibrary } from "../components/ExerciseLibrary";
@@ -57,7 +58,6 @@ async function shareWorkout(w: WorkoutSession) {
 
 const mmss = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.max(0, sec) % 60).padStart(2, "0")}`;
 
-let lastRest: { endsAt: number; total: number } | null = null;
 
 /** Countdown between sets. Buzzes when it's over (also from the lock screen and watch in the apps). */
 function RestBar({ rest, onChange }: { rest: { endsAt: number; total: number }; onChange: (r: { endsAt: number; total: number } | null) => void }) {
@@ -109,7 +109,12 @@ export function Train() {
   }, [finishing]);
   const showRpe = profile.experience !== "beginner";
   // Kept outside the screen so the countdown survives switching tabs.
-  const [rest, setRestState] = useState(() => (lastRest && lastRest.endsAt > Date.now() ? lastRest : null));
+  const [rest, setRestState] = useState(() => {
+    const r = getRest();
+    return r && r.endsAt > Date.now() ? r : null;
+  });
+  // "Set done" on a notification (or the watch) starts the rest too.
+  useEffect(() => onRest(setRestState), []);
   const [justFinished, setJustFinished] = useState<WorkoutSession | null>(null);
   const [detail, setDetail] = useState<WorkoutSession | null>(null);
   const [feedbackDay, setFeedbackDay] = useState<{ template: string; title: string } | null>(null);
@@ -117,8 +122,7 @@ export function Train() {
   const [tool, setTool] = useState<{ kind: "gym" | "run" | "strength"; kg?: number } | null>(null);
   const setRest = useMemo(
     () => (r: { endsAt: number; total: number } | null) => {
-      setRestState(r);
-      lastRest = r;
+      setRestTimer(r);
       scheduleRestEnd(r?.endsAt ?? null);
     },
     [],
