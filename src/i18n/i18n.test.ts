@@ -76,3 +76,21 @@ describe("exercise names", () => {
     }
   });
 });
+
+describe("program texts", () => {
+  for (const lang of ["ms", "zh"] as const) {
+    it(`${lang}: every program's description, goal, level, day and set notes are translated`, async () => {
+      const { PROGRAMS } = await import("../lib/programs");
+      const texts = new Set<string>();
+      for (const p of PROGRAMS) {
+        [p.about, p.goal, p.level].forEach((x) => texts.add(x));
+        for (const d of p.rotation) {
+          texts.add(d.title);
+          for (const l of d.lifts) if (l.note) texts.add(l.note[0]);
+        }
+      }
+      const missing = [...texts].filter((s) => !DICTS[lang][s]);
+      expect(missing).toEqual([]);
+    });
+  }
+});

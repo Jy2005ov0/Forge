@@ -67,7 +67,7 @@ export function ProgramsSection() {
             <div className="group">
               <div className="row">
                 <div className="row-main">
-                  <div className="row-title">{active.name}</div>
+                  <div className="row-title">{t(active.name)}</div>
                   <div className="row-sub">
                     {t("{n} workouts done", { n: program!.done })}
                     {active.cycle ? ` · ${t("week {w} of the cycle", { w: pos.week })}` : ""}
@@ -94,7 +94,7 @@ export function ProgramsSection() {
           {PROGRAMS.map((p) => (
             <button key={p.id} className="row" onClick={() => setPicked(p)}>
               <div className="row-main">
-                <div className="row-title">{p.name}</div>
+                <div className="row-title">{t(p.name)}</div>
                 <div className="row-sub" style={{ whiteSpace: "normal" }}>
                   {t(p.level)} · {t("{n} days a week", { n: p.days })} · {t(p.goal)}
                 </div>
@@ -125,7 +125,7 @@ function ProgramDetail({ program: p, onClose, onStarted }: { program: Program | 
   const [given, setGiven] = useState<Record<string, number>>({});
   const value = (key: string, name: string, kind: "linear" | "pct") => given[key] ?? firstWeight(name, kind);
   return (
-    <Sheet open={!!p} onClose={onClose} title={p?.name ?? ""}>
+    <Sheet open={!!p} onClose={onClose} title={p ? t(p.name) : ""}>
       {p && (
         <>
           <p className="footnote" style={{ marginTop: 0 }}>
@@ -149,7 +149,7 @@ function ProgramDetail({ program: p, onClose, onStarted }: { program: Program | 
                         <div className="row-title" style={{ whiteSpace: "normal" }}>
                           {exName(l.name)}
                         </div>
-                        <div className="row-sub">{l.kind === "pct" ? (l.sets === 3 ? t("5s, 3s, 5/3/1, deload") : t("{sets} × {reps} at 50%", { sets: l.sets, reps: l.reps })) : t("{sets} × {reps}", { sets: l.sets, reps: l.reps })}</div>
+                        <div className="row-sub">{l.note ? t(l.note[0], l.note[1]) : l.kind === "pct" ? (l.sets === 3 ? t("5s, 3s, 5/3/1, deload") : t("{sets} × {reps} at 50%", { sets: l.sets, reps: l.reps })) : t("{sets} × {reps}", { sets: l.sets, reps: l.reps })}</div>
                       </div>
                     </div>
                   ))}
@@ -162,7 +162,7 @@ function ProgramDetail({ program: p, onClose, onStarted }: { program: Program | 
               <div className="group">
                 {lifts.map((l) => (
                   <div className="field" key={l.key}>
-                    <label htmlFor={`start-${l.key}`}>{l.key === l.name ? exName(l.name) : `${exName(l.name)} (${l.key.split(" ")[0]})`}</label>
+                    <label htmlFor={`start-${l.key}`}>{l.key === l.name ? exName(l.name) : `${exName(l.name)} (${t(l.key.split(" ")[0])})`}</label>
                     <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
                       <NumberInput
                         id={`start-${l.key}`}
@@ -189,11 +189,11 @@ function ProgramDetail({ program: p, onClose, onStarted }: { program: Program | 
               const all = Object.fromEntries(lifts.map((l) => [l.key, value(l.key, l.name, l.kind)]));
               actions.setProgram(startProgram(p, all, today));
               haptic("success");
-              showToast(t("Following {name} · first workout on Train", { name: p.name }));
+              showToast(t("Following {name} · first workout on Train", { name: t(p.name) }));
               onStarted();
             }}
           >
-            {t("Start {name}", { name: p.name })}
+            {t("Start {name}", { name: t(p.name) })}
           </button>
         </>
       )}
@@ -270,7 +270,7 @@ export function ProgramTodayCard({ onStart }: { onStart: (title: string, exercis
   return (
     <div className="card" style={{ marginTop: 12 }} data-testid="program-today" data-tour="todays-plan">
       <div className="heat-kicker">
-        {p.name}
+        {t(p.name)}
         {p.cycle ? ` · ${t("week {w}", { w: next.week })}` : ""}
       </div>
       <div className="heat-title">{t(next.title)}</div>
