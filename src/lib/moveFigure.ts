@@ -118,7 +118,7 @@ function front(o: {
 }
 
 const stand = (x = 75): { hip: P; leg: Leg } => ({ hip: [x, FLOOR - 2 - TH - SH], leg: { to: [x, FLOOR - 2], s: -1 } });
-const floorLine: Prop = { t: "line", pts: [8, FLOOR, 142, FLOOR], w: 1.5 };
+const floorLine: Prop = { t: "line", pts: [-60, FLOOR, 210, FLOOR], w: 1.5 };
 const bar = (c: P, r = 7): Prop => ({ t: "plate", c, r });
 const bell = (c: P, r = 3.6): Prop => ({ t: "bell", c, r });
 const behind = (sh: P, torso: number, by = 3): P => go(sh, torso - 90, by);
@@ -1119,6 +1119,19 @@ Object.assign(PATTERNS, {
   },
 });
 
+// A seated twist: leaning back with the knees up, the weight goes from one hip to the other.
+PATTERNS.seatedTwist = {
+  period: 2,
+  frame: (k: number) => {
+    const hip: P = [66, FLOOR - 4];
+    const torso = mix(-114, -104, k);
+    const sh = go(hip, torso, T);
+    // Seen from the side, turning to one side then the other brings the weight close in, then out in front.
+    const hand: P = [mix(sh[0] + 6, sh[0] + 20, k), mix(sh[1] + 16, sh[1] + 12, k)];
+    return side({ hip, torso, leg: { to: [92, FLOOR - 9], s: -1, foot: 0 }, arm: { to: hand, s: 1 }, arm2: { to: hand, s: 1 }, props: () => [floorLine, bell(hand, 4.4)] });
+  },
+};
+
 // The push pattern holds a handle (a vacuum, a mower, a trolley) out in front while walking.
 PATTERNS.push = {
   period: 1.6,
@@ -1231,12 +1244,57 @@ const ALIAS: Record<string, string> = {
   boardGame: "sitTable",
 };
 
+/** Exercises whose name calls for a different move from their icon's. */
+const BY_NAME: [RegExp, string][] = [[/russian twist|seated (russian )?twist|v-sit twist|seated oblique twist/i, "seatedTwist"]];
+
 /** The move for an exercise's icon key: its own, a close one, or walking/squatting if nothing fits. */
-export function moveFor(key: string, kind: "strength" | "cardio" = "strength"): string {
+export function moveFor(key: string, kind: "strength" | "cardio" = "strength", name = ""): string {
+  for (const [re, move] of BY_NAME) if (re.test(name)) return move;
   if (key in PATTERNS) return key;
   const alias = ALIAS[key];
   if (alias && alias in PATTERNS) return alias;
   return kind === "cardio" ? "walk" : "squat";
+}
+
+const fits = new Map<Pattern, [number, number, number, number]>();
+
+/**
+ * The part of the picture a move uses, as an SVG viewBox: the figure and what it holds through the
+ * whole loop, with a margin, widened to the picture's 3:2 shape. Small moves done lying down get
+ * zoomed in; nothing is ever cut off.
+ */
+export function fitBox(p: Pattern): [number, number, number, number] {
+  const hit = fits.get(p);
+  if (hit) return hit;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  const add = (q: P, r = 0) => {
+    x0 = Math.min(x0, q[0] - r); y0 = Math.min(y0, q[1] - r);
+    x1 = Math.max(x1, q[0] + r); y1 = Math.max(y1, q[1] + r);
+  };
+  for (let i = 0; i <= 40; i++) {
+    const f = p.frame(i / 40);
+    add(f.head, 5);
+    for (const l of [...f.near, ...f.far]) for (const q of [l.a, l.b, l.c, ...(l.d ? [l.d] : [])]) add(q, 3);
+    for (const t of f.trunk) for (let j = 0; j < t.length; j += 2) add([t[j], t[j + 1]], 4);
+    for (const pr of f.props) {
+      if (pr.t === "plate" || pr.t === "bell" || pr.t === "ring") add(pr.c, pr.r + 1);
+      else if (pr.t === "box") add(pr.c, Math.max(pr.w, pr.h) / 2);
+      // Short lines are equipment; long ones (the floor, water) are scenery that may run off the edges.
+      else if (pr.t === "line") {
+        const xs = pr.pts.filter((_, j) => j % 2 === 0);
+        if (Math.max(...xs) - Math.min(...xs) < 100) for (let j = 0; j < pr.pts.length; j += 2) add([pr.pts[j], pr.pts[j + 1]], 2);
+      }
+    }
+  }
+  // The floor stays in view, just below the feet.
+  if (y1 >= FLOOR - 6) y1 = Math.max(y1, FLOOR + 3);
+  const pad = 7;
+  let w = Math.max(x1 - x0 + pad * 2, 84), h = Math.max(y1 - y0 + pad * 2, 56);
+  if (w / h > 1.5) h = w / 1.5;
+  else w = h * 1.5;
+  const box: [number, number, number, number] = [(x0 + x1) / 2 - w / 2, (y0 + y1) / 2 - h / 2, w, h];
+  fits.set(p, box);
+  return box;
 }
 
 /** How far through the move, 0 to 1 and back, t seconds into the loop. */

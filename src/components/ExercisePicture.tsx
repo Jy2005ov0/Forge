@@ -327,7 +327,7 @@ export function ExerciseHero({ name }: { name: string; category?: string }) {
   const [broken, setBroken] = useState(false);
   const [view, setView] = useState(savedView);
   const e = EXERCISE_BY_NAME.get(name);
-  const key = e ? moveFor(exerciseIconKey(e), e.kind) : "";
+  const key = e ? moveFor(exerciseIconKey(e), e.kind, e.name) : "";
   const move = !!key;
   const photos = !!id && !broken;
   const choose = (v: "photos" | "move") => {

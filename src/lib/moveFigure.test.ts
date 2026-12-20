@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PATTERNS, hasMove, moveFor, reach, tempo, type P } from "./moveFigure";
+import { PATTERNS, fitBox, hasMove, moveFor, reach, tempo, type P } from "./moveFigure";
 import { exerciseIconKey } from "./exerciseIcon";
 import { EXERCISES, EXERCISE_BY_NAME } from "../data/exercises";
 
@@ -35,6 +35,8 @@ describe("moving figure", () => {
     const fallthrough = [...new Set(EXERCISES.map((e) => exerciseIconKey(e)).filter((k) => !hasMove(k)))];
     expect(fallthrough).toEqual([]);
     expect(moveFor("badminton", "cardio")).toBe("overhead");
+    expect(moveFor("twist", "strength", "Dumbbell Russian twist")).toBe("seatedTwist");
+    expect(moveFor("twist", "strength", "Cable woodchop")).toBe("woodchop");
     expect(moveFor("no-such-thing", "cardio")).toBe("walk");
     expect(moveFor("no-such-thing", "strength")).toBe("squat");
   });
@@ -45,6 +47,23 @@ describe("moving figure", () => {
         const s = JSON.stringify(p.frame(k));
         expect(s, name).not.toMatch(/null|NaN|Infinity/);
       }
+  });
+
+  it("frames each move in the picture's 3:2 shape without cutting anything off", () => {
+    for (const [name, p] of Object.entries(PATTERNS)) {
+      const [x, y, w, h] = fitBox(p);
+      expect(w / h, name).toBeCloseTo(1.5);
+      expect(w, name).toBeGreaterThanOrEqual(84);
+      for (let k = 0; k <= 1; k += 0.05) {
+        const f = p.frame(k);
+        for (const q of [f.head, ...f.near.flatMap((l) => [l.a, l.b, l.c]), ...f.far.flatMap((l) => [l.a, l.b, l.c])]) {
+          expect(q[0], name).toBeGreaterThan(x);
+          expect(q[0], name).toBeLessThan(x + w);
+          expect(q[1], name).toBeGreaterThan(y);
+          expect(q[1], name).toBeLessThan(y + h);
+        }
+      }
+    }
   });
 
   it("actually moves: start and end positions differ", () => {

@@ -1,15 +1,15 @@
 import { useEffect, useState } from "react";
 import { useReducedMotion } from "motion/react";
 import { Pause, Play } from "lucide-react";
-import { PATTERNS, tempo, type Frame, type Limb } from "../lib/moveFigure";
+import { PATTERNS, fitBox, tempo, type Frame, type Limb } from "../lib/moveFigure";
 import { t } from "../i18n";
 
 const pts = (l: Limb) => [l.a, l.b, l.c, ...(l.d ? [l.d] : [])].map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
 
 /** One frame of the figure: a bar on the back behind the body, then the far limbs, body, near limbs and head, and weights in the hands. Near limbs get a thin outline in the background colour so they stand out from the body. */
-export function FigureSvg({ frame }: { frame: Frame }) {
+export function FigureSvg({ frame, box = [0, 0, 150, 100] }: { frame: Frame; box?: readonly number[] }) {
   return (
-    <svg viewBox="0 0 150 100" className="move-svg" aria-hidden>
+    <svg viewBox={box.map((v) => +v.toFixed(1)).join(" ")} className="move-svg" aria-hidden>
       {frame.props.map((p, i) =>
         p.t === "line" ? (
           <polyline key={i} points={p.pts.map((v) => +v.toFixed(1)).join(" ")} className="move-prop" strokeWidth={p.w ?? 1.8} />
@@ -75,7 +75,7 @@ export function MoveFigure({ pattern, label }: { pattern: string; label: string 
       aria-pressed={paused}
       onClick={() => setPaused((x) => !x)}
     >
-      <FigureSvg frame={p.frame(k)} />
+      <FigureSvg frame={p.frame(k)} box={fitBox(p)} />
       {!reduce && <span className="move-play">{paused ? <Play size={14} fill="currentColor" /> : <Pause size={14} fill="currentColor" />}</span>}
     </button>
   );
