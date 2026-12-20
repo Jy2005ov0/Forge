@@ -140,3 +140,23 @@ export function starterWeight(name: string, p: { weightKg: number; sex: "male" |
   const rounded = Math.max(step, Math.round(kg / step) * step);
   return eq === "Barbell" ? Math.max(20, rounded) : rounded;
 }
+
+/**
+ * A planned day ready to clock in to: each lift starts at the weight progressive overload suggests
+ * from last time (a light first weight for a lift never done), times `share` for a lighter day and
+ * the training block's week (10% less on the deload, and the feedback's nudges).
+ */
+export function withStartWeights(
+  exercises: SessionExercise[],
+  sessions: WorkoutSession[],
+  profile: { weightKg: number; sex: "male" | "female"; experience?: string },
+  factor = 1,
+) {
+  return exercises.map((e) => {
+    const next = suggestNext(lastPerformance(sessions, e.exerciseId), e.targetReps, e.exerciseId);
+    const w = next ? next.weightKg : (starterWeight(e.name, profile) ?? 0);
+    if (!w) return e;
+    const kg = factor === 1 ? w : Math.max(0, Math.round((w * factor) / 2.5) * 2.5);
+    return { ...e, sets: e.sets?.map((x) => ({ ...x, weightKg: kg })) };
+  });
+}

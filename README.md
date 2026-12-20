@@ -20,8 +20,9 @@
 - Log workouts set by set, with a rest timer, warm-up / drop / failure sets and effort (RPE).
 - Muscle map that shows what's worked and what's recovered.
 - Smart workout: pick a time and a focus, and Forge builds the session.
-- Ready-made programs (StrongLifts 5×5, 5/3/1, GZCLP, PHUL, PPL and more) and training blocks with a deload.
-- 6,000+ exercises with pictures and how-to steps. Add your own, with your own picture or video.
+- Ready-made programs (StrongLifts 5×5, 5/3/1, Texas Method, PHAT, dumbbell-only plans and more) and training blocks that set each week's weight, reps and reps in reserve, then a deload.
+- 6,000+ exercises, each with a moving figure that shows how it's done, plus pictures and how-to steps. Filter by equipment, or add your own with your own picture or video.
+- Tick off a set from the notification or your watch, with the next set and the rest countdown shown there.
 - Personal records, strength charts, plate and 1-rep-max calculators, interval timer.
 - Run and walk tracking on a map, with splits and a voice coach.
 

@@ -42,7 +42,7 @@ export function ProgramsSection() {
           <div className="icon-tile" style={{ background: "var(--accent-fill)" }}>
             <BookOpen size={18} />
           </div>
-          <div className="tile-title">{active ? active.name : t("Programs")}</div>
+          <div className="tile-title">{active ? t(active.name) : t("Programs")}</div>
           <div className="row-sub" style={{ whiteSpace: "normal" }}>
             {active && pos ? t("Next: {day} · workout {n}", { day: t(active.rotation[pos.day].title), n: program!.done + 1 }) : t("StrongLifts, 5/3/1, PHUL and more")}
           </div>
@@ -226,7 +226,9 @@ function BlockSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
               ? t("Deload week: lighter and fewer sets. Let your body catch up.")
               : blockRir(week, block.weeks) === 0
                 ? t("Week {w}: {s} extra sets on every lift. Take each set to the last good rep.", { w: week, s: Math.min(week - 1, 3) })
-                : t("Week {w}: {s} extra sets on every lift. Stop each set with {r} reps left.", { w: week, s: Math.min(week - 1, 3), r: blockRir(week, block.weeks) })}
+                : blockRir(week, block.weeks) === 1
+                  ? t("Week {w}: {s} extra sets on every lift. Stop each set with 1 rep left.", { w: week, s: Math.min(week - 1, 3) })
+                  : t("Week {w}: {s} extra sets on every lift. Stop each set with {r} reps left.", { w: week, s: Math.min(week - 1, 3), r: blockRir(week, block.weeks) })}
           </p>
           <button
             className="btn secondary"
@@ -293,7 +295,7 @@ export function ProgramTodayCard({ onStart }: { onStart: (title: string, exercis
           );
         })}
       </div>
-      <button className="btn" style={{ marginTop: 12 }} onClick={() => onStart(`${p.name} · ${t(next.title)}`, next.exercises, p.id)}>
+      <button className="btn" style={{ marginTop: 12 }} onClick={() => onStart(`${t(p.name)} · ${t(next.title)}`, next.exercises, p.id)}>
         <LogIn size={18} /> {t("Clock in & start {title}", { title: t(next.title) })}
       </button>
     </div>

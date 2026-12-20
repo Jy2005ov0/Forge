@@ -20,7 +20,8 @@ import { REMOVED, SPLITS, WEEKDAYS, dayOrderKey, exerciseOrderKey, planFor, sess
 import { CustomSplitEditor, EquipmentPicker, SwapSheet } from "../components/PlanTools";
 import { ProgramsSection } from "../components/Programs";
 import { bmr, round, suggestedKcal, targets, tdee } from "../lib/nutrition";
-import { actions, todayKey, useStore, useTodayKey, weekdayOf } from "../lib/store";
+import { actions, getState, todayKey, useStore, useTodayKey, weekdayOf } from "../lib/store";
+import { withStartWeights } from "../lib/records";
 import type { Food, MealType } from "../lib/types";
 import type { Tab } from "../App";
 
@@ -111,7 +112,8 @@ function TrainingPlan({ go }: { go: (t: Tab) => void }) {
       go("train");
       return;
     }
-    actions.clockIn(d.title, sessionFromPlan(d), { planDay: d.template });
+    const st = getState();
+    actions.clockIn(d.title, withStartWeights(sessionFromPlan(d), st.sessions, st.profile, d.kgFactor), { planDay: d.template });
     haptic("success");
     go("train");
   };

@@ -682,6 +682,8 @@ export const FORGE: AreaDict = {
     "Every set done. Clock out when you're finished.": "Semua set selesai. Ketik Tamat senaman apabila sudah habis.",
     "{name} · {kg} kg × {reps} · set {n} of {of}": "{name} · {kg} kg × {reps} · set {n} daripada {of}",
     "{name} · {reps} reps · set {n} of {of}": "{name} · {reps} ulangan · set {n} daripada {of}",
+    "1 rep left": "1 ulangan berbaki",
+    "Week {w}: {s} extra sets on every lift. Stop each set with 1 rep left.": "Minggu {w}: {s} set tambahan pada setiap angkatan. Hentikan setiap set dengan 1 ulangan berbaki.",
   },
   zh: {
     "Worked recently: {list}": "最近练过:{list}",
@@ -1362,5 +1364,7 @@ export const FORGE: AreaDict = {
     "Every set done. Clock out when you're finished.": "所有组都完成了。结束后点「结束训练」。",
     "{name} · {kg} kg × {reps} · set {n} of {of}": "{name} · {kg} 公斤 × {reps} · 第 {n}/{of} 组",
     "{name} · {reps} reps · set {n} of {of}": "{name} · {reps} 次 · 第 {n}/{of} 组",
+    "1 rep left": "留 1 次余力",
+    "Week {w}: {s} extra sets on every lift. Stop each set with 1 rep left.": "第 {w} 周：每个动作多做 {s} 组。每组留 1 次余力就停。",
   },
 };

@@ -11,6 +11,7 @@ import { haidToday, pillDay, qadaOwed } from "./cycleCare";
 import { GLASS_ML, minutesOf, waterGoalMl } from "./progress";
 import { sum, targets } from "./nutrition";
 import { setLiveRest, syncLiveActivity } from "./liveActivity";
+import { withStartWeights } from "./records";
 import { markNextDone, nextSet, nextSetText, setRestTimer } from "./setDone";
 import { actions, getState, subscribe, todayKey, weekdayOf, type AppState } from "./store";
 
@@ -299,7 +300,7 @@ export function clockInFromReminder() {
   if (s.activeSessionId) return;
   const plan = planFor(s);
   const day = plan.days.find((d) => d.weekday === weekdayOf(todayKey()));
-  actions.clockIn(day ? day.title : "Workout", day ? sessionFromPlan(day) : []);
+  actions.clockIn(day ? day.title : "Workout", day ? withStartWeights(sessionFromPlan(day), s.sessions, s.profile, day.kgFactor) : []);
 }
 
 export function clockOutFromNotification() {

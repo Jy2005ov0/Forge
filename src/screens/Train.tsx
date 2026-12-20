@@ -13,14 +13,14 @@ import { CycleTrainingCard } from "../components/CycleCare";
 import { MuscleHeatCard } from "../components/BodyHeat";
 import { BlockFeedbackSheet, ProgramTodayCard } from "../components/Programs";
 import { advance, programById } from "../lib/programs";
-import { blockOver, blockWeek, isDeload, blockKg } from "../lib/block";
+import { blockOver, blockWeek, isDeload } from "../lib/block";
 import { SmartWorkoutCard, WeeklySetsCard } from "../components/ForgeTrain";
 import { IntervalTile } from "../components/IntervalTimer";
 import { ExerciseThumb } from "../components/ExercisePicture";
 import { workoutCard } from "../lib/export";
 import { scheduleRestEnd, shareFile } from "../lib/native";
 import { getRest, onRest, setRestTimer } from "../lib/setDone";
-import { e1rm, isNewRecord, lastPerformance, personalRecords, recordTimeline, starterWeight, suggestNext } from "../lib/records";
+import { e1rm, isNewRecord, lastPerformance, personalRecords, recordTimeline, starterWeight, suggestNext, withStartWeights } from "../lib/records";
 import { RecordsTimelineSheet, celebrateRecord } from "../components/Celebrate";
 import { ExerciseLibrary } from "../components/ExerciseLibrary";
 import { GymToolsSheet, ProgressLinks, RoutinesSection, RunTracker, StrengthSheet, WorkoutCalendar, runSummary, sessionFromRoutine } from "../components/TrainExtras";
@@ -251,9 +251,9 @@ export function Train() {
                     const work = (ex.sets ?? []).filter((x) => !x.warmup);
                     const kg = (work.find((x) => !x.done) ?? work[0])?.weightKg ?? 0;
                     const target = ex.targetReps ? `${t("Target")} ${work.length} × ${ex.targetReps}${kg > 0 ? ` @ ${kg} kg` : ""}` : "";
-                    const rir = ex.targetRir ? (ex.targetRir === "0" ? t("to the last good rep") : t("{rir} reps left", { rir: ex.targetRir })) : "";
+                    const rir = ex.targetRir ? (ex.targetRir === "0" ? t("to the last good rep") : ex.targetRir === "1" ? t("1 rep left") : t("{rir} reps left", { rir: ex.targetRir })) : "";
                     const line = [target, rir, kcal > 0 ? `${kcal} kcal` : ""].filter(Boolean).join(" · ");
-                    return line ? <div className="row-sub">{line}</div> : null;
+                    return line ? <div className="row-sub" style={{ whiteSpace: "normal" }}>{line}</div> : null;
                   })()}
                   {ex.kind === "strength" && (
                     <LiftHistory
@@ -484,20 +484,13 @@ export function Train() {
   }
 
   // Start each lift at the weight progressive overload suggests from last time (or a share of it,
-  // for a lighter day around a period).
+  // for a lighter day around a period), and the training block's week.
   // A lift never done before starts at a light first weight (not 0 kg), like a coach would pick.
   const firstKg = (e: SessionExercise) => {
     const next = suggestNext(lastPerformance(sessions, e.exerciseId), e.targetReps, e.exerciseId);
     return next ? next.weightKg : (starterWeight(e.name, profile) ?? 0);
   };
-  const planned = (day: NonNullable<typeof todaysPlan>, share = 1) =>
-    sessionFromPlan(day).map((e) => {
-      const w = firstKg(e);
-      // A lighter day, and in a training block the week's weight (10% less on the deload, and the feedback's nudges).
-      const f = share * day.kgFactor;
-      const kg = f === 1 ? w : blockKg(w, f);
-      return w ? { ...e, sets: e.sets?.map((x) => ({ ...x, weightKg: kg })) } : e;
-    });
+  const planned = (day: NonNullable<typeof todaysPlan>, share = 1) => withStartWeights(sessionFromPlan(day), sessions, profile, share * day.kgFactor);
 
   // Any workout Forge builds starts each lift at the weight progressive overload suggests.
   const withSuggested = (list: SessionExercise[]) =>
