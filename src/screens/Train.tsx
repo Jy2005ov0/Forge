@@ -768,12 +768,12 @@ export function Train() {
               <button className="row-main" style={{ textAlign: "left" }} onClick={() => setDetail(s)} aria-label={t("Details of {title}", { title: exName(s.title) })}>
                 <div className="row-title">{exName(s.title)}</div>
                 <div className="row-sub">
+                  {s.kcal} kcal ·{" "}
                   {new Date(s.startedAt).toLocaleDateString(locale(), { weekday: "short", day: "numeric", month: "short" })} ·{" "}
                   {s.distanceM ? runSummary(s.distanceM, sessionMinutes(s)) : `${formatDuration(sessionMinutes(s))} · ${plural(s.exercises.length, "exercise")}`}
                   {s.hr ? ` · ♥ ${s.hr.avg}` : ""}
                 </div>
               </button>
-              <span className="row-value">{s.kcal} kcal</span>
               <button className="icon-btn" aria-label={t("Share {title}", { title: s.title })} onClick={() => shareWorkout(s)}>
                 <Share size={15} />
               </button>

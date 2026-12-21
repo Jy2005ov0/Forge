@@ -490,8 +490,10 @@ button.row:active,
 }
 
 .btn.small {
-  height: 34px;
-  padding: 0 14px;
+  height: auto;
+  min-height: 34px;
+  padding: 6px 14px;
+  line-height: 1.25;
   border-radius: 999px;
   font-size: 0.9375rem;
   width: auto;
@@ -1025,9 +1027,13 @@ button.row:active,
   font-weight: 600;
   text-align: center;
   flex: 1;
+  min-width: 0;
+  line-height: 1.25;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
 }
 
 .sheet-header .side {
@@ -1079,6 +1085,7 @@ button.row:active,
 }
 
 .empty svg {
+  display: block;
   margin: 0 auto 10px;
   color: var(--label-3);
 }
@@ -4543,9 +4550,8 @@ html[data-text="xlarge"] body {
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--label-2);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 .today-top .title-actions {
   flex-direction: row;
@@ -4711,9 +4717,11 @@ html[data-text="xlarge"] body {
 }
 
 /* Log food: the main button, with barcode, voice and quick add. */
+/* One row when "Log food" fits next to the three buttons; otherwise the buttons share a second row,
+   so the label is never cut (long translations, extra large text). */
 .log-bar {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin-top: 12px;
 }
@@ -4740,6 +4748,10 @@ html[data-text="xlarge"] body {
   color: var(--on-accent, #fff);
   border-color: transparent;
 }
+.log-bar-search {
+  flex: 999 0 auto;
+  max-width: 100%;
+}
 .log-bar-search span {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -4748,14 +4760,19 @@ html[data-text="xlarge"] body {
 .log-bar-search svg {
   flex: none;
 }
+.log-bar-tools {
+  flex: 1 0 auto;
+  display: flex;
+  gap: 8px;
+}
 .log-bar-btn {
-  width: 50px;
+  flex: 1 0 50px;
   display: grid;
   place-items: center;
 }
 @media (max-width: 360px) {
   .log-bar-btn {
-    width: 44px;
+    flex-basis: 44px;
   }
   .log-bar-search {
     padding: 0 12px;

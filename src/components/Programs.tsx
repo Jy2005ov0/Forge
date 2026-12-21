@@ -53,7 +53,7 @@ export function ProgramsSection() {
           </div>
           <div className="tile-title">{t("Training block")}</div>
           <div className="row-sub" style={{ whiteSpace: "normal" }}>
-            {block ? (blockOver(block, today) ? t("Finished · start another") : isDeload(block, week) ? t("Week {w} of {n} · deload", { w: week, n: block.weeks }) : t("Week {w} of {n} · +{s} sets a lift", { w: week, n: block.weeks, s: Math.min(week - 1, 3) })) : t("4–6 weeks of more sets, then a deload")}
+            {block ? (blockOver(block, today) ? t("Finished · start another") : isDeload(block, week) ? t("Week {w} of {n} · deload", { w: week, n: block.weeks }) : week === 2 ? t("Week {w} of {n} · +1 set a lift", { w: week, n: block.weeks }) : t("Week {w} of {n} · +{s} sets a lift", { w: week, n: block.weeks, s: Math.min(week - 1, 3) })) : t("4–6 weeks of more sets, then a deload")}
           </div>
         </button>
       </div>
@@ -149,7 +149,7 @@ function ProgramDetail({ program: p, onClose, onStarted }: { program: Program | 
                         <div className="row-title" style={{ whiteSpace: "normal" }}>
                           {exName(l.name)}
                         </div>
-                        <div className="row-sub">{l.note ? t(l.note[0], l.note[1]) : l.kind === "pct" ? (l.sets === 3 ? t("5s, 3s, 5/3/1, deload") : t("{sets} × {reps} at 50%", { sets: l.sets, reps: l.reps })) : t("{sets} × {reps}", { sets: l.sets, reps: l.reps })}</div>
+                        <div className="row-sub" style={{ whiteSpace: "normal" }}>{l.note ? t(l.note[0], l.note[1]) : l.kind === "pct" ? (l.sets === 3 ? t("5s, 3s, 5/3/1, deload") : t("{sets} × {reps} at 50%", { sets: l.sets, reps: l.reps })) : t("{sets} × {reps}", { sets: l.sets, reps: l.reps })}</div>
                       </div>
                     </div>
                   ))}
@@ -222,13 +222,7 @@ function BlockSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
             ))}
           </div>
           <p className="row-sub" style={{ whiteSpace: "normal" }}>
-            {isDeload(block, week)
-              ? t("Deload week: lighter and fewer sets. Let your body catch up.")
-              : blockRir(week, block.weeks) === 0
-                ? t("Week {w}: {s} extra sets on every lift. Take each set to the last good rep.", { w: week, s: Math.min(week - 1, 3) })
-                : blockRir(week, block.weeks) === 1
-                  ? t("Week {w}: {s} extra sets on every lift. Stop each set with 1 rep left.", { w: week, s: Math.min(week - 1, 3) })
-                  : t("Week {w}: {s} extra sets on every lift. Stop each set with {r} reps left.", { w: week, s: Math.min(week - 1, 3), r: blockRir(week, block.weeks) })}
+            {isDeload(block, week) ? t("Deload week: lighter and fewer sets. Let your body catch up.") : blockWeekText(week, block.weeks)}
           </p>
           <button
             className="btn secondary"
@@ -345,4 +339,13 @@ export function BlockFeedbackSheet({ day, onClose }: { day: { template: string; 
       </button>
     </Sheet>
   );
+}
+
+/** "Week 2: 1 extra set on every lift. Stop each set with 2 reps left." with the right singulars. */
+function blockWeekText(week: number, weeks: number) {
+  const s = Math.min(week - 1, 3);
+  const r = blockRir(week, weeks);
+  const sets = s === 0 ? t("Week {w}: your usual sets.", { w: week }) : s === 1 ? t("Week {w}: 1 extra set on every lift.", { w: week }) : t("Week {w}: {s} extra sets on every lift.", { w: week, s });
+  const rir = r === 0 ? t("Take each set to the last good rep.") : r === 1 ? t("Stop each set with 1 rep left.") : t("Stop each set with {r} reps left.", { r });
+  return `${sets} ${rir}`;
 }

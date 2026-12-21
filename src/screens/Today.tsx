@@ -747,6 +747,7 @@ export function Today({
                 <Search size={19} aria-hidden />
                 <span>{t("Log food")}</span>
               </button>
+              <div className="log-bar-tools">
               <button className="log-bar-btn pressable" onClick={() => openSheet("barcode")} aria-label={t("Scan barcode")} data-tour="barcode">
                 <Barcode size={19} />
               </button>
@@ -756,6 +757,7 @@ export function Today({
               <button className="log-bar-btn pressable" onClick={() => setQuick("add")} aria-label={t("Quick add")}>
                 <Plus size={20} />
               </button>
+              </div>
             </div>
           ),
           ideas: (

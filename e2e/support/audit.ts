@@ -63,8 +63,19 @@ export function dayKey(offset: number) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
+const shotCount = new WeakMap<Page, number>();
+
 export async function audit(page: Page, screen: string, issues: Issue[]) {
   await page.waitForTimeout(800); // let springs and page transitions settle
+  // SHOT_DIR=/some/dir saves what each scanned screen looks like on the smallest phone, for a by-eye review.
+  const dir = process.env.SHOT_DIR;
+  if (dir && page.viewportSize()?.width === 320) {
+    const n = (shotCount.get(page) ?? 0) + 1;
+    shotCount.set(page, n);
+    const scheme = await page.evaluate(() => (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+    const look = await page.evaluate(() => document.documentElement.dataset.look ?? "");
+    await page.screenshot({ path: `${dir}/${look}-${scheme}-${String(n).padStart(2, "0")}-${screen.replace(/[^\w]+/g, "_").slice(0, 60)}.png`, fullPage: true });
+  }
   // The greeting depends on the time of day; check the longest one ("Good afternoon") whenever the scan runs.
   await page.evaluate(() => {
     const greet = document.querySelector(".title-row .large-title")?.firstChild;

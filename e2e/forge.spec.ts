@@ -151,7 +151,7 @@ test("Training block: week 2 adds a set to every lift, and finishing a planned w
   const s = seedState() as Record<string, unknown>;
   const errors = await open(page, { ...s, profile: { ...(s.profile as object), trainingDays: 6 }, split: "ppl", block: { start: dayKey(-8), weeks: 5, adjust: {} } });
   await tab(page, "Plan");
-  await expect(page.getByTestId("block-card").filter({ visible: true })).toContainText("Week 2 of 5 · +1 sets a lift");
+  await expect(page.getByTestId("block-card").filter({ visible: true })).toContainText("Week 2 of 5 · +1 set a lift");
   const first = page.getByTestId("plan-exercise").filter({ visible: true }).first();
   await expect(first).toContainText("4 sets");
   // Week 2 of 5: stop each set with 2 reps left (3 in week 1, down to 0 before the deload).

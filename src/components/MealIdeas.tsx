@@ -47,7 +47,8 @@ export function MealIdeasCard({
   const log = useStore((s) => s.log);
   const prefs = useStore((s) => s.mealPrefs);
   const periods = useStore((s) => s.periods);
-  const onPeriod = cycleStatus(cycleOf(profile), periods, today)?.phase === "period";
+  const onPeriod =
+    cycleStatus(cycleOf(profile), periods, today)?.phase === "period";
   const [settings, setSettings] = useState(false);
   const [picked, setPicked] = useState<MealType | null>(null);
   // Dishes already shown and swapped away this visit, per meal.
@@ -68,7 +69,15 @@ export function MealIdeasCard({
       minutes: Math.floor(minutes / 30) * 30,
       period: onPeriod,
     }),
-    [profile, log, today, burnedStep, prefs, Math.floor(minutes / 30), onPeriod],
+    [
+      profile,
+      log,
+      today,
+      burnedStep,
+      prefs,
+      Math.floor(minutes / 30),
+      onPeriod,
+    ],
   );
   const budgets = useMemo(() => mealBudgets(ctx, meals), [ctx, meals.join()]);
   const current = budgets.find((b) => b.meal === picked) ?? budgets[0];
@@ -177,7 +186,11 @@ export function MealIdeasCard({
           ) : (
             <>
               <div className="idea-head">
-                <FoodIcon name={idea.items[0].food.name} category={idea.items[0].food.category} size={56} />
+                <FoodIcon
+                  name={idea.items[0].food.name}
+                  category={idea.items[0].food.category}
+                  size={56}
+                />
                 <div className="idea-title" data-testid="idea-title">
                   {idea.key}
                 </div>
@@ -190,7 +203,11 @@ export function MealIdeasCard({
                 <div className="idea-items">
                   {idea.items.map((it, i) => (
                     <div key={`${it.food.id}-${i}`} className="idea-item">
-                      <FoodIcon name={it.food.name} category={it.food.category} size={28} />
+                      <FoodIcon
+                        name={it.food.name}
+                        category={it.food.category}
+                        size={28}
+                      />
                       <span className="row-main">
                         {it.food.name}{" "}
                         <span className="muted">· {it.grams} g</span>
@@ -248,40 +265,44 @@ export function MealIdeasCard({
                   <RefreshCw size={15} style={{ verticalAlign: -2 }} />{" "}
                   {t("Another idea")}
                 </button>
-                <span style={{ flex: 1 }} />
-                <button
-                  className={`icon-btn${prefs.liked.includes(idea.key) ? " on" : ""}`}
-                  aria-label={t("I like this")}
-                  aria-pressed={prefs.liked.includes(idea.key)}
-                  onClick={() => {
-                    const liked = !prefs.liked.includes(idea.key);
-                    actions.toggleLikedIdea(idea.key);
-                    haptic();
-                    if (liked)
+                <span style={{ display: "flex", gap: 4, marginLeft: "auto" }}>
+                  <button
+                    className={`icon-btn${prefs.liked.includes(idea.key) ? " on" : ""}`}
+                    aria-label={t("I like this")}
+                    aria-pressed={prefs.liked.includes(idea.key)}
+                    onClick={() => {
+                      const liked = !prefs.liked.includes(idea.key);
+                      actions.toggleLikedIdea(idea.key);
+                      haptic();
+                      if (liked)
+                        showToast(
+                          t("Got it · you'll see {name} more often", {
+                            name: short(idea.key),
+                          }),
+                        );
+                    }}
+                  >
+                    <ThumbsUp size={18} />
+                  </button>
+                  <button
+                    className="icon-btn"
+                    aria-label={t("Don't suggest this again")}
+                    onClick={() => {
+                      const key = idea.key;
+                      actions.hideIdea(key);
+                      haptic();
                       showToast(
-                        t("Got it · you'll see {name} more often", {
-                          name: short(idea.key),
-                        }),
+                        t("Won't suggest {name} again", { name: short(key) }),
+                        {
+                          label: t("Undo"),
+                          run: () => actions.unhideIdea(key),
+                        },
                       );
-                  }}
-                >
-                  <ThumbsUp size={18} />
-                </button>
-                <button
-                  className="icon-btn"
-                  aria-label={t("Don't suggest this again")}
-                  onClick={() => {
-                    const key = idea.key;
-                    actions.hideIdea(key);
-                    haptic();
-                    showToast(
-                      t("Won't suggest {name} again", { name: short(key) }),
-                      { label: t("Undo"), run: () => actions.unhideIdea(key) },
-                    );
-                  }}
-                >
-                  <ThumbsDown size={18} />
-                </button>
+                    }}
+                  >
+                    <ThumbsDown size={18} />
+                  </button>
+                </span>
               </div>
             </>
           )}
@@ -313,11 +334,7 @@ export function MealIdeasSheet({
         : [...prefs.cuisines, c],
     });
   return (
-    <Sheet
-      open={open}
-      onClose={onClose}
-      title={t("Meal ideas")}
-    >
+    <Sheet open={open} onClose={onClose} title={t("Meal ideas")}>
       <div className="group">
         <div className="field">
           <label>{t("Show meal ideas on Today")}</label>

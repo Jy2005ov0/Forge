@@ -359,23 +359,22 @@ function NutritionPlan() {
             <MealIcon meal={mealOfName(m.name)} size={40} />
             <div className="row-main">
               <div className="muted" style={{ fontSize: 13 }}>
-                {tr(m.time)}
+                {tr(m.time)} · {round(m.total.kcal)} kcal
               </div>
               <div style={{ fontWeight: 700 }}>{tr(m.name)}</div>
             </div>
-            <span className="row-value">{round(m.total.kcal)} kcal</span>
-            <button className="btn small tinted" onClick={() => logMeal(m)} aria-label={tr("Log {name}", { name: tr(m.name) })}>
+            <button className="btn small tinted" style={{ flex: "none" }} onClick={() => logMeal(m)} aria-label={tr("Log {name}", { name: tr(m.name) })}>
               <Plus size={15} /> {tr("Log")}
             </button>
           </div>
           <div style={{ marginTop: 8 }}>
             {m.items.map((i) => (
-              <div key={i.food.name} className="row-sub" style={{ display: "flex", alignItems: "center", gap: 8, padding: "3px 0" }}>
+              <div key={i.food.name} className="row-sub" style={{ display: "flex", alignItems: "center", gap: 8, padding: "3px 0", whiteSpace: "normal" }}>
                 <FoodIcon name={i.food.name} category={i.food.category} size={26} />
                 <span style={{ flex: 1, minWidth: 0 }}>
                   {i.food.name} · {i.grams} g
                 </span>
-                <span className="tabular">{round(i.nutrients.kcal)}</span>
+                <span className="tabular" style={{ flex: "none" }}>{round(i.nutrients.kcal)}</span>
               </div>
             ))}
           </div>
