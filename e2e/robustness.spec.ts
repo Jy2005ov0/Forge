@@ -113,7 +113,10 @@ const SHEETS: { name: string; open: (page: Page) => Promise<void> }[] = [
     open: async (p) => {
       await tab(p, 1);
       await p.getByLabel("Search foods").filter({ visible: true }).fill("nasi lemak");
-      await p.locator(".row:visible").first().click();
+      // Wait for the search results to replace the default list before tapping one.
+      const first = p.locator(".row:visible").first();
+      await expect(first).toContainText(/nasi lemak/i);
+      await first.click();
     },
   },
   {
@@ -285,6 +288,7 @@ for (const language of ["ms", "zh"] as const) {
     await sheet("Cook a recipe", () => page.getByTestId("recipe-tile").click());
     await page.locator("[data-tour=food-search] input").filter({ visible: true }).first().fill("nasi");
     await audit(page, "Food · search", issues);
+    await expect(page.locator(".row:visible").first()).toContainText(/nasi/i);
     await sheet("Food · item", () => page.locator(".row:visible").first().click());
     await tab(page, 2);
     await audit(page, "Train", issues);
