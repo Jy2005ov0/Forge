@@ -66,7 +66,7 @@
 
 </td>
 <td width="50%" align="center">
-<img src="docs/screenshots/android/07-today.jpg" width="48%" alt="Today">
+<img src="docs/screenshots/android/44-body-check-bmi.jpg" width="48%" alt="Body check">
 <img src="docs/screenshots/android/19-progress-weight.jpg" width="48%" alt="Weight progress">
 </td>
 </tr>

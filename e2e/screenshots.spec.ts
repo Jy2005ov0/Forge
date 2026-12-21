@@ -218,6 +218,11 @@ for (const set of SETS) {
     await page.getByRole("button", { name: "Skip" }).click();
     tipsOff = true;
     await closeTips(page);
+    // The ? button steps aside while the page is scrolled down.
+    await expect(async () => {
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await expect(page.locator(".help-btn")).not.toHaveClass(/away/, { timeout: 500 });
+    }).toPass();
     await page.getByRole("button", { name: "How to use the app" }).click();
     await shot("guides-menu");
 
