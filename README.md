@@ -24,6 +24,7 @@
 
 - Log every set, with a rest timer, warm-up, drop and failure sets, and effort (RPE).
 - **6,000+ exercises**, each with a moving figure that shows how it's done. Add your own with a picture or video.
+- **Goal challenges:** visible abs, lose 5 kg, first pull-up, 50 push-ups, a 5-minute plank, a first 5 km run and stronger glutes, each with day-by-day workouts and a length worked out for you.
 - **Smart workout:** pick a time and a focus, and Forge builds the session.
 - **Programs** like StrongLifts 5×5, 5/3/1 and PHAT, plus training blocks that set each week's weight and reps.
 - A muscle map that shows what you've trained this week.

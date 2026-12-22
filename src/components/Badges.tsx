@@ -15,9 +15,10 @@ function useData(): Data {
   const sessions = useStore((s) => s.sessions);
   const weights = useStore((s) => s.weights);
   const profile = useStore((s) => s.profile);
+  const goalsDone = useStore((s) => s.goalsDone).length;
   return useMemo(
-    () => ({ log, days, sessions, weights, tg: targets(profile), waterGoalMl: waterGoalMl(profile), stepGoal: profile.stepGoal || DEFAULT_STEP_GOAL, today }),
-    [log, days, sessions, weights, profile, today],
+    () => ({ log, days, sessions, weights, tg: targets(profile), waterGoalMl: waterGoalMl(profile), stepGoal: profile.stepGoal || DEFAULT_STEP_GOAL, today, goalsDone }),
+    [log, days, sessions, weights, profile, today, goalsDone],
   );
 }
 

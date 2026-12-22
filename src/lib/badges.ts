@@ -12,6 +12,8 @@ export interface Data {
   waterGoalMl: number;
   stepGoal: number;
   today: string;
+  /** Goal challenges finished. */
+  goalsDone?: number;
 }
 
 const dayTotals = (log: LogEntry[]) => {
@@ -138,5 +140,6 @@ export function badges(d: Data): Badge[] {
     make("steps10k", "10K day", "Walk 10,000 steps in a day", stepBest, 10000),
     make("run5k", "5K", "Track a 5 km run or walk", longestRun, 5000),
     make("lost5", "Down 5 kg", "Lose 5 kg from your first weigh-in", lost, 5),
+    make("goal1", "Goal reached", "Finish a goal challenge", d.goalsDone ?? 0, 1),
   ];
 }

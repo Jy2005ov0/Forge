@@ -19,6 +19,7 @@ import { dislikeLabel } from "../lib/allergens";
 import { REMOVED, SPLITS, WEEKDAYS, dayOrderKey, exerciseOrderKey, planFor, sessionFromPlan, type PlannedDay, type PlannedExercise } from "../lib/fitness";
 import { CustomSplitEditor, EquipmentPicker, SwapSheet } from "../components/PlanTools";
 import { ProgramsSection } from "../components/Programs";
+import { GoalsSection } from "../components/Goals";
 import { bmr, round, suggestedKcal, targets, tdee } from "../lib/nutrition";
 import { actions, getState, todayKey, useStore, useTodayKey, weekdayOf } from "../lib/store";
 import { withStartWeights } from "../lib/records";
@@ -120,6 +121,7 @@ function TrainingPlan({ go }: { go: (t: Tab) => void }) {
 
   return (
     <>
+      <GoalsSection />
       <ProgramsSection />
       <SwapSheet exercise={swapping} onClose={() => setSwapping(null)} />
       <ExerciseDetailSheet

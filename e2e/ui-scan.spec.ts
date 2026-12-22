@@ -220,6 +220,20 @@ async function scan(browser: Browser, device: (typeof DEVICES)[number], scheme: 
   await page.getByRole("tab", { name: "Nutrition" }).click();
   await audit(page, "Plan · nutrition", issues);
 
+  // ── Goal challenges: the list, two goals, and the goal's card on Train (kept on for later screens) ──
+  await page.getByRole("tab", { name: "Training" }).click();
+  await page.getByTestId("goals-card").filter({ visible: true }).click();
+  await audit(page, "Goal challenges", issues);
+  await dialog().getByRole("button", { name: /^50 push-ups/ }).click();
+  await audit(page, "Goal · 50 push-ups", issues);
+  await dialog().getByRole("button", { name: /^Close$/ }).click();
+  await dialog().getByRole("button", { name: /^Visible abs/ }).click();
+  await audit(page, "Goal · visible abs", issues);
+  await dialog().getByTestId("start-goal").click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await tab("Train");
+  await audit(page, "Train · goal challenge", issues);
+
   // ── New in 1.1: camera coach, recipe, watch & band, buddies ──
   await tab("Train");
   await page.getByTestId("camera-coach").click();

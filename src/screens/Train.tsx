@@ -14,6 +14,8 @@ import { MuscleHeatCard } from "../components/BodyHeat";
 import { BlockFeedbackSheet, ProgramTodayCard } from "../components/Programs";
 import { WeekStrip } from "../components/WeekStrip";
 import { advance, programById } from "../lib/programs";
+import { advanceGoal } from "../lib/goals";
+import { GoalTodayCard } from "../components/Goals";
 import { blockOver, blockWeek, isDeload } from "../lib/block";
 import { SmartWorkoutCard, WeeklySetsCard } from "../components/ForgeTrain";
 import { IntervalTile } from "../components/IntervalTimer";
@@ -145,7 +147,7 @@ export function Train() {
   const weekAgo = Date.now() - 7 * 86400000;
   const week = history.filter((s) => s.startedAt >= weekAgo);
 
-  const clockIn = (title: string, exercises: SessionExercise[] = [], extra: Pick<WorkoutSession, "program" | "planDay"> = {}) => {
+  const clockIn = (title: string, exercises: SessionExercise[] = [], extra: Pick<WorkoutSession, "program" | "planDay" | "goal"> = {}) => {
     actions.clockIn(title, exercises, extra);
     // No pop-up: the workout screen itself says when you clocked in, and a toast would cover its buttons.
     haptic("success");
@@ -451,6 +453,9 @@ export function Train() {
               const prog = getState().program;
               const followed = prog && saved?.program === prog.id ? programById(prog.id) : undefined;
               if (followed && prog && saved) actions.setProgram(advance(followed, prog, saved));
+              // A goal challenge moves on to its next workout (and keeps a new best from a test).
+              const g = getState().goal;
+              if (g && saved?.goal === g.id) actions.setGoal(advanceGoal(g, saved, todayKey()));
               const b = getState().block;
               if (saved?.planDay && b && !blockOver(b, todayKey()) && !isDeload(b, blockWeek(b, todayKey()))) setFeedbackDay({ template: saved.planDay, title: saved.title });
               showToast(t("Workout saved · {kcal} kcal", { kcal: round(kcal) }));
@@ -570,6 +575,8 @@ export function Train() {
       </div>
       <p className="subtitle screen-intro">{t("Clock in when you start, clock out when you're done.")}</p>
       <TabTip tab="train" />
+
+      <GoalTodayCard onStart={(title, list, id) => clockIn(title, withSuggested(list), { goal: id })} />
 
       {!hasPlan && freeClockIn(true)}
 

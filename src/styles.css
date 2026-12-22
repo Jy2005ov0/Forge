@@ -4094,6 +4094,162 @@ html[data-text="xlarge"] body {
   font-style: italic;
 }
 
+/* ── Goal challenges ── */
+.goal-entry {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+}
+.goal-emoji {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  font-size: 26px;
+  line-height: 1;
+  background: color-mix(in srgb, var(--accent-fill) 18%, var(--bg-fill));
+}
+.goal-emoji.small {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  font-size: 19px;
+}
+.goal-all {
+  margin-top: 8px;
+}
+.goal-fit {
+  margin-top: 12px;
+}
+.goal-fit .footnote {
+  margin: 8px 0 0;
+}
+.goal-fit-big {
+  font-family: "Barlow Condensed", system-ui, sans-serif;
+  font-size: 1.75rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  line-height: 1.05;
+  margin: 2px 0 6px;
+}
+.goal-lengths {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(66px, 1fr));
+  gap: 8px;
+}
+.goal-length {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 10px 6px;
+  border-radius: 14px;
+  border: 1.5px solid var(--separator, var(--bg-fill));
+  background: var(--bg-elev);
+  color: var(--label);
+  font: inherit;
+  text-align: center;
+  min-width: 0;
+}
+.goal-length b {
+  font-size: 0.9375rem;
+}
+.goal-length small {
+  font-size: 0.75rem;
+  color: var(--label-2);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.goal-length.on {
+  border-color: var(--accent-fill);
+  background: color-mix(in srgb, var(--accent-fill) 14%, var(--bg-elev));
+}
+.goal-length:disabled {
+  opacity: 0.45;
+}
+.goal-card-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.goal-ticks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-top: 12px;
+}
+.goal-tick {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.875rem;
+  color: var(--label-2);
+}
+.goal-tick-box {
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  border: 1.5px solid var(--label-3);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.goal-tick.on {
+  color: var(--label);
+}
+.goal-tick.on .goal-tick-box {
+  background: var(--green);
+  border-color: var(--green);
+  color: #fff;
+}
+.goal-photo {
+  margin-top: 12px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px dashed var(--label-3);
+  background: none;
+  color: var(--label);
+  font: inherit;
+  font-size: 0.875rem;
+  text-align: left;
+  line-height: 1.3;
+}
+.goal-photo svg {
+  flex: none;
+}
+.goal-card + .card,
+.goal-card + .train-hero.card {
+  margin-top: 12px;
+}
+.goal-card.done {
+  text-align: center;
+}
+.goal-done-icon {
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 8px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--yellow);
+  color: #1d1d1f;
+}
+
 /* ── Interval timer ── */
 .ivl {
   display: flex;

@@ -326,6 +326,8 @@ export interface WorkoutSession {
   /** A program workout (its id), or a plan day (its template), so finishing it can move them on. */
   program?: string;
   planDay?: string;
+  /** A workout of a goal challenge (its id), so finishing it moves the challenge on. */
+  goal?: string;
   /** Runs and walks tracked with GPS: distance in metres and the route as [lat, lng] points. */
   distanceM?: number;
   /** Seconds for each full kilometre of a run or walk, and its moving time (pauses left out). */

@@ -2,6 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import type { SplitId } from "./fitness";
 import type { ProgramState } from "./programs";
 import type { BlockState } from "./block";
+import type { GoalState } from "./goals";
 import { readDurable, writeDurable } from "./platform";
 import { deleteExerciseMedia } from "./exerciseMedia";
 import type { Buddy, BuddyCard } from "./buddies";
@@ -63,6 +64,9 @@ export interface AppState {
   program: ProgramState | null;
   /** A training block (mesocycle) running over the plan. */
   block: BlockState | null;
+  /** A goal challenge being done (visible abs, first pull-up…), and the ones finished. */
+  goal: GoalState | null;
+  goalsDone: { id: string; date: string; days: number }[];
   /** Preferences for the daily meal ideas. */
   mealPrefs: MealPrefs;
   /** Watches, bands and Apple Health / Health Connect. */
@@ -192,6 +196,8 @@ const initial: AppState = {
   planOrder: {},
   program: null,
   block: null,
+  goal: null,
+  goalsDone: [],
   devices: { health: false },
   buddies: [],
   textSize: "normal",
@@ -398,7 +404,7 @@ export const actions = {
   deleteCustomMeal(id: string) {
     setState((s) => ({ customMeals: s.customMeals.filter((x) => x.id !== id), deleted: tombstone(s.deleted, id) }));
   },
-  clockIn(title: string, exercises: WorkoutSession["exercises"] = [], extra: Pick<WorkoutSession, "program" | "planDay"> = {}) {
+  clockIn(title: string, exercises: WorkoutSession["exercises"] = [], extra: Pick<WorkoutSession, "program" | "planDay" | "goal"> = {}) {
     const s: WorkoutSession = { id: uid(), date: todayKey(), title, startedAt: Date.now(), exercises, kcal: 0, ...extra };
     setState((st) => ({ sessions: [s, ...st.sessions], activeSessionId: s.id }));
     return s.id;
@@ -596,6 +602,14 @@ export const actions = {
   /** Follow a program from its starting state, or stop following one (null). */
   setProgram(program: ProgramState | null) {
     setState({ program });
+  },
+  /** Start a goal challenge, move it on, or leave it (null). */
+  setGoal(goal: GoalState | null) {
+    setState({ goal });
+  },
+  /** A goal challenge finished: it goes on the list of finished ones and stops being followed. */
+  completeGoal(goal: GoalState) {
+    setState((s) => ({ goal: null, goalsDone: [...s.goalsDone, { id: goal.id, date: goal.finished ?? todayKey(), days: goal.days }] }));
   },
   /** Start a training block, change it (feedback) or end it (null). */
   setBlock(block: BlockState | null) {

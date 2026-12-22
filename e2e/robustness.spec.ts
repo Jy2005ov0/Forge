@@ -141,6 +141,13 @@ const SHEETS: { name: string; open: (page: Page) => Promise<void> }[] = [
     },
   },
   {
+    name: "Goal challenges",
+    open: async (p) => {
+      await tab(p, 3);
+      await p.getByTestId("goals-card").filter({ visible: true }).click();
+    },
+  },
+  {
     name: "Plan food",
     open: async (p) => {
       await tab(p, 3);
