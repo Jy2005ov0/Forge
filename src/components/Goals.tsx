@@ -26,7 +26,7 @@ function setsText(e: SessionExercise) {
 function WorkoutList({ exercises, thumbs }: { exercises: SessionExercise[]; thumbs?: boolean }) {
   // Sets of the same move written one by one (push-up ladders) read better as one line each.
   return (
-    <div className="program-lifts">
+    <div className="program-lifts goal-lifts">
       {exercises.map((e) => (
         <div key={e.id} className="program-lift">
           {thumbs && <ExerciseThumb name={e.name} size={30} />}

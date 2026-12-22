@@ -4232,6 +4232,19 @@ html[data-text="xlarge"] body {
 .goal-photo svg {
   flex: none;
 }
+/* A long amount ("1 × as many as you can") wraps instead of squeezing the exercise's name. */
+.goal-lifts .program-lift {
+  align-items: center;
+}
+.goal-lifts .row-main {
+  flex: 1 1 auto;
+  min-width: min(9em, 55%);
+}
+.goal-lifts .muted {
+  flex: 0 1 auto;
+  min-width: 0;
+  text-align: right;
+}
 .goal-card + .card,
 .goal-card + .train-hero.card {
   margin-top: 12px;
