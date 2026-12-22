@@ -112,7 +112,9 @@ jobs:
 
   ios:
     name: iOS · unsigned IPA (for Sideloadly / AltStore)
-    runs-on: macos-15
+    # Intel Mac: GitHub's Apple-silicon Macs were often too busy to pick the job up at all.
+    # Building for iPhone works the same on either.
+    runs-on: macos-15-intel
     needs: web
     permissions:
       contents: write
