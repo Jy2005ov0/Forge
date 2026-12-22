@@ -296,7 +296,7 @@ test("Look: Ember and Volt both show every tab in full", async ({ page }) => {
     ["Today", () => page.locator("[data-tour=summary]").filter({ visible: true })],
     ["Food", () => page.getByLabel("Search foods").filter({ visible: true })],
     ["Train", () => page.locator("[data-tour=todays-plan]").filter({ visible: true })],
-    ["Plan", () => page.getByTestId("program-card").filter({ visible: true })],
+    ["Plan", () => page.getByTestId("goals-card").filter({ visible: true })],
     ["Profile", () => page.getByTestId("profile-hero").filter({ visible: true })],
   ];
   for (const look of ["Ember", "Volt"]) {
