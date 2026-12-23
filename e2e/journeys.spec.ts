@@ -751,3 +751,52 @@ test("New here? Each tab offers its own short guide once, and closing it means i
   await expect(page.getByRole("heading", { name: "Train" }).first()).toBeVisible();
   await expect(tip).toHaveCount(0);
 });
+
+// ── Journey: a goal challenge from the first day ─────────
+
+test("Nurul: new to Forge, takes up Visible abs, does Core A, then two days later the next workout is waiting", async ({ page }) => {
+  await start(page);
+  await onboard(page, { name: "Nurul", sex: "Female", age: "24", height: "158", weight: "60", goal: /Maintain/, activity: /Lightly active/, experience: /New to the gym/, days: 3, diet: "Halal" });
+  const targetBefore = await page.evaluate(() => JSON.parse(localStorage.getItem("calories-detector:v1")!).profile);
+
+  // Plan → goal challenges → Visible abs, with a length worked out for her and a lower calorie target.
+  await tab(page, "Plan");
+  await page.getByTestId("goals-card").filter({ visible: true }).click();
+  await page.getByRole("dialog").last().getByRole("button", { name: /^Visible abs/ }).click();
+  const sheet = page.getByRole("dialog").last();
+  await expect(sheet.getByTestId("goal-fit")).toContainText(/About \d+ days/);
+  await expect(sheet.getByRole("radio", { name: /Your pace/ })).toHaveAttribute("aria-checked", "true");
+  await expect(sheet.getByRole("switch", { name: /lose fat/ })).toBeChecked();
+  await sheet.getByTestId("start-goal").click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("calories-detector:v1")!).profile.goal)).toBe("lose");
+  expect(targetBefore.goal).not.toBe("lose");
+  await expectNoHorizontalScroll(page);
+
+  // Train: today's challenge workout, done set by set.
+  await tab(page, "Train");
+  const card = page.getByTestId("goal-today").filter({ visible: true });
+  await expect(card).toContainText("Core A");
+  await expect(card).toContainText(/Day 1 of \d+ · 0 of \d+ workouts/);
+  await card.getByTestId("start-goal-workout").click();
+  const checks = page.locator(".check").filter({ visible: true });
+  const n = await checks.count();
+  for (let i = 0; i < n; i++) await checks.nth(i).click();
+  const skip = page.getByRole("button", { name: "Skip", exact: true }).first();
+  if (await skip.isVisible()) await skip.click({ timeout: 2000 }).catch(() => {});
+  await page.getByRole("button", { name: "Clock out" }).click();
+  await page.getByRole("dialog").last().getByRole("button", { name: "Finish workout" }).click();
+  await expect(card).toContainText("Today's workout is done. Next: Full body + core.");
+  await expect(card.getByRole("img", { name: "Workout: done" })).toBeVisible();
+
+  // Wednesday: the next workout (four a week) is due, and nothing has moved later.
+  await page.clock.setSystemTime(new Date("2026-10-14T07:30:00+08:00"));
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await tab(page, "Today");
+  await tab(page, "Train");
+  await expect(card).toContainText("Full body + core");
+  await expect(card).toContainText(/Day 3 of \d+ · 1 of \d+ workouts/);
+  await expect(card).not.toContainText("moved");
+  await expect(card.getByTestId("start-goal-workout")).toBeVisible();
+  await expectNoHorizontalScroll(page);
+});
