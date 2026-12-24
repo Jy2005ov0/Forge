@@ -9,7 +9,7 @@ import { profileStats } from "../lib/profileStats";
 import { useStore, useTodayKey } from "../lib/store";
 import { Sheet } from "./ui";
 
-const big = (n: number) => (n >= 10_000 ? `${(n / 1000).toFixed(n >= 100_000 ? 0 : 1)}k` : String(n));
+const big = (n: number) => (n >= 10_000 ? `${(n / 1000).toFixed(n >= 100_000 ? 0 : 1)}k` : String(Math.round(n)));
 
 /** Profile tab: your training at a glance, and a year of training days. */
 export function LiftingProfileCard() {

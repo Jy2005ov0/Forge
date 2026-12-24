@@ -154,6 +154,7 @@ export function GoalSheet({ def, onClose, onStarted }: { def: GoalDef | null; on
         onClose();
       }}
       title={t(def.title)}
+      full
     >
       <p className="footnote" style={{ marginTop: 0 }}>
         {t(def.detail)}
