@@ -1,5 +1,3 @@
-import { RecapBanner } from "../components/Recap";
-import { TabTip } from "../components/TabTip";
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { motion, useMotionValue, useTransform } from "motion/react";
 import {
@@ -9,7 +7,6 @@ import {
   ChevronRight,
   Dumbbell,
   Flame,
-  LineChart,
   Mic,
   MoonStar,
   Plus,
@@ -579,7 +576,7 @@ export function Today({
         {todaysSessions.length === 0 ? (
           <>
             <span className="day-tile-sub" style={{ marginTop: "auto" }}>{t("No workouts today")}</span>
-            <span className="day-tile-link">{t("Clock in")}</span>
+            <span className="day-tile-link">{t("Start workout")}</span>
           </>
         ) : (
           <>
@@ -643,7 +640,7 @@ export function Today({
       <LogEntrySheet entry={editing} onClose={() => setEditing(null)} />
       <QuickAddSheet open={quick === "add"} onClose={() => setQuick(null)} />
       <VoiceLogSheet open={quick === "voice"} onClose={() => setQuick(null)} />
-      <WeeklyReportSheet open={quick === "report"} onClose={() => setQuick(null)} />
+      <WeeklyReportSheet open={quick === "report"} onClose={() => setQuick(null)} onProgress={() => { setQuick(null); openSheet("progress"); }} />
       <div className="today-top">
         <p className="today-date">{date}</p>
         {(household > 1 || !!profile.photo || streak > 0) && (
@@ -669,7 +666,6 @@ export function Today({
           {first ? `, ${first}` : ""}
         </h1>
       </div>
-      <TabTip tab="today" />
 
       {active && (
         <motion.button
@@ -682,7 +678,7 @@ export function Today({
           <span className="pulse" />
           <div className="row-main">
             <div style={{ fontWeight: 600 }}>
-              {t("{title} · clocked in", { title: exName(active.title) })}
+              {t("{title} · in progress", { title: exName(active.title) })}
             </div>
             <div style={{ fontSize: 14, opacity: 0.85 }} className="tabular">
               {formatDuration(sessionMinutes(active, now))} ·{" "}
@@ -693,7 +689,6 @@ export function Today({
         </motion.button>
       )}
 
-      <RecapBanner />
 
       {/* Calories: what's left in the middle, eaten and burned either side, and the sum spelled out. */}
       <div className="card today-hero">
@@ -895,15 +890,11 @@ export function Today({
       })()}
 
       <div className="today-links">
-        <button className="card progress-link pressable" onClick={() => openSheet("progress")}>
-          <LineChart size={18} color="var(--green)" aria-hidden />
-          <span className="link-title">{t("Progress")}</span>
-          <span className="link-sub">{t("Weight, water and streaks")}</span>
-        </button>
-        <button className="card progress-link pressable" onClick={() => setQuick("report")}>
+        {/* One place for the week: the report, progress (weight, water, streaks) and the card to share. */}
+        <button className="card progress-link pressable" onClick={() => setQuick("report")} data-testid="your-week">
           <CalendarDays size={18} color="var(--blue)" aria-hidden />
-          <span className="link-title">{t("Weekly report")}</span>
-          <span className="link-sub">{t("Your week at a glance")}</span>
+          <span className="link-title">{t("Your week")}</span>
+          <span className="link-sub">{t("Report, progress and a card to share")}</span>
         </button>
       </div>
       <button className="link bold tap today-edit" onClick={() => setCustomise(true)} data-testid="customise-today">

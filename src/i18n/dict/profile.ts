@@ -111,8 +111,6 @@ export const PROFILE: AreaDict = {
     "Gym days": "Hari gim",
     "Gym reminders": "Peringatan gim",
     "Gym time": "Masa gim",
-    "Gym reminders and a running workout show Clock in / Clock out buttons — on your Apple Watch or Wear OS watch too.":
-      "Peringatan gim dan senaman yang sedang berjalan memaparkan butang Daftar masuk / Daftar keluar — juga pada Apple Watch atau jam Wear OS anda.",
     "Reminders work in the iPhone and Android apps. In a browser they can't be scheduled.":
       "Peringatan berfungsi dalam aplikasi iPhone dan Android. Dalam pelayar, ia tidak boleh dijadualkan.",
     Steps: "Langkah",
@@ -153,7 +151,6 @@ export const PROFILE: AreaDict = {
       "Ambil gambar atau cari makanan anda, jejak latihan anda dan dapatkan pelan yang sesuai dengan badan anda.",
     "Count calories": "Kira kalori",
     "Search 21,000+ foods from around the world or scan a barcode": "Cari 21,000+ makanan dari seluruh dunia atau imbas kod bar",
-    "Clock in at the gym": "Daftar masuk di gim",
     "Live timer and calories for 6,000+ exercises and sports": "Pemasa langsung dan kalori untuk 6,000+ senaman dan sukan",
     "Get a plan": "Dapatkan pelan",
     "Chest, back, arms, legs splits and a matching meal plan": "Pembahagian dada, belakang, lengan, kaki dan pelan makan yang sepadan",
@@ -282,8 +279,6 @@ export const PROFILE: AreaDict = {
     "Gym days": "健身日",
     "Gym reminders": "健身提醒",
     "Gym time": "健身时间",
-    "Gym reminders and a running workout show Clock in / Clock out buttons — on your Apple Watch or Wear OS watch too.":
-      "健身提醒和进行中的训练会显示打卡/签退按钮——在 Apple Watch 或 Wear OS 手表上也可以。",
     "Reminders work in the iPhone and Android apps. In a browser they can't be scheduled.":
       "提醒仅在 iPhone 和 Android 应用中有效。浏览器中无法设定。",
     Steps: "步数",

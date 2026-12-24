@@ -1,8 +1,9 @@
+import { fmtW } from "../lib/units";
 import { useEffect, useMemo, useState } from "react";
-import { Share2, Sparkles, X } from "lucide-react";
+import { Share2 } from "lucide-react";
 import { locale, t, useLanguage } from "../i18n";
 import { shareFile } from "../lib/native";
-import { recapEnd, recapWorthy, weekRecap, type WeekRecap } from "../lib/recap";
+import { recapEnd, weekRecap, type WeekRecap } from "../lib/recap";
 import { CARDIO_GOAL } from "../lib/hrZones";
 import { useStore, useTodayKey } from "../lib/store";
 import { Sheet, showToast } from "./ui";
@@ -98,7 +99,7 @@ export async function drawRecap(canvas: HTMLCanvasElement, r: WeekRecap, name: s
       c.fillStyle = "#fff";
       c.fillText(`${rec.name}`, pad + 50, y, 620);
       c.textAlign = "right";
-      c.fillText(`${rec.weightKg} kg × ${rec.reps}`, W - pad, y);
+      c.fillText(`${fmtW(rec.weightKg)} × ${rec.reps}`, W - pad, y);
       c.textAlign = "left";
       y += 58;
     }
@@ -187,59 +188,5 @@ export function RecapSheet({ open, onClose }: { open: boolean; onClose: () => vo
       </button>
       <p className="footnote">{t("A picture of your last seven days, sized for Instagram, WhatsApp and stories.")}</p>
     </Sheet>
-  );
-}
-
-const DISMISS = "forge-recap-dismissed";
-const dismissed = (to: string) => {
-  try {
-    return localStorage.getItem(DISMISS) === to;
-  } catch {
-    return false;
-  }
-};
-
-/** Today: on Sunday and Monday, "Your week is ready" with the recap card. */
-export function RecapBanner() {
-  useLanguage();
-  const r = useWeekRecap();
-  const today = useTodayKey();
-  const [open, setOpen] = useState(false);
-  const [hidden, setHidden] = useState(() => dismissed(r.to));
-  const [y, m, d] = today.split("-").map(Number);
-  const day = new Date(y, m - 1, d).getDay();
-  const forced = (globalThis as { __forgeRecapDay?: boolean }).__forgeRecapDay;
-  if (!(forced || day === 0 || day === 1) || hidden || !recapWorthy(r)) return null;
-  return (
-    <>
-      <div className="card recap-banner" data-testid="recap-banner">
-        <button className="recap-open pressable" onClick={() => setOpen(true)}>
-          <span className="recap-icon" aria-hidden>
-            <Sparkles size={20} />
-          </span>
-          <span className="row-main">
-            <span className="row-title">{t("Your week is ready")}</span>
-            <span className="row-sub">
-              {t(r.workouts === 1 ? "1 workout · {k} kcal burned. Tap to see and share." : "{w} workouts · {k} kcal burned. Tap to see and share.", { w: r.workouts, k: r.kcalBurned.toLocaleString(locale()) })}
-            </span>
-          </span>
-        </button>
-        <button
-          className="icon-btn"
-          aria-label={t("Hide")}
-          onClick={() => {
-            try {
-              localStorage.setItem(DISMISS, r.to);
-            } catch {
-              /* private mode */
-            }
-            setHidden(true);
-          }}
-        >
-          <X size={16} />
-        </button>
-      </div>
-      <RecapSheet open={open} onClose={() => setOpen(false)} />
-    </>
   );
 }

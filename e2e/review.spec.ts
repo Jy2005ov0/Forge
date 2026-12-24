@@ -66,9 +66,9 @@ test("Edit Today: hide a card, move another to the top, and Reset puts it all ba
 test("A first lift with no history starts at a suggested weight, not 0 kg", async ({ page }) => {
   const errors = await open(page, { ...seedState(), sessions: [] });
   await tab(page, "Train");
-  await page.getByRole("button", { name: /Clock in & start/ }).click();
-  // No "Clocked in" toast covering the screen; the time is in the subtitle.
-  await expect(page.getByRole("status").filter({ hasText: "Clocked in" })).toHaveCount(0);
+  await page.getByRole("button", { name: /^Start( (?!workout)|$)/ }).first().click();
+  // No "Started" toast covering the screen; the time is in the subtitle.
+  await expect(page.getByRole("status").filter({ hasText: "Started at" })).toHaveCount(0);
 
   const hint = page.getByTestId("starter-weight").filter({ visible: true }).first();
   await expect(hint).toContainText(/First time\? Start around [\d.]+ kg and stop with 2–3 reps to spare\./);

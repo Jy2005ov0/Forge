@@ -12,7 +12,7 @@ const ago = (ms: number) => {
   return d < 1 ? t("today") : d === 1 ? t("yesterday") : t("{n} days ago", { n: d });
 };
 
-/** Profile row: "Workout buddies". */
+/** Train › More tools: "Workout buddies". */
 export function BuddiesRow() {
   useLanguage();
   const buddies = useStore((s) => s.buddies);
@@ -54,7 +54,7 @@ export function BuddiesSheet({ open, onClose }: { open: boolean; onClose: () => 
   const shareMine = async () => {
     const s = getState();
     const card = myCard(s, actions.ensureBuddyId(), todayKey());
-    const text = t("Add me as a workout buddy on Forge. Open Profile › Workout buddies and paste this:") + `\n\n${encodeCard(card)}`;
+    const text = t("Add me as a workout buddy on Forge. Open Train › Workout buddies and paste this:") + `\n\n${encodeCard(card)}`;
     const how = await shareText(text, t("My Forge buddy code"));
     if (how === "copied") showToast(t("Buddy code copied. Paste it to your friend."));
   };

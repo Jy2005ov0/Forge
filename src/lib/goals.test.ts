@@ -49,8 +49,10 @@ describe("goal challenges", () => {
     const def = goalById("abs")!;
     const fit = goalFit(def, man);
     const c = lengthChoices(def, fit);
-    expect(c.find((x) => x.days === 30)!.realistic).toBe(fit.days <= 30);
-    expect(c.find((x) => x.days === fit.days)!.realistic).toBe(true);
+    // Your pace first, then only slower ones: nothing shorter, nothing too fast.
+    expect(c[0].days).toBe(fit.days);
+    expect(c.every((x) => x.realistic && x.days >= fit.days)).toBe(true);
+    expect(c.length).toBeGreaterThan(1);
     expect(lengthChoices(goalById("plank5")!, goalFit(goalById("plank5")!, man))).toEqual([{ days: 30, realistic: true }]);
   });
 
@@ -74,7 +76,8 @@ describe("goal challenges", () => {
   it("run-walk builds to a 5 km run", () => {
     const g = goalById("run5k")!;
     const first = goalWorkout(g, { days: 56 }, 0);
-    expect(first.note?.[1]).toMatchObject({ run: 1, walk: 1.5, times: 8 });
+    expect(first.rows?.[1][1]).toMatchObject({ run: 1, walk: 1.5, times: 8 });
+    expect(first.rows?.[1][3]).toMatchObject({ n: 20 });
     const last = goalWorkout(g, { days: 56 }, totalWorkouts(g, 56) - 1);
     expect(last.title).toBe("5 km run");
   });

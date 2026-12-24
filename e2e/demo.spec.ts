@@ -156,7 +156,7 @@ test("Forge intro video", async ({ page, context }) => {
   await top(page).getByRole("button", { name: "Start this workout" }).click();
 
   // ── Logging ──
-  await caption(page, "Clocked in", "A live timer and calories, on the Lock Screen and Dynamic Island too");
+  await caption(page, "Workout started", "A live timer and calories, on the Lock Screen and Dynamic Island too");
   await pause(page, 2400);
   const firstType = page.getByTestId("set-type").filter({ visible: true }).first();
   await firstType.scrollIntoViewIfNeeded();
@@ -175,7 +175,7 @@ test("Forge intro video", async ({ page, context }) => {
   const skip = page.getByRole("button", { name: "Skip", exact: true }).first();
   if (await skip.isVisible()) await skip.click();
   await page.waitForTimeout(600);
-  await page.getByRole("button", { name: "Clock out" }).click();
+  await page.getByRole("button", { name: "Finish", exact: true }).click();
   await caption(page, "Finish", "Saved with time, calories and volume, ready to share as an image");
   await pause(page, 2000);
   await top(page).getByRole("button", { name: "Finish workout" }).click();

@@ -25,7 +25,7 @@ async function open(page: Page, state: object = seedState()) {
 const tab = (page: Page, name: string) => page.getByRole("navigation").getByRole("button", { name: new RegExp(`^${name}`) }).click();
 const top = (page: Page) => page.getByRole("dialog").last();
 const close = (page: Page) => top(page).getByRole("button", { name: /^Close$/ }).click();
-/** Clock out, skipping the rest countdown first if it's showing over the button. */
+/** Finish, skipping the rest countdown first if it's showing over the button. */
 async function clockOut(page: Page) {
   const skip = page.getByRole("button", { name: "Skip", exact: true }).first();
   if (await skip.isVisible()) {
@@ -33,8 +33,8 @@ async function clockOut(page: Page) {
     // Let the bar finish sliding away, or the tap lands on it.
     await expect(page.getByRole("button", { name: "Skip", exact: true })).toHaveCount(0);
   }
-  await page.getByRole("button", { name: "Clock out" }).click();
-  await expect(page.getByRole("dialog", { name: "Clock out" })).toBeVisible();
+  await page.getByRole("button", { name: "Finish", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Workout summary" })).toBeVisible();
 }
 const stored = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem("calories-detector:v1") ?? "{}"));
 const sets = (n: number, kg: number, reps = 8) => Array.from({ length: n }, () => ({ reps, weightKg: kg, done: true }));
@@ -132,7 +132,7 @@ test("Programs: start StrongLifts, Train shows workout A with its weights, and a
   const today = page.getByTestId("program-today").filter({ visible: true });
   await expect(today).toContainText("Workout A");
   await expect(today.locator(".program-lift", { hasText: "Barbell back squat" })).toContainText("5 × 5 · 60 kg");
-  await today.getByRole("button", { name: /Clock in & start/ }).click();
+  await today.getByRole("button", { name: /^Start( (?!workout)|$)/ }).click();
 
   // Do every set, then finish.
   const checks = page.locator(".check").filter({ visible: true });
@@ -163,7 +163,7 @@ test("Training block: week 2 adds a set to every lift, and finishing a planned w
   // Start a planned day from the plan (today may be a rest day).
   const day = page.getByTestId("plan-day").filter({ visible: true }).first();
   if (!(await day.getByRole("button", { expanded: true }).count())) await day.getByRole("button", { expanded: false }).first().click();
-  await day.getByRole("button", { name: /Clock in & start/ }).click();
+  await day.getByRole("button", { name: /^Start( (?!workout)|$)/ }).click();
   await expect(page.getByTestId("set-type").filter({ visible: true }).first()).toBeVisible();
   await expect(page.locator(".row-sub", { hasText: "Target 4 ×" }).filter({ visible: true }).first()).toContainText("2 reps left");
   await page.locator(".check").filter({ visible: true }).first().click();
@@ -289,8 +289,9 @@ test("Lifting profile: workouts, kg lifted and the week streak, a year of traini
   expect(errors).toEqual([]);
 });
 
-test("Look: Ember and Volt both show every tab in full", async ({ page }) => {
-  const errors = await open(page);
+test("Look: Volt shows every tab in full, even for a backup that still says Ember", async ({ page }) => {
+  const errors = await open(page, { ...seedState(), look: "ember" });
+  await expect(page.locator("html")).toHaveAttribute("data-look", "volt");
   // Something from the body of each tab (not just its title) must be on screen.
   const checks: [string, () => ReturnType<Page["getByTestId"]>][] = [
     ["Today", () => page.locator("[data-tour=summary]").filter({ visible: true })],
@@ -299,18 +300,61 @@ test("Look: Ember and Volt both show every tab in full", async ({ page }) => {
     ["Plan", () => page.getByTestId("goals-card").filter({ visible: true })],
     ["Profile", () => page.getByTestId("profile-hero").filter({ visible: true })],
   ];
-  for (const look of ["Ember", "Volt"]) {
-    await tab(page, "Profile");
-    await openSettings(page);
-    await page.getByRole("radio", { name: new RegExp(look) }).click();
-    await expect(page.locator("html")).toHaveAttribute("data-look", look.toLowerCase());
-    await closeSettings(page);
-    for (const [name, el] of checks) {
-      await tab(page, name);
-      await page.evaluate(() => window.scrollTo(0, 0));
-      // Near the top straight away, without scrolling (a stretched line once pushed it far down).
-      await expect.poll(async () => (await el().first().boundingBox())?.y ?? 9999, { message: `${name} in ${look}` }).toBeLessThan(page.viewportSize()!.height * 0.55);
-    }
+  for (const [name, el] of checks) {
+    await tab(page, name);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    // Near the top straight away, without scrolling (a stretched line once pushed it far down).
+    await expect.poll(async () => (await el().first().boundingBox())?.y ?? 9999, { message: name }).toBeLessThan(page.viewportSize()!.height * 0.55);
   }
+  // There's no look picker any more.
+  await tab(page, "Profile");
+  await openSettings(page);
+  await expect(page.getByTestId("look-picker")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test("Pounds: weights, suggestions, plates and the workout summary all switch to lb", async ({ page }) => {
+  // Last week: bench 60 kg × 12 on every set. Now a workout is running with three sets to do.
+  const live = { id: "live", date: dayKey(0), title: "Push", startedAt: Date.now() - 40 * 60000, exercises: [lift("Barbell bench press", [0, 1, 2].map(() => ({ reps: 10, weightKg: 0, done: false })))] };
+  const errors = await open(page, { ...seedState(), sessions: [workout(24 * 7, [lift("Barbell bench press", sets(3, 60, 12))]), live], activeSessionId: "live", liftUnit: "kg" });
+  await tab(page, "Profile");
+  await openSettings(page);
+  const unit = page.getByRole("tablist", { name: "Lifting weights in" });
+  await unit.getByRole("tab", { name: "Pounds (lb)" }).click();
+  await expect(unit.getByRole("tab", { name: "Pounds (lb)" })).toHaveAttribute("aria-selected", "true");
+  await closeSettings(page);
+
+  await tab(page, "Train");
+  const bench = page.locator(".card:visible", { hasText: "Barbell bench press" }).first();
+  await expect(bench.locator(".head", { hasText: /^lb$/ })).toBeVisible();
+  // 60 kg is 132.3 lb; the next step is rounded to plates: 140 lb.
+  await expect(bench.locator(".lift-history")).toContainText("Last time: 132.3 lb × 12, 12, 12");
+  await expect(bench.locator(".lift-next")).toContainText("try 140 lb");
+  // Typed in pounds, stored in kg.
+  await bench.getByLabel("Set 1 weight").filter({ visible: true }).fill("135");
+  await bench.getByLabel("Set 1 reps").filter({ visible: true }).fill("12");
+  await bench.getByRole("button", { name: "Mark set done" }).first().click();
+  await expect.poll(async () => (await stored(page)).sessions.find((s: { id: string }) => s.id === "live").exercises[0].sets[0].weightKg).toBeCloseTo(61.23, 1);
+  // 135 lb × 12 beats 60 kg × 12: a small banner, not a full-screen party.
+  const banner = page.getByTestId("celebrate");
+  await expect(banner).toContainText("135 lb × 12");
+  expect((await banner.boundingBox())!.height).toBeLessThan(120);
+
+  // Gym tools: pound plates on a 45 lb bar.
+  await page.getByRole("button", { name: "Skip", exact: true }).first().click().catch(() => {});
+  await bench.getByRole("button", { name: "Plates for Barbell bench press" }).click();
+  const tools = top(page);
+  await tools.getByLabel("Working weight").fill("225");
+  await expect(tools.getByTestId("plates")).toContainText("Each side: 45 + 45 lb");
+  await close(page);
+
+  // The summary leads with the work: pounds lifted, sets and the record.
+  await clockOut(page);
+  const summary = top(page).getByTestId("finish-summary");
+  await expect(summary.getByTestId("finish-volume")).toHaveText("1,620");
+  await expect(summary).toContainText("lb lifted");
+  await expect(summary.getByTestId("finish-records")).toHaveText("1");
+  await expect(summary.getByTestId("finish-record-list")).toContainText("Barbell bench press 135 lb × 12");
+  await expect(summary.getByTestId("finish-kcal")).toContainText("kcal burned");
   expect(errors).toEqual([]);
 });

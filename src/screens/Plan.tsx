@@ -1,5 +1,4 @@
 import { useMemo, useRef, useState } from "react";
-import { TabTip } from "../components/TabTip";
 import { AnimatePresence, Reorder, motion, useMotionValue, useTransform } from "motion/react";
 import { ArrowLeftRight, ChevronDown, SlidersHorizontal, GripVertical, Lightbulb, LogIn, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { t as tr, useLanguage } from "../i18n";
@@ -12,23 +11,22 @@ import { FOODS } from "../data/foods";
 import { FoodSheet } from "../components/FoodSheet";
 import { MealPlanner } from "../components/MealPlanner";
 import { SPRING, Segmented, Stepper, haptic, showToast } from "../components/ui";
-import { mealTiming, recommendedFoods, sampleDay } from "../lib/diet";
+import { mealTiming, recommendedFoods } from "../lib/diet";
 import { foodIcon } from "../lib/foodIcon";
-import { FoodIcon, MealIcon, mealOfName } from "../components/FoodIcon";
-import { dislikeLabel } from "../lib/allergens";
 import { REMOVED, SPLITS, WEEKDAYS, dayOrderKey, exerciseOrderKey, planFor, sessionFromPlan, type PlannedDay, type PlannedExercise } from "../lib/fitness";
 import { CustomSplitEditor, EquipmentPicker, SwapSheet } from "../components/PlanTools";
 import { ProgramsSection } from "../components/Programs";
 import { GoalsSection } from "../components/Goals";
 import { bmr, round, suggestedKcal, targets, tdee } from "../lib/nutrition";
-import { actions, getState, todayKey, useStore, useTodayKey, weekdayOf } from "../lib/store";
+import { actions, getState, useStore, useTodayKey, weekdayOf, useFirstWeek } from "../lib/store";
 import { withStartWeights } from "../lib/records";
-import type { Food, MealType } from "../lib/types";
+import type { Food } from "../lib/types";
 import type { Tab } from "../App";
 
 /** Two-letter badge for a training day: "Chest Day" → CH, "Hari Dada" → DA, "胸部日" → 胸. */
 
 export function Plan({ go }: { go: (t: Tab) => void }) {
+  const firstWeek = useFirstWeek();
   useLanguage();
   const [view, setView] = useState<"training" | "nutrition" | "meals">("training");
   const profile = useStore((st) => st.profile);
@@ -55,8 +53,7 @@ export function Plan({ go }: { go: (t: Tab) => void }) {
           </button>
         )}
       </div>
-      <p className="subtitle screen-intro">{tr("Built from your profile and goal. Change your profile to update it.")}</p>
-      <TabTip tab="plan" />
+      {firstWeek && <p className="subtitle screen-intro">{tr("Built from your profile and goal. Change your profile to update it.")}</p>}
       <div data-tour="plan-tabs">
         <Segmented
           value={view}
@@ -109,7 +106,7 @@ function TrainingPlan({ go }: { go: (t: Tab) => void }) {
 
   const start = (d: PlannedDay) => {
     if (activeId) {
-      showToast(tr("You're already clocked in"));
+      showToast(tr("A workout is already running"));
       go("train");
       return;
     }
@@ -232,11 +229,6 @@ function NutritionPlan() {
   const t = targets(profile);
   const [food, setFood] = useState<Food | null>(null);
   const groups = recommendedFoods(profile.goal, profile.diet, profile.allergies, profile.dislikes);
-  const day = useMemo(
-    () => sampleDay(t, profile.diet, { allergies: profile.allergies, dislikes: profile.dislikes, fasting: profile.fasting }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [t.kcal, t.protein, profile.diet, profile.allergies, profile.dislikes, profile.fasting],
-  );
   const byName = useMemo(() => new Map(FOODS.map((f) => [f.name, f])), []);
   const pct = (g: number, k: number) => Math.round(((g * k) / t.kcal) * 100);
 
@@ -246,20 +238,6 @@ function NutritionPlan() {
     gain: tr("a 10% surplus for lean gains"),
   }[profile.goal];
 
-  const logMeal = (m: (typeof day.meals)[number]) => {
-    const name = m.name.toLowerCase();
-    const meal: MealType =
-      name.includes("breakfast") || name.includes("sahur")
-        ? "breakfast"
-        : name.includes("lunch") || name.includes("first meal")
-          ? "lunch"
-          : name.includes("dinner") || name.includes("iftar") || name.includes("last meal")
-            ? "dinner"
-            : "snack";
-    actions.addLog(m.items.map((i) => ({ date: todayKey(), meal, name: i.food.name, grams: i.grams, nutrients: i.nutrients, source: "db" as const })));
-    haptic();
-    showToast(tr("Logged {name} · {kcal} kcal", { name: tr(m.name), kcal: round(m.total.kcal) }));
-  };
 
   return (
     <>
@@ -341,43 +319,6 @@ function NutritionPlan() {
                 <span className="chip-emoji" data-emoji={foodIcon(n).emoji} aria-hidden />
                 {n.replace(/ \(.*\)$/, "")}
               </button>
-            ))}
-          </div>
-        </div>
-      ))}
-
-      <div className="section-header">
-        {tr("Sample day · {kcal} kcal · P {protein} g", { kcal: round(day.total.kcal), protein: round(day.total.protein) })}
-      </div>
-      {(profile.dislikes?.length ?? 0) > 0 && (
-        <p className="footnote" style={{ margin: "4px 0 0" }} data-testid="plan-without">
-          {tr("Planned without {foods}.", { foods: profile.dislikes!.map((d) => dislikeLabel(d).toLowerCase()).join(", ") })}
-          {profile.dislikes!.includes("vegetables") ? ` ${tr("Fruit takes the place of vegetables for fibre and vitamins.")}` : ""}
-        </p>
-      )}
-      {day.meals.map((m) => (
-        <div className="card" key={m.name} style={{ marginTop: 10 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <MealIcon meal={mealOfName(m.name)} size={40} />
-            <div className="row-main">
-              <div className="muted" style={{ fontSize: 13 }}>
-                {tr(m.time)} · {round(m.total.kcal)} kcal
-              </div>
-              <div style={{ fontWeight: 700 }}>{tr(m.name)}</div>
-            </div>
-            <button className="btn small tinted" style={{ flex: "none" }} onClick={() => logMeal(m)} aria-label={tr("Log {name}", { name: tr(m.name) })}>
-              <Plus size={15} /> {tr("Log")}
-            </button>
-          </div>
-          <div style={{ marginTop: 8 }}>
-            {m.items.map((i) => (
-              <div key={i.food.name} className="row-sub" style={{ display: "flex", alignItems: "center", gap: 8, padding: "3px 0", whiteSpace: "normal" }}>
-                <FoodIcon name={i.food.name} category={i.food.category} size={26} />
-                <span style={{ flex: 1, minWidth: 0 }}>
-                  {i.food.name} · {i.grams} g
-                </span>
-                <span className="tabular" style={{ flex: "none" }}>{round(i.nutrients.kcal)}</span>
-              </div>
             ))}
           </div>
         </div>
@@ -521,7 +462,7 @@ function DayCard({
                 </div>
               )}
               <button className="btn" style={{ marginTop: 12 }} onClick={onStart}>
-                <LogIn size={18} /> {tr("Clock in & start")}
+                <LogIn size={18} /> {tr("Start")}
               </button>
             </div>
           </motion.div>

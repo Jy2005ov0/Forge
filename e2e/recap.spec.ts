@@ -1,8 +1,8 @@
 import { expect, test, type Page } from "./support/test";
 import { dayKey, seedState } from "./support/audit";
 
-// The weekly recap: on Sunday and Monday Today offers "Your week is ready"; the card is a picture
-// of the last seven days that can be shared. It's also in the weekly report.
+// Your week: the report, progress and the recap card (a picture of the last seven days to share),
+// all behind one card on Today.
 
 const top = (page: Page) => page.getByRole("dialog").last();
 const H = 3_600_000;
@@ -14,23 +14,25 @@ const bench = (daysAgo: number, kg: number) => {
   };
 };
 
-test("Weekly recap: Today offers the week's card on Sunday and Monday, and it can be shared", async ({ page }) => {
+test("Your week: one place for the report, progress and the card to share", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.route("https://world.openfoodfacts.org/**", (r) => r.fulfill({ json: { products: [] } }));
   const state = { ...seedState(), sessions: [bench(20, 60), bench(3, 65), bench(1, 62.5)] };
   await page.addInitScript((s) => {
-    (window as unknown as { __forgeRecapDay: boolean }).__forgeRecapDay = true;
     if (location.protocol.startsWith("http") && !sessionStorage.getItem("seeded")) {
       localStorage.setItem("calories-detector:v1", s);
       sessionStorage.setItem("seeded", "1");
     }
   }, JSON.stringify(state));
   await page.goto("/");
-  const banner = page.getByTestId("recap-banner");
-  await expect(banner).toContainText("Your week is ready");
-  await expect(banner).toContainText("2 workouts");
-  await banner.getByRole("button", { name: /Your week is ready/ }).click();
+  // No separate banner or second link: one "Your week" card on Today.
+  await expect(page.getByTestId("recap-banner")).toHaveCount(0);
+  await expect(page.locator(".progress-link").filter({ visible: true })).toHaveCount(1);
+  await page.getByTestId("your-week").filter({ visible: true }).click();
+  await expect(top(page)).toHaveAccessibleName("Your week");
+  await expect(top(page).getByTestId("report-tip")).toBeVisible();
+  await top(page).getByTestId("open-recap").click();
   const img = top(page).getByTestId("recap-card").locator("img");
   await expect(img).toBeVisible();
   await expect(img).toHaveAttribute("alt", /2 workouts, 120 minutes, 640 kcal/);
@@ -41,11 +43,8 @@ test("Weekly recap: Today offers the week's card on Sunday and Monday, and it ca
   await top(page).getByTestId("recap-share").click();
   expect((await download).suggestedFilename()).toMatch(/^Forge-week-\d{4}-\d\d-\d\d\.png$/);
   await top(page).getByRole("button", { name: /^Close$/ }).click();
-  // Hiding it keeps it hidden for this week.
-  await banner.getByRole("button", { name: "Hide" }).click();
-  await expect(banner).toHaveCount(0);
-  await page.reload();
-  await expect(page.getByRole("navigation")).toBeVisible();
-  await expect(page.getByTestId("recap-banner")).toHaveCount(0);
+  // Progress (weight, water and streaks) opens from the same sheet.
+  await top(page).getByTestId("open-progress").click();
+  await expect(top(page)).toHaveAccessibleName("Progress");
   expect(errors).toEqual([]);
 });

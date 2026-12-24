@@ -1,14 +1,12 @@
 import { DevicesRow } from "../components/Devices";
 import { clearExerciseMedia } from "../lib/exerciseMedia";
 import { clearCrashLog, crashReport, readCrashLog } from "../lib/crashLog";
-import { TabTip } from "../components/TabTip";
-import { BuddiesRow } from "../components/Buddies";
 import { LiftingProfileCard } from "../components/LiftingProfile";
 import { StatsCard } from "../components/Stats";
 import { CalorieTargetEditor } from "../components/CalorieTarget";
 import { useRef, useState } from "react";
 import { BadgesRow } from "../components/Badges";
-import { PregnancySection, StepsSettings, SupplementsRow, TextSizeSection } from "../components/ProfileExtras";
+import { PregnancySection, StepsSettings, LiftUnitSection, SupplementsRow, TextSizeSection } from "../components/ProfileExtras";
 import { MealIdeasRow } from "../components/MealIdeas";
 import { PeopleList, PhotoPicker } from "../components/People";
 import { CycleCalendar } from "../components/CycleCalendar";
@@ -23,7 +21,7 @@ import { averageLength, cycleStatus } from "../lib/cycle";
 import { fromBackup, toBackup, toCsv, toPdf } from "../lib/export";
 import { shareFile } from "../lib/native";
 import { isNative } from "../lib/platform";
-import { getState, replaceState, todayKey, useTodayKey } from "../lib/store";
+import { getState, replaceState, todayKey, useTodayKey, useFirstWeek } from "../lib/store";
 import type { SheetKind } from "../App";
 import { bmi, bmr, round, targets, tdee } from "../lib/nutrition";
 import { bmiWords, healthyWeightRange } from "../lib/recommend";
@@ -421,6 +419,7 @@ function exportName(ext: string) {
 let reopenSettings = false;
 
 export function ProfileScreen({ openSheet }: { openSheet: (k: SheetKind) => void }) {
+  const firstWeek = useFirstWeek();
   useLanguage();
   const openBodyCheck = () => openSheet("bodyCheck");
   const p = useStore((s) => s.profile);
@@ -459,8 +458,7 @@ export function ProfileScreen({ openSheet }: { openSheet: (k: SheetKind) => void
           <Settings size={20} />
         </button>
       </div>
-      <p className="subtitle screen-intro">{t("Your numbers drive every target and plan in the app.")}</p>
-      <TabTip tab="profile" />
+      {firstWeek && <p className="subtitle screen-intro">{t("Your numbers drive every target and plan in the app.")}</p>}
 
       {/* Who you are and where you're heading, at a glance. */}
       <div className="card profile-hero" data-testid="profile-hero">
@@ -557,9 +555,6 @@ export function ProfileScreen({ openSheet }: { openSheet: (k: SheetKind) => void
 
       <StatsCard />
       <LiftingProfileCard />
-      <div className="group" style={{ marginTop: 12 }}>
-        <BuddiesRow />
-      </div>
 
       <div className="section-header today-section" data-jump="about">{t("About you")}</div>
       <PhotoPicker id={personId} name={p.name} photo={p.photo} onChange={(photo) => actions.updateProfile({ photo })} />
@@ -766,7 +761,7 @@ function SettingsSheet({ open, onClose }: { open: boolean; onClose: () => void }
             />
         </div>
       </div>
-      <LookPicker />
+      <LiftUnitSection />
       <TextSizeSection />
 
       <div className="section-header">{t("Watch & band")}</div>
@@ -803,7 +798,7 @@ function SettingsSheet({ open, onClose }: { open: boolean; onClose: () => void }
       </div>
       <p className="footnote">
         {isNative
-          ? t("Gym reminders and a running workout show Clock in / Clock out buttons — on your Apple Watch or Wear OS watch too.")
+          ? t("Gym reminders and a running workout show Start and Finish buttons — on your Apple Watch or Wear OS watch too.")
           : t("Reminders work in the iPhone and Android apps. In a browser they can't be scheduled.")}
       </p>
 
@@ -1164,32 +1159,6 @@ export function Onboarding() {
           {last ? t("Build my plan") : t("Continue")}
         </button>
       </div>
-    </div>
-  );
-}
-
-/** Forge's two looks, as swatches: Volt (lime on ink) and Ember (orange on charcoal). */
-function LookPicker() {
-  useLanguage();
-  const look = useStore((s) => s.look) ?? "volt";
-  const looks = [
-    { id: "volt" as const, name: t("Volt"), sub: t("Lime on ink"), colors: ["#070a12", "#121726", "#c6ff3d"] },
-    { id: "ember" as const, name: t("Ember"), sub: t("Orange on charcoal"), colors: ["#0b0b0d", "#18181b", "#ff5a1f"] },
-  ];
-  return (
-    <div className="look-picker" role="radiogroup" aria-label={t("Look")} data-testid="look-picker">
-      {looks.map((l) => (
-        <button key={l.id} role="radio" aria-checked={look === l.id} className={`look-card${look === l.id ? " on" : ""}`} onClick={() => actions.setLook(l.id)}>
-          <span className="look-swatch" aria-hidden style={{ background: `linear-gradient(135deg, ${l.colors[0]}, ${l.colors[1]})` }}>
-            <i style={{ background: l.colors[2] }} />
-            <i style={{ background: l.colors[2], opacity: 0.55 }} />
-          </span>
-          <span className="look-text">
-            <span className="row-title">{l.name}</span>
-            <span className="row-sub">{l.sub}</span>
-          </span>
-        </button>
-      ))}
     </div>
   );
 }

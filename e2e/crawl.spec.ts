@@ -10,11 +10,10 @@ import { fakeMapTiles } from "./support/mapTiles";
  * being written for it. Runs once (from the "iPhone 14" project) on the narrowest phone.
  */
 
+// One look (Volt); Malay also runs with lifting weights in pounds.
 const VARIANTS = [
   { lang: "zh", look: "volt" },
-  { lang: "zh", look: "ember" },
   { lang: "ms", look: "volt" },
-  { lang: "ms", look: "ember" },
 ] as const;
 
 async function crawl(browser: Browser, lang: string, look: string) {
@@ -28,7 +27,7 @@ async function crawl(browser: Browser, lang: string, look: string) {
   await page.evaluate(
     ([state, lang, look]) => {
       const tipShows = { today: 9, food: 9, train: 9, plan: 9, profile: 9 };
-      localStorage.setItem("calories-detector:v1", JSON.stringify({ ...(state as object), introDone: true, tourDone: true, language: lang, look, tipShows }));
+      localStorage.setItem("calories-detector:v1", JSON.stringify({ ...(state as object), introDone: true, tourDone: true, language: lang, look, tipShows, liftUnit: lang === "ms" ? "lb" : "kg" }));
       localStorage.setItem("calories-detector:account", JSON.stringify({ guest: true }));
     },
     [seedState(), lang, look] as const,

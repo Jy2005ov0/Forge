@@ -22,7 +22,7 @@
 
 ### 🏋️ Train
 
-- Log every set, with a rest timer, warm-up, drop and failure sets, and effort (RPE).
+- Log every set in kg or lb, with a rest timer, warm-up, drop and failure sets, and effort (RPE).
 - **6,000+ exercises**, each with a moving figure that shows how it's done. Add your own with a picture or video.
 - **Goal challenges:** visible abs, lose 5 kg, first pull-up, 50 push-ups, a 5-minute plank, a first 5 km run and stronger glutes, each with day-by-day workouts and a length worked out for you.
 - **Smart workout:** pick a time and a focus, and Forge builds the session.
@@ -32,14 +32,14 @@
 
 </td>
 <td width="50%" align="center">
-<img src="docs/screenshots/android/29-train.jpg" width="48%" alt="Train">
-<img src="docs/screenshots/android/31-exercise-detail.jpg" width="48%" alt="Exercise with a moving figure">
+<img src="docs/screenshots/android/27-train.jpg" width="48%" alt="Train">
+<img src="docs/screenshots/android/29-exercise-detail.jpg" width="48%" alt="Exercise with a moving figure">
 </td>
 </tr>
 <tr>
 <td width="50%" align="center">
-<img src="docs/screenshots/android/22-food.jpg" width="48%" alt="Food">
-<img src="docs/screenshots/android/17-barcode-scanner.jpg" width="48%" alt="Barcode scanner">
+<img src="docs/screenshots/android/20-food.jpg" width="48%" alt="Food">
+<img src="docs/screenshots/android/15-barcode-scanner.jpg" width="48%" alt="Barcode scanner">
 </td>
 <td width="50%" valign="middle">
 
@@ -61,20 +61,20 @@
 
 - Weight trend, measurements, progress photos, water and steps.
 - Body check (BMI) with a suggested plan.
-- Sleep, mood and supplement check-ins, a weekly report, streaks and badges.
+- Sleep, mood and supplement check-ins, a weekly summary to share, streaks and badges.
 - Run and walk tracking on a map, with splits and a voice coach.
 - Cycle tracking: period calendar, symptoms, phase tips, pill reminders and a PIN lock.
 
 </td>
 <td width="50%" align="center">
-<img src="docs/screenshots/android/44-body-check-bmi.jpg" width="48%" alt="Body check">
-<img src="docs/screenshots/android/19-progress-weight.jpg" width="48%" alt="Weight progress">
+<img src="docs/screenshots/android/41-body-check-bmi.jpg" width="48%" alt="Body check">
+<img src="docs/screenshots/android/17-progress-weight.jpg" width="48%" alt="Weight progress">
 </td>
 </tr>
 <tr>
 <td width="50%" align="center">
-<img src="docs/screenshots/ios/07-today.jpg" width="48%" alt="Light mode">
-<img src="docs/screenshots/ios/53-switch-person.jpg" width="48%" alt="Several people on one phone">
+<img src="docs/screenshots/ios/05-today.jpg" width="48%" alt="Light mode">
+<img src="docs/screenshots/ios/50-switch-person.jpg" width="48%" alt="Several people on one phone">
 </td>
 <td width="50%" valign="middle">
 
@@ -82,7 +82,7 @@
 
 - Several people on one phone, each with their own profile.
 - Reminders, a home-screen widget and Live Activity.
-- Two looks (Volt and Ember), light and dark mode, larger text sizes.
+- Light and dark mode, larger text sizes.
 - English, Bahasa Melayu and 中文.
 - Backup to a file, CSV and PDF export.
 

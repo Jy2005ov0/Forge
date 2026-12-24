@@ -1,3 +1,4 @@
+import { fmtW } from "./units";
 // "Set done" from a notification (and so from a paired watch): tick the next set of the running
 // workout without opening the app, start the rest, and say what the next set is.
 import { t } from "../i18n";
@@ -46,9 +47,9 @@ export function markNextDone(s: WorkoutSession): { session: WorkoutSession; done
 
 /** "Bench press · 62.5 kg × 8 · set 2 of 4", or that every set is done. */
 export function nextSetText(n: NextSet | null) {
-  if (!n) return t("Every set done. Clock out when you're finished.");
+  if (!n) return t("Every set done. Tap Finish when you're done.");
   return n.kg > 0
-    ? t("{name} · {kg} kg × {reps} · set {n} of {of}", { name: exName(n.name), kg: n.kg, reps: n.reps, n: n.n, of: n.of })
+    ? t("{name} · {w} × {reps} · set {n} of {of}", { name: exName(n.name), w: fmtW(n.kg), reps: n.reps, n: n.n, of: n.of })
     : t("{name} · {reps} reps · set {n} of {of}", { name: exName(n.name), reps: n.reps, n: n.n, of: n.of });
 }
 

@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from "react";
 import { Camera, Check, ChevronRight, Flag, LogIn, Trophy } from "lucide-react";
 import { t, useLanguage } from "../i18n";
 import { exName, useExerciseNames } from "../i18n/exercises";
-import { GOALS, MAX_DAYS, goalById, goalFit, goalProgress, goalWorkout, lengthChoices, startGoal, totalWorkouts, type GoalDef } from "../lib/goals";
+import { GOALS, MAX_DAYS, goalById, goalFit, goalProgress, goalWorkout, lengthChoices, startGoal, totalWorkouts, type GoalDef, type GoalWorkout } from "../lib/goals";
 import { sum, targets } from "../lib/nutrition";
 import { savePhoto, shrinkPhoto } from "../lib/photos";
 import { confirmDialog, isNative, pickNativePhoto } from "../lib/platform";
@@ -22,16 +22,33 @@ function setsText(e: SessionExercise) {
   return e.targetReps === "max" ? t("{n} × as many as you can", { n }) : `${n} × ${e.targetReps ?? ""}`;
 }
 
-/** The exercises of a workout, short. */
-function WorkoutList({ exercises, thumbs }: { exercises: SessionExercise[]; thumbs?: boolean }) {
-  // Sets of the same move written one by one (push-up ladders) read better as one line each.
+/** The exercises of a workout, short. Runs of the same move (push-up ladders) read as one line: "5 · 5 · 4 · max". */
+function WorkoutList({ workout, thumbs }: { workout: GoalWorkout; thumbs?: boolean }) {
+  if (workout.rows)
+    return (
+      <div className="program-lifts goal-lifts">
+        {workout.rows.map(([label, vars, amount, avars], i) => (
+          <div key={i} className="program-lift">
+            {thumbs && <ExerciseThumb name={workout.exercises[Math.min(i, workout.exercises.length - 1)].name} size={30} />}
+            <span className="row-main">{t(label, vars)}</span>
+            <span className="muted tabular">{t(amount, avars)}</span>
+          </div>
+        ))}
+      </div>
+    );
+  const groups: SessionExercise[][] = [];
+  for (const e of workout.exercises) {
+    const prev = groups[groups.length - 1];
+    if (prev && prev[0].name === e.name && e.kind === "strength" && (e.sets?.length ?? 0) === 1 && (prev[0].sets?.length ?? 0) === 1) prev.push(e);
+    else groups.push([e]);
+  }
   return (
     <div className="program-lifts goal-lifts">
-      {exercises.map((e) => (
-        <div key={e.id} className="program-lift">
-          {thumbs && <ExerciseThumb name={e.name} size={30} />}
-          <span className="row-main">{exName(e.name)}</span>
-          <span className="muted tabular">{setsText(e)}</span>
+      {groups.map((g) => (
+        <div key={g[0].id} className="program-lift">
+          {thumbs && <ExerciseThumb name={g[0].name} size={30} />}
+          <span className="row-main">{exName(g[0].name)}</span>
+          <span className="muted tabular">{g.length > 1 ? g.map((e) => (e.targetReps === "max" ? t("max reps") : e.targetReps)).join(" · ") : setsText(g[0])}</span>
         </div>
       ))}
     </div>
@@ -211,15 +228,15 @@ export function GoalSheet({ def, onClose, onStarted }: { def: GoalDef | null; on
                     key={c.days}
                     role="radio"
                     aria-checked={length === c.days}
-                    disabled={!c.realistic}
                     className={`goal-length${length === c.days ? " on" : ""}`}
                     onClick={() => setDays(c.days)}
                   >
                     <b>{t("{n} days", { n: c.days })}</b>
-                    <small>{!c.realistic ? t("Too fast for you") : c.days === fit.days ? t("Your pace") : t("Slower, easier")}</small>
+                    <small>{c.days === fit.days ? t("Your pace") : t("Slower, easier")}</small>
                   </button>
                 ))}
               </div>
+              <p className="footnote" data-testid="goal-length-note">{t("Shorter than {n} days would be too fast for you: losing more than about 1% of your weight a week costs muscle.", { n: fit.days })}</p>
             </>
           )}
           {def.ask && (
@@ -248,7 +265,7 @@ export function GoalSheet({ def, onClose, onStarted }: { def: GoalDef | null; on
           <div className="section-header">{t("First workout: {title}", { title: t(preview.title) })}</div>
           {preview.note && <p className="row-sub" style={{ whiteSpace: "normal", marginBottom: 8 }}>{t(preview.note[0], preview.note[1])}</p>}
           <div className="card" style={{ paddingTop: 6, paddingBottom: 6 }}>
-            <WorkoutList exercises={preview.exercises} thumbs />
+            <WorkoutList workout={preview} thumbs />
           </div>
           <button
             className="btn"
@@ -290,6 +307,16 @@ function Tick({ on, label }: { on: boolean; label: string }) {
 }
 
 /** Train tab: today in the goal challenge, with its workout ready to start. */
+/** Whether a goal challenge has a workout waiting today (Train then puts it first and the program's day second). */
+export function useGoalDue() {
+  const goal = useStore((s) => s.goal);
+  const sessions = useStore((s) => s.sessions);
+  const today = useTodayKey();
+  if (!goal || !goalById(goal.id)) return false;
+  const p = goalProgress(goal, sessions, today);
+  return p.due && !p.complete;
+}
+
 export function GoalTodayCard({ onStart }: { onStart: (title: string, exercises: SessionExercise[], goalId: string) => void }) {
   useLanguage();
   useExerciseNames();
@@ -388,10 +415,11 @@ export function GoalTodayCard({ onStart }: { onStart: (title: string, exercises:
             {t(next.title)}
           </div>
           {next.note && <p className="row-sub" style={{ whiteSpace: "normal" }}>{t(next.note[0], next.note[1])}</p>}
-          <WorkoutList exercises={next.exercises} />
-          <button className="btn" style={{ marginTop: 12 }} data-testid="start-goal-workout" onClick={() => onStart(`${t(def.title)} · ${t(next.title)}`, next.exercises, def.id)}>
-            <LogIn size={18} /> {t("Clock in & start {title}", { title: t(next.title) })}
+          {/* The button first, so it's on screen on a small phone; the list says what's in it. */}
+          <button className="btn" style={{ margin: "10px 0 8px" }} data-testid="start-goal-workout" onClick={() => onStart(`${t(def.title)} · ${t(next.title)}`, next.exercises, def.id)}>
+            <LogIn size={18} /> {t("Start {title}", { title: t(next.title) })}
           </button>
+          <WorkoutList workout={next} />
         </>
       ) : (
         <p className="row-sub goal-rest" style={{ whiteSpace: "normal", marginTop: 12 }}>

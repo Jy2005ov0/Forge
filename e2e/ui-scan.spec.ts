@@ -10,8 +10,8 @@ import { fakeMapTiles } from "./support/mapTiles";
 
 const DEVICES = ["iPhone SE", "iPhone 14", "iPhone 15 Pro Max", "Pixel 7", "Galaxy S9+"] as const;
 const SCHEMES = ["light", "dark"] as const;
-// Both looks share one layout; Ember is scanned too so a look-only rule can't break it.
-const LOOKS = ["volt", "ember"] as const;
+// Forge has one look, Volt.
+const LOOKS = ["volt"] as const;
 
 async function scan(browser: Browser, device: (typeof DEVICES)[number], scheme: (typeof SCHEMES)[number], look: (typeof LOOKS)[number] = "volt") {
   const issues: Issue[] = [];
@@ -42,12 +42,6 @@ async function scan(browser: Browser, device: (typeof DEVICES)[number], scheme: 
   // ── First launch ───────────────────────────────────
   await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("data-look", look);
-  await audit(page, "Intro guide · page 1", issues);
-  for (let i = 2; i <= 3; i++) {
-    await page.getByRole("button", { name: "Next" }).click();
-    await audit(page, `Intro guide · page ${i}`, issues);
-  }
-  await page.getByRole("button", { name: "Get started" }).click();
   await audit(page, "Onboarding · about you (empty)", issues);
   await page.getByRole("tab", { name: "Male", exact: true }).filter({ visible: true }).first().click();
   await page.getByLabel("Age").filter({ visible: true }).fill("30");
@@ -61,9 +55,9 @@ async function scan(browser: Browser, device: (typeof DEVICES)[number], scheme: 
     await audit(page, `Onboarding · ${s}`, issues);
   }
   await page.getByRole("button", { name: "Build my plan" }).click();
-  await audit(page, "Today · first tab tip", issues);
-  await page.locator(".page.current").getByTestId("tab-tip").getByRole("button", { name: "Show me" }).click();
-  await audit(page, "Today guide · step 1", issues);
+  await audit(page, "Today · first day", issues);
+  await page.getByRole("button", { name: "How to use the app" }).click();
+  await audit(page, "Quick tour · step 1", issues);
   await page.getByRole("button", { name: "Skip" }).click();
 
   // ── A real user's data ─────────────────────────────
@@ -115,7 +109,8 @@ async function scan(browser: Browser, device: (typeof DEVICES)[number], scheme: 
 
   // Water and progress
   await page.getByRole("button", { name: /^Add \d+ ml of water$/ }).click();
-  await page.getByRole("button", { name: /^Progress Weight, water and streaks$/ }).click();
+  await page.getByTestId("your-week").filter({ visible: true }).click();
+  await page.getByTestId("open-progress").click();
   await audit(page, "Progress · weight", issues);
   await page.locator(".sheet-body").evaluate((el) => el.scrollTo(0, el.scrollHeight));
   await audit(page, "Progress · water", issues);
@@ -207,8 +202,8 @@ async function scan(browser: Browser, device: (typeof DEVICES)[number], scheme: 
   await page.getByRole("button", { name: "Mark set done" }).first().click();
   await audit(page, "Workout · rest timer", issues);
   await page.getByRole("timer", { name: "Rest timer" }).getByRole("button", { name: "Skip" }).click();
-  await page.getByRole("button", { name: "Clock out" }).click();
-  await audit(page, "Clock out", issues);
+  await page.getByRole("button", { name: "Finish", exact: true }).click();
+  await audit(page, "Workout summary", issues);
   await page.getByRole("button", { name: "Finish workout" }).click();
   await audit(page, "Train · done, records", issues);
 
@@ -236,8 +231,13 @@ async function scan(browser: Browser, device: (typeof DEVICES)[number], scheme: 
 
   // ── New in 1.1: camera coach, recipe, watch & band, buddies ──
   await tab("Train");
-  await page.getByTestId("camera-coach").click();
+  await page.getByTestId("more-tools").filter({ visible: true }).scrollIntoViewIfNeeded();
+  await audit(page, "Train · More tools", issues);
+  await page.getByTestId("camera-coach").filter({ visible: true }).click();
   await audit(page, "Camera coach", issues);
+  await page.getByRole("dialog").last().getByRole("button", { name: /^Close$/ }).click();
+  await page.getByTestId("buddies-row").filter({ visible: true }).click();
+  await audit(page, "Workout buddies", issues);
   await page.getByRole("dialog").last().getByRole("button", { name: /^Close$/ }).click();
   await tab("Food");
   await page.getByTestId("recipe-tile").click();
@@ -247,9 +247,6 @@ async function scan(browser: Browser, device: (typeof DEVICES)[number], scheme: 
   // ── Profile ────────────────────────────────────────
   await tab("Profile");
   await audit(page, "Profile", issues);
-  await page.getByTestId("buddies-row").click();
-  await audit(page, "Workout buddies", issues);
-  await page.getByRole("dialog").last().getByRole("button", { name: /^Close$/ }).click();
   await page.locator(".section-header", { hasText: "Allergies" }).first().scrollIntoViewIfNeeded();
   await audit(page, "Profile · Allergies", issues);
   await openSettings(page);
@@ -313,7 +310,7 @@ async function scan(browser: Browser, device: (typeof DEVICES)[number], scheme: 
 
   // ── Everyday extras ────────────────────────────────
   await tab("Today");
-  for (const [name, title] of [["Quick add", "Quick add"], ["Say it", "Say what you ate"], ["Weekly report", "Weekly report"]] as const) {
+  for (const [name, title] of [["Quick add", "Quick add"], ["Say it", "Say what you ate"], ["Your week", "Your week"]] as const) {
     await page.getByRole("button", { name: new RegExp(name) }).first().click();
     await expect(page.getByRole("dialog", { name: title })).toBeVisible();
     await audit(page, `Today · ${name}`, issues);

@@ -1,3 +1,4 @@
+import { roundLoad } from "./units";
 import { EXERCISE_BY_NAME } from "../data/exercises";
 import type { SessionExercise, WorkoutSession } from "./types";
 
@@ -357,7 +358,7 @@ export interface ProgramState {
 
 export const liftKey = (l: ProgramLift) => l.key ?? l.name;
 /** Round to a weight you can load on a bar: the nearest 2.5 kg. */
-export const plateRound = (kg: number) => Math.max(0, Math.round(kg / 2.5) * 2.5);
+export const plateRound = (kg: number) => Math.max(0, roundLoad(kg));
 
 /** The lifts whose starting weight (or best for 5/3/1) the person gives when they start. */
 export function startingLifts(p: Program): { key: string; name: string; kind: "linear" | "pct" }[] {
@@ -420,7 +421,7 @@ export function advance(p: Program, st: ProgramState, session: WorkoutSession): 
     const hit = work.length >= l.sets && work.every((x) => x.done && x.reps >= want);
     const used = Math.max(...work.map((x) => x.weightKg), weights[key] ?? 0);
     if (hit) {
-      weights[key] = used + increment(l.name);
+      weights[key] = roundLoad(used + increment(l.name), increment(l.name));
       misses[key] = 0;
     } else if ((misses[key] ?? 0) + 1 >= 3) {
       weights[key] = plateRound(used * 0.9);

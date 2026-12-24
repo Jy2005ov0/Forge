@@ -12,7 +12,7 @@ const MONDAY_8AM = new Date("2026-10-12T08:00:00+08:00");
 
 // ── helpers ──────────────────────────────────────────────
 
-async function start(page: Page, { fakeClock = true, skipIntro = true, tips = false } = {}) {
+async function start(page: Page, { fakeClock = true } = {}) {
   // The fake clock pins "today" to a Monday. It stalls animation frames after a reload,
   // so journeys that reload and then animate run on the real clock instead.
   if (fakeClock) {
@@ -21,10 +21,7 @@ async function start(page: Page, { fakeClock = true, skipIntro = true, tips = fa
   }
   // Keep the suite hermetic: no real calls to Open Food Facts.
   await page.route("https://world.openfoodfacts.org/**", (r) => r.fulfill({ json: { products: [] } }));
-  // Each tab shows a one-time "New here?" tip; most journeys close it whenever it shows up.
-  if (!tips) await page.addLocatorHandler(page.locator(".page.current").getByTestId("tab-tip"), (tip) => tip.getByTestId("tab-tip-close").click());
   await page.goto("/");
-  if (skipIntro) await page.getByRole("region", { name: "Welcome guide" }).getByRole("button", { name: "Skip" }).click();
 }
 
 /** Move the phone's wall clock forward; timers keep running normally. */
@@ -145,7 +142,7 @@ test("Aiman: cutting, logs a hawker breakfast and lunch, trains, comes back tomo
   // 5. Monday is Full Body A for a 3-day beginner. Clock in from the plan, do 3 sets, train 45 min.
   await tab(page, "Train");
   await expect(page.locator(".card:visible", { hasText: "Today's plan" })).toContainText("Full Body A");
-  await page.getByRole("button", { name: /Clock in & start Full Body A/ }).click();
+  await page.getByRole("button", { name: /^Start Full Body A/ }).click();
   await expect(page.getByText("LIVE").filter({ visible: true })).toBeVisible();
   await expect(page.getByRole("navigation").locator(".live-dot")).toBeVisible();
   const firstExercise = page.locator(".card:visible", { hasText: "Goblet squat" });
@@ -161,12 +158,16 @@ test("Aiman: cutting, logs a hawker breakfast and lunch, trains, comes back tomo
 
   // Leaving the screen mid-workout keeps the session running.
   await tab(page, "Today");
-  await expect(page.locator(".live-banner")).toContainText("Full Body A · clocked in");
+  await expect(page.locator(".live-banner")).toContainText("Full Body A · in progress");
   await page.locator(".live-banner").click();
 
-  await page.getByRole("button", { name: "Clock out" }).click();
+  await page.getByRole("button", { name: "Finish", exact: true }).click();
+  // The summary leads with the work: volume, sets and records; calories come after.
+  const summary = page.getByRole("dialog").getByTestId("finish-summary");
+  await expect(summary.getByTestId("finish-volume")).toBeVisible();
+  await expect(summary).toContainText("kg lifted");
   // 3 sets × 2 min × 5.0 MET + 39 min × 2.0 MET, at 85 kg ≈ 153 kcal.
-  const burned = Number((await page.getByRole("dialog").locator(".big-number").innerText()).trim());
+  const burned = Number((await summary.getByTestId("finish-kcal").innerText()).match(/\d+/)![0]);
   expect(burned).toBeGreaterThanOrEqual(150);
   expect(burned).toBeLessThanOrEqual(158);
   await page.getByRole("button", { name: "Finish workout" }).click();
@@ -220,10 +221,6 @@ test("Mei Ling: vegetarian bulking, custom food and meal, body-part split, logs 
   await expect(nutrition).toContainText("Lean protein");
   await expect(nutrition.locator(".card:visible", { hasText: "Lean protein" })).not.toContainText(/chicken|fish|beef|tuna|salmon/i);
   await expect(nutrition.locator(".card:visible", { hasText: "Easy to over-eat" })).not.toContainText(/chicken/i);
-  await expect(nutrition.locator(".card:visible", { hasText: "Breakfast" })).toBeVisible();
-  for (const meal of await nutrition.locator(".card:visible", { hasText: /am|pm/ }).allInnerTexts()) {
-    expect(meal, "sample day must be vegetarian").not.toMatch(/chicken|fish|beef|tuna|salmon|prawn|pork/i);
-  }
   await expectNoHorizontalScroll(page);
 
   // 2. She wants a classic chest/back/legs/shoulders/arms split, 5 days.
@@ -359,15 +356,13 @@ test("Failures are explained, not silent", async ({ page }) => {
 // ── Journey 3 ────────────────────────────────────────────
 
 test("Farid: first-timer takes the quick tour, then uses Body check to set his plan", async ({ page }) => {
-  await start(page, { fakeClock: false, tips: true });
+  await start(page, { fakeClock: false });
   await onboardWithoutSkipping(page);
 
-  // 1. No tour pops up after setting up; a small tip offers help, and the ? button has the quick tour.
+  // 1. No tour pops up after setting up; the ? button starts the quick tour.
   const guide = (title: string | RegExp) => page.getByRole("dialog", { name: title });
-  await expect(page.locator(".page.current").getByTestId("tab-tip")).toContainText("Your day: calories left, water, meals and workouts.");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.getByRole("button", { name: "How to use the app" }).click();
-  await page.getByRole("dialog", { name: "Guides" }).getByRole("button", { name: /Quick tour/ }).click();
   await expect(guide("Welcome to Forge 👋")).toBeVisible();
   await page.getByRole("dialog").getByRole("button", { name: "Show me" }).click();
 
@@ -378,7 +373,7 @@ test("Farid: first-timer takes the quick tour, then uses Body check to set his p
     ["Body check & BMI", "Today", "body-check"],
     ["Search any food", "Food", "food-search"],
     ["Build your own meals", "Food", "food-tools"],
-    ["Clock in at the gym", "Train", "clock-in"],
+    ["Start a workout at the gym", "Train", "clock-in"],
     ["Log other activities", "Train", "log-activity"],
     ["Your training plan", "Plan", "split"],
     ["What to eat", "Plan", "plan-tabs"],
@@ -410,15 +405,13 @@ test("Farid: first-timer takes the quick tour, then uses Body check to set his p
   }
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
-  // 2. It doesn't come back by itself, and after the tour the tab tips are gone too…
+  // 2. It doesn't come back by itself…
   await page.reload();
   await expect(page.getByRole("heading", { name: /Good \w+, Farid/ })).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(page.locator(".page.current").getByTestId("tab-tip")).toHaveCount(0);
 
-  // …but the ? button replays it any time, from the guides menu.
+  // …but the ? button replays it any time.
   await page.getByRole("button", { name: "How to use the app" }).click();
-  await page.getByRole("dialog", { name: "Guides" }).getByRole("button", { name: /Quick tour/ }).click();
   await expect(guide("Welcome to Forge 👋")).toBeVisible();
   await page.getByRole("button", { name: "Skip" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -453,19 +446,18 @@ test("Farid: first-timer takes the quick tour, then uses Body check to set his p
   await expect(page.getByLabel("Weight", { exact: true }).filter({ visible: true })).toHaveValue("95");
   await expect(page.getByRole("button", { name: /Lose fat/ })).toHaveAttribute("aria-pressed", "true");
 
-  // 5. Mid-workout the guide still works: it points at Clock out and skips "Log other activities".
+  // 5. Mid-workout the guide still works: it points at Finish and skips "Log other activities".
   await tab(page, "Train");
   await page.locator('[data-tour="clock-in"]').click();
   await page.getByRole("button", { name: "How to use the app" }).click();
-  await page.getByRole("dialog", { name: "Guides" }).getByRole("button", { name: /Quick tour/ }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Show me" }).click();
   for (let i = 0; i < 6; i++) await page.getByRole("button", { name: "Next" }).click();
-  await expect(guide("Clock in at the gym")).toBeVisible();
+  await expect(guide("Start a workout at the gym")).toBeVisible();
   await expect(page.locator('[data-tour="clock-out"]')).toBeInViewport({ ratio: 0.5 });
   await page.getByRole("button", { name: "Next" }).click();
   await expect(guide("Your training plan")).toBeVisible();
   await page.getByRole("button", { name: "Back", exact: true }).click();
-  await expect(guide("Clock in at the gym")).toBeVisible();
+  await expect(guide("Start a workout at the gym")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
@@ -523,9 +515,7 @@ test("Nadia: no sign-up — adds a profile photo, backs up to a file and restore
   const phone2 = await browser.newContext({ ...info.project.use, baseURL: info.project.use.baseURL });
   const page2 = await phone2.newPage();
   await page2.route("https://world.openfoodfacts.org/**", (r) => r.fulfill({ json: { products: [] } }));
-  await page2.addLocatorHandler(page2.locator(".page.current").getByTestId("tab-tip"), (tip) => tip.getByTestId("tab-tip-close").click());
   await page2.goto("/");
-  await page2.getByRole("button", { name: "Skip" }).click();
   page2.once("dialog", (d) => d.accept());
   await page2.getByLabel("Backup file").setInputFiles(backup);
   await expect(page2.getByRole("heading", { name: /Good \w+, Nadia/ })).toBeVisible();
@@ -547,54 +537,12 @@ test("Nadia: no sign-up — adds a profile photo, backs up to a file and restore
 
 // ── Journey 5 ────────────────────────────────────────────
 
-test("First launch: the step-by-step guide comes first and can be swiped, stepped through or skipped", async ({ page }) => {
-  await start(page, { fakeClock: false, skipIntro: false });
-  const guide = page.getByRole("region", { name: "Welcome guide" });
-  await expect(guide).toBeVisible();
-  await expect(guide.getByRole("button", { name: "Skip" })).toBeVisible();
-  await expectNoHorizontalScroll(page);
-
-  const titles = ["Log food your way", "Train with a plan", "For you and your family"];
-  const current = (i: number) => guide.getByRole("heading", { name: titles[i] });
-
-  // Next walks through every page; the visible page is fully on screen.
-  for (let i = 0; i < titles.length; i++) {
-    await expect(guide).toContainText(`${i + 1} of ${titles.length}`);
-    await expect(current(i)).toBeInViewport({ ratio: 0.9 });
-    await expect(guide.getByRole("tab", { name: `Page ${i + 1}: ${titles[i]}` })).toHaveAttribute("aria-selected", "true");
-    if (i < titles.length - 1) await guide.getByRole("button", { name: "Next" }).click();
-  }
-  await expect(guide.getByRole("button", { name: "Get started" })).toBeVisible();
-
-  // Back, dots, and swiping all move between pages.
-  await guide.getByRole("button", { name: "Back" }).click();
-  await expect(current(1)).toBeInViewport({ ratio: 0.9 });
-  await guide.getByRole("tab", { name: /Page 1:/ }).click();
-  await expect(current(0)).toBeInViewport({ ratio: 0.9 });
-  const box = (await page.locator(".intro-viewport").boundingBox())!;
-  await page.mouse.move(box.x + box.width * 0.8, box.y + box.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(box.x + box.width * 0.2, box.y + box.height / 2, { steps: 6 });
-  await page.mouse.up();
-  await expect(current(1)).toBeInViewport({ ratio: 0.9 });
-  await expect(guide).toContainText("2 of 3");
-  // Moving between pages never scrolls the window (the guide always fits the screen).
-  expect(await page.evaluate(() => window.scrollY)).toBe(0);
-
-  // Finishing goes to setting up a profile; the guide doesn't come back after a reload.
-  await guide.getByRole("tab", { name: /Page 3:/ }).click();
-  await guide.getByRole("button", { name: "Get started" }).click();
-  await expect(page.getByRole("heading", { name: "About you" })).toBeVisible();
-  await page.reload();
-  await expect(page.getByRole("region", { name: "Welcome guide" })).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "About you" })).toBeVisible();
-});
-
-test("First launch: Skip goes straight to setting up a profile", async ({ page }) => {
-  await start(page, { fakeClock: false, skipIntro: false });
-  await page.getByRole("region", { name: "Welcome guide" }).getByRole("button", { name: "Skip" }).click();
+test("First launch: straight to setting up a profile, with a way to restore a backup", async ({ page }) => {
+  await start(page, { fakeClock: false });
   await expect(page.getByRole("heading", { name: "About you" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Restore it" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Welcome guide" })).toHaveCount(0);
+  await expectNoHorizontalScroll(page);
 });
 
 // ── Journey 6 ────────────────────────────────────────────
@@ -707,49 +655,22 @@ test("A dish can take your own custom food as an extra (regression: used to cras
   expect(errors).toEqual([]);
 });
 
-test("New here? Each tab offers its own short guide once, and closing it means it stays away", async ({ page }) => {
-  await start(page, { tips: true });
+test("Tab intros: the line under each tab title shows in the first week, then gets out of the way", async ({ page }) => {
+  await start(page);
   await onboardWithoutSkipping(page);
-  const tip = page.locator(".page.current").getByTestId("tab-tip");
-
-  // Today: one compact line; ✕ closes it.
-  await expect(tip).toContainText("New here?");
-  await expect(tip).toContainText("Your day: calories left");
-  expect((await tip.boundingBox())!.height).toBeLessThan(64);
-  await expectNoHorizontalScroll(page);
-  await tip.getByTestId("tab-tip-close").click();
-  await expect(tip).toHaveCount(0);
-
-  // Food: a different tip; "Show me" opens the Food guide.
-  await tab(page, "Food");
-  await expect(tip).toContainText("Search any food, scan a barcode");
-  await tip.getByRole("button", { name: "Show me" }).click();
-  await expect(page.getByRole("dialog", { name: "Search 21,000+ foods" })).toBeVisible();
-  await page.getByRole("button", { name: "Skip" }).click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(tip).toHaveCount(0);
-
-  // Neither comes back, even after a reload.
-  await tab(page, "Today");
-  await expect(tip).toHaveCount(0);
-  await page.reload();
-  await expect(page.getByRole("heading", { name: /Good \w+, Farid/ })).toBeVisible();
-  await expect(tip).toHaveCount(0);
-  await tab(page, "Food");
-  await expect(tip).toHaveCount(0);
-  // Train still has its own…
+  const intro = page.locator(".page.current .screen-intro");
   await tab(page, "Train");
-  await expect(tip).toContainText("Clock in to start a workout");
-  // …until it has shown on three launches; then it stops by itself.
-  for (let i = 0; i < 2; i++) {
-    await page.reload();
-    await tab(page, "Train");
-    await expect(tip).toBeVisible();
+  await expect(intro).toHaveText("Start a workout, then tap Finish when you're done.");
+  await tab(page, "Food");
+  await expect(intro).toContainText("foods from");
+  // A week later they know their way around: no intro lines.
+  await page.clock.setSystemTime(new Date("2026-10-19T08:00:00+08:00"));
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  for (const name of ["Food", "Train", "Plan", "Profile"]) {
+    await tab(page, name);
+    await expect(page.getByRole("heading", { name }).first()).toBeVisible();
+    await expect(intro).toHaveCount(0);
   }
-  await page.reload();
-  await tab(page, "Train");
-  await expect(page.getByRole("heading", { name: "Train" }).first()).toBeVisible();
-  await expect(tip).toHaveCount(0);
 });
 
 // ── Journey: a goal challenge from the first day ─────────
@@ -757,6 +678,7 @@ test("New here? Each tab offers its own short guide once, and closing it means i
 test("Nurul: new to Forge, takes up Visible abs, does Core A, then two days later the next workout is waiting", async ({ page }) => {
   await start(page);
   await onboard(page, { name: "Nurul", sex: "Female", age: "24", height: "158", weight: "60", goal: /Maintain/, activity: /Lightly active/, experience: /New to the gym/, days: 3, diet: "Halal" });
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("calories-detector:v1"))).not.toBeNull();
   const targetBefore = await page.evaluate(() => JSON.parse(localStorage.getItem("calories-detector:v1")!).profile);
 
   // Plan → goal challenges → Visible abs, with a length worked out for her and a lower calorie target.
@@ -784,7 +706,7 @@ test("Nurul: new to Forge, takes up Visible abs, does Core A, then two days late
   for (let i = 0; i < n; i++) await checks.nth(i).click();
   const skip = page.getByRole("button", { name: "Skip", exact: true }).first();
   if (await skip.isVisible()) await skip.click({ timeout: 2000 }).catch(() => {});
-  await page.getByRole("button", { name: "Clock out" }).click();
+  await page.getByRole("button", { name: "Finish", exact: true }).click();
   await page.getByRole("dialog").last().getByRole("button", { name: "Finish workout" }).click();
   await expect(card).toContainText("Today's workout is done. Next: Full body + core.");
   await expect(card.getByRole("img", { name: "Workout: done" })).toBeVisible();

@@ -112,8 +112,6 @@ export const CORE: AreaDict = {
     "Lookup failed ({status})": "Semakan gagal ({status})",
 
     // ── Notifications ──
-    "Clock in": "Daftar masuk",
-    "Clock out": "Daftar keluar",
     Reminders: "Peringatan",
     Workout: "Latihan",
     "Sahur ends at {time}. Eat slow carbs and protein, and drink water.": "Sahur berakhir pada {time}. Makan karbohidrat kompleks dan protein, dan minum air.",
@@ -124,9 +122,6 @@ export const CORE: AreaDict = {
     "Drink water": "Minum air",
     "Time for a glass of water.": "Masa untuk segelas air.",
     "{title} today": "{title} hari ini",
-    "Ready to train? Tap Clock in to start the timer.": "Sedia untuk berlatih? Ketik Daftar masuk untuk memulakan pemasa.",
-    "{title} · clocked in": "{title} · sudah daftar masuk",
-    "Started at {time}. Tap Clock out when you're done.": "Bermula pada {time}. Ketik Daftar keluar apabila selesai.",
     "Rest over": "Rehat tamat",
     "Time for your next set.": "Masa untuk set seterusnya.",
 
@@ -160,9 +155,6 @@ export const CORE: AreaDict = {
     "Build your own meals": "Bina hidangan anda sendiri",
     "Build a meal from any foods and amounts and save it to log in one tap later. Add your own foods from a nutrition label with 'New food'.":
       "Bina hidangan daripada mana-mana makanan dan kuantiti, kemudian simpan untuk dicatat dengan satu ketikan. Tambah makanan sendiri daripada label nutrisi dengan 'Makanan baharu'.",
-    "Clock in at the gym": "Daftar masuk di gim",
-    "Tap Clock in when you start. A live timer counts your time and calories. Log sets and weights, then clock out to save the workout.":
-      "Ketik Daftar masuk apabila anda mula. Pemasa langsung mengira masa dan kalori anda. Catat set dan berat, kemudian daftar keluar untuk menyimpan latihan.",
     "Log other activities": "Catat aktiviti lain",
     "Played futsal or went for a run? Log it here with its duration and the calories are added to your day. There are 6,000+ exercises and sports.":
       "Main futsal atau pergi berlari? Catat di sini bersama tempohnya dan kalori ditambah ke hari anda. Terdapat 6,000+ senaman dan sukan.",
@@ -361,8 +353,6 @@ export const CORE: AreaDict = {
     "Lookup failed ({status})": "查询失败（{status}）",
 
     // ── Notifications ──
-    "Clock in": "开始打卡",
-    "Clock out": "结束打卡",
     Reminders: "提醒",
     Workout: "训练",
     "Sahur ends at {time}. Eat slow carbs and protein, and drink water.": "封斋饭于 {time} 结束。吃些慢碳和蛋白质，并多喝水。",
@@ -373,9 +363,6 @@ export const CORE: AreaDict = {
     "Drink water": "喝水",
     "Time for a glass of water.": "该喝杯水了。",
     "{title} today": "今天：{title}",
-    "Ready to train? Tap Clock in to start the timer.": "准备训练了吗？点击开始打卡启动计时。",
-    "{title} · clocked in": "{title} · 已打卡",
-    "Started at {time}. Tap Clock out when you're done.": "开始于 {time}。完成后点击结束打卡。",
     "Rest over": "休息结束",
     "Time for your next set.": "开始下一组吧。",
 
@@ -409,9 +396,6 @@ export const CORE: AreaDict = {
     "Build your own meals": "自建餐食",
     "Build a meal from any foods and amounts and save it to log in one tap later. Add your own foods from a nutrition label with 'New food'.":
       "用任意食物和分量组合一餐并保存，之后一键记录。通过“新食物”根据营养标签添加自己的食物。",
-    "Clock in at the gym": "在健身房打卡",
-    "Tap Clock in when you start. A live timer counts your time and calories. Log sets and weights, then clock out to save the workout.":
-      "开始时点击开始打卡，实时计时器会记录时间和热量。记录组数和重量，结束打卡即可保存训练。",
     "Log other activities": "记录其他活动",
     "Played futsal or went for a run? Log it here with its duration and the calories are added to your day. There are 6,000+ exercises and sports.":
       "踢了五人足球或去跑步了？在这里记录时长，热量会计入当天。共有 6,000+ 种运动项目。",

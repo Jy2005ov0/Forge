@@ -2,8 +2,8 @@ import { expect, test, type Page } from "./support/test";
 import { GUIDES } from "../src/components/guides";
 import { dayKey, seedState } from "./support/audit";
 
-// The ? button's guides: every guide runs from start to finish, each step it shows points at its
-// feature (only optional steps may be skipped, when their feature isn't there), and the card
+// The ? button starts the quick tour: it runs from start to finish, each step it shows points at
+// its feature (only optional steps may be skipped, when their feature isn't there), and the card
 // never covers what it points at.
 
 const IGNORED_CONSOLE = /openfoodfacts|ERR_TUNNEL|ERR_INTERNET|Failed to load resource/;
@@ -35,9 +35,8 @@ for (const g of GUIDES) {
     test.setTimeout(120_000);
     const errors = await open(page);
     await page.getByRole("button", { name: "How to use the app" }).click();
-    const menu = page.getByRole("dialog", { name: "Guides" });
-    await expect(menu.getByRole("button")).toHaveCount(GUIDES.length + 1); // and Close
-    await menu.getByRole("button", { name: new RegExp(`^${g.title}`) }).click();
+    // Straight into the tour: no menu of guides to pick from.
+    await expect(page.getByRole("dialog", { name: "Guides" })).toHaveCount(0);
 
     const seen: string[] = [];
     for (let n = 0; n < g.steps.length + 1; n++) {
@@ -75,16 +74,15 @@ for (const g of GUIDES) {
   });
 }
 
-test("Guides one after another: a long one, then a short one, then the quick tour", async ({ page }) => {
+test("The quick tour can be closed part-way and started again", async ({ page }) => {
   const errors = await open(page);
-  for (const [title, steps] of [["Profile and family", 8], ["Plan", 0], ["Quick tour", 2]] as const) {
+  for (const steps of [3, 0, 2]) {
     // The ? button steps aside while the page is scrolled down (the tour may still be scrolling).
     await expect(async () => {
       await page.evaluate(() => window.scrollTo(0, 0));
       await expect(page.locator(".help-btn")).not.toHaveClass(/away/, { timeout: 500 });
     }).toPass();
     await page.getByRole("button", { name: "How to use the app" }).click();
-    await page.getByRole("dialog", { name: "Guides" }).getByRole("button", { name: new RegExp(`^${title}`) }).click();
     await expect(page.locator(".tour-card")).toBeVisible();
     await expect(page.locator(".tour-card")).toContainText(/Step 1 of \d+/);
     for (let i = 0; i < steps; i++) await page.locator(".tour-card").getByRole("button", { name: /Show me|Next/ }).click();

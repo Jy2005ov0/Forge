@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { CalendarRange, Lightbulb, Moon, Share2 } from "lucide-react";
+import { CalendarRange, Lightbulb, LineChart, Moon, Share2 } from "lucide-react";
 import { RecapSheet } from "./Recap";
 import { locale, t, useLanguage } from "../i18n";
 import { round, targets } from "../lib/nutrition";
@@ -26,7 +26,7 @@ const dayName = (key: string) => {
 };
 
 /** The last seven days against your targets, the best and toughest day, and one thing to try next week. */
-export function WeeklyReportSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function WeeklyReportSheet({ open, onClose, onProgress }: { open: boolean; onClose: () => void; onProgress?: () => void }) {
   useLanguage();
   const today = useTodayKey();
   const profile = useStore((s) => s.profile);
@@ -47,7 +47,7 @@ export function WeeklyReportSheet({ open, onClose }: { open: boolean; onClose: (
       ]
     : [];
   return (
-    <Sheet open={open} onClose={onClose} title={t("Weekly report")}>
+    <Sheet open={open} onClose={onClose} title={t("Your week")}>
       <p className="subtitle" style={{ marginTop: 0 }}>
         {t("{from} – {to} · {n} of 7 days logged", { from: dayName(r.from), to: dayName(r.to), n: r.daysLogged })}
       </p>
@@ -140,6 +140,11 @@ export function WeeklyReportSheet({ open, onClose }: { open: boolean; onClose: (
       <button className="btn secondary" style={{ marginTop: 14 }} onClick={() => setRecap(true)} data-testid="open-recap">
         <Share2 size={18} /> {t("Share my week")}
       </button>
+      {onProgress && (
+        <button className="btn secondary" style={{ marginTop: 10 }} onClick={onProgress} data-testid="open-progress">
+          <LineChart size={18} /> {t("Weight, water and streaks")}
+        </button>
+      )}
       <RecapSheet open={recap} onClose={() => setRecap(false)} />
     </Sheet>
   );

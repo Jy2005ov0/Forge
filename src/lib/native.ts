@@ -18,7 +18,7 @@ import { actions, getState, subscribe, todayKey, weekdayOf, type AppState } from
 // ── Notifications ────────────────────────────────────────
 // Reminders, the rest timer and the running workout are local notifications. On a paired
 // Apple Watch or Wear OS watch the phone's notifications appear on the wrist with their
-// action buttons, so "Clock in" and "Clock out" work from the watch.
+// action buttons, so "Start workout" and "Finish" work from the watch.
 
 const ID = { meal: 1000, nudge: 1050, water: 1100, gym: 1200, workout: 2000, rest: 3000, restStart: 3001, period: 4000, supplement: 5000, pill: 6000, qada: 6100 };
 const GYM_TYPE = "GYM_REMINDER";
@@ -36,12 +36,12 @@ export function notificationsReady(): Promise<boolean> {
       if (perm.display !== "granted") return false;
       await LocalNotifications.registerActionTypes({
         types: [
-          { id: GYM_TYPE, actions: [{ id: "clock-in", title: t("Clock in"), foreground: false }] },
+          { id: GYM_TYPE, actions: [{ id: "clock-in", title: t("Start workout"), foreground: false }] },
           {
             id: WORKOUT_TYPE,
             actions: [
               { id: "set-done", title: t("Set done"), foreground: false },
-              { id: "clock-out", title: t("Clock out"), foreground: false, destructive: true },
+              { id: "clock-out", title: t("Finish"), foreground: false, destructive: true },
             ],
           },
         ],
@@ -106,7 +106,7 @@ function reminderSchedule(s: AppState): LocalNotificationSchema[] {
       list.push({
         id: ID.gym + d.weekday,
         title: t("It's {title} day", { title: t(d.title) }),
-        body: say("Ready, {name}? Tap Clock in to start the timer.", "Ready? Tap Clock in to start the timer."),
+        body: say("Ready, {name}? Tap Start workout to start the timer.", "Ready? Tap Start workout to start the timer."),
         channelId: "reminders",
         actionTypeId: GYM_TYPE,
         extra: { kind: "gym" },
@@ -239,8 +239,8 @@ async function syncWorkoutNotification(s: AppState) {
       notifications: [
         {
           id: ID.workout,
-          title: t("{title} · clocked in", { title: active.title }),
-          body: t("Started at {time}. Tap Set done after each set, Clock out at the end.", { time: at }),
+          title: t("{title} · in progress", { title: active.title }),
+          body: t("Started at {time}. Tap Set done after each set, Finish at the end.", { time: at }),
           channelId: "workout",
           ongoing: true,
           autoCancel: false,

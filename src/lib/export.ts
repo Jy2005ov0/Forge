@@ -1,3 +1,4 @@
+import { fmtW, liftUnit, wNum } from "./units";
 import { t } from "../i18n";
 import { formatDuration, sessionMinutes, sessionVolume } from "./fitness";
 import { round, sum, targets } from "./nutrition";
@@ -166,7 +167,7 @@ export async function toPdf(s: AppState, today: string): Promise<Blob> {
   const prs = personalRecords(s.sessions).slice(0, 12);
   if (prs.length) {
     heading("Personal records (estimated 1-rep max)");
-    for (const r of prs) line(r.name, `${r.weightKg} kg × ${r.reps} · e1RM ${round(r.e1rm)} kg · ${r.date}`);
+    for (const r of prs) line(r.name, `${fmtW(r.weightKg)} × ${r.reps} · e1RM ${fmtW(round(r.e1rm))} · ${r.date}`);
   }
 
   // Cycle (only when tracked): for a doctor's visit.
@@ -229,7 +230,7 @@ export async function workoutCard(w: WorkoutSession, dark = false): Promise<Blob
   const stats: [string, string][] = [
     [t("Time"), formatDuration(sessionMinutes(w))],
     [t("Burned"), `${w.kcal} kcal`],
-    [t("Volume"), `${round(sessionVolume(w)).toLocaleString()} kg`],
+    [t("Volume"), `${Math.round(wNum(sessionVolume(w))).toLocaleString()} ${liftUnit()}`],
   ];
   stats.forEach(([k, v], i) => {
     const x = 80 + i * 320;
@@ -249,7 +250,7 @@ export async function workoutCard(w: WorkoutSession, dark = false): Promise<Blob
   for (const e of w.exercises.slice(0, 7)) {
     const done = (e.sets ?? []).filter((x) => x.done);
     const best = done.reduce((a, x) => (x.weightKg > a.weightKg ? x : a), { weightKg: 0, reps: 0, done: true });
-    const detail = e.kind === "cardio" ? `${e.minutes ?? 0} min` : done.length ? `${done.length} × ${best.weightKg ? `${best.weightKg} kg × ` : ""}${best.reps}` : "";
+    const detail = e.kind === "cardio" ? `${e.minutes ?? 0} min` : done.length ? `${done.length} × ${best.weightKg ? `${fmtW(best.weightKg)} × ` : ""}${best.reps}` : "";
     g.fillStyle = "#fff";
     g.font = font(42, 600);
     g.fillText(e.name.length > 30 ? `${e.name.slice(0, 29)}…` : e.name, 80, y);

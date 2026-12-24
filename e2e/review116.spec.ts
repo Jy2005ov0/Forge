@@ -38,18 +38,17 @@ const lift = (name: string, sets: object[]) => ({ id: name, exerciseId: name, na
 const set = (done: boolean) => ({ reps: 8, weightKg: 40, done });
 const H = 3_600_000;
 
-test("Settings: look, reminders, language, watch & band and data sit behind one button on Profile", async ({ page }) => {
+test("Settings: appearance, reminders, language, watch & band and data sit behind one button on Profile", async ({ page }) => {
   const errors = await open(page);
   await tab(page, "Profile");
-  // Profile itself is about you: no look picker or reminders on it.
-  await expect(page.getByRole("radio", { name: /Ember/ }).filter({ visible: true })).toHaveCount(0);
+  // Profile itself is about you: no reminders on it.
   await expect(page.getByRole("switch", { name: "Meal reminders" }).filter({ visible: true })).toHaveCount(0);
 
   await openSettings(page);
   const sheet = page.getByTestId("settings");
   for (const h of ["Appearance", "Watch & band", "Reminders", "Language", "Data"]) await expect(sheet.locator(".section-header", { hasText: h }).first()).toBeAttached();
   await expect(sheet.getByRole("tablist", { name: "Appearance" })).toBeVisible();
-  await expect(sheet.getByRole("radio", { name: /Ember/ })).toBeVisible();
+  await expect(sheet.getByRole("tablist", { name: "Lifting weights in" })).toBeVisible();
   await expect(sheet.getByTestId("devices-row")).toBeAttached();
   await expect(sheet.getByRole("switch", { name: "Meal reminders" })).toBeAttached();
   // Nothing has gone wrong, so there's no problem report to send.
@@ -172,9 +171,7 @@ test("Food lists are big, scrollable tabs: Recent, Favourites, My Meals, My Food
 
 test("A new user's Today starts without the meal idea, and Customise says a card is off", async ({ page }) => {
   await page.route("https://world.openfoodfacts.org/**", (r) => r.fulfill({ json: { products: [] } }));
-  await page.addLocatorHandler(page.locator(".page.current").getByTestId("tab-tip"), (tip) => tip.getByTestId("tab-tip-close").click());
   await page.goto("/");
-  await page.getByRole("region", { name: "Welcome guide" }).getByRole("button", { name: "Skip" }).click();
   await page.getByLabel("Name").filter({ visible: true }).fill("Amir");
   await page.getByRole("tab", { name: "Male", exact: true }).filter({ visible: true }).first().click();
   await page.getByLabel("Age").filter({ visible: true }).fill("30");

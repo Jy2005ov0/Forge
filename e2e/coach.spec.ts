@@ -40,7 +40,7 @@ test("Camera coach: recognises squats, counts the reps and saves them as a worko
   }, JSON.stringify(seedState()));
   await page.goto("/");
   await page.getByRole("navigation").getByRole("button", { name: /^Train/ }).click();
-  await page.getByTestId("camera-coach").click();
+  await page.getByTestId("camera-coach").filter({ visible: true }).click();
   await expect(top(page)).toContainText("nothing is recorded or uploaded");
   await top(page).getByTestId("coach-camera").click();
   await expect(page.getByTestId("coach-move")).toHaveText("Squat");

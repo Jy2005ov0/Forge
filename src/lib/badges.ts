@@ -131,7 +131,7 @@ export function badges(d: Data): Badge[] {
     make("firstLog", "First bite", "Log your first food", d.log.length, 1),
     make("streak7", "One week strong", "Log food 7 days in a row", longest, 7),
     make("streak30", "Habit made", "Log food 30 days in a row", longest, 30),
-    make("firstWorkout", "Clocked in", "Finish your first workout", finished.length, 1),
+    make("firstWorkout", "First workout", "Finish your first workout", finished.length, 1),
     make("workouts10", "Regular", "Finish 10 workouts", finished.length, 10),
     make("workouts50", "Gym rat", "Finish 50 workouts", finished.length, 50),
     make("pr", "Personal best", "Set a personal record", personalRecords(d.sessions).length, 1),

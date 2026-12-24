@@ -2,9 +2,8 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { pushBackHandler } from "../lib/platform";
 import type { Tab } from "../App";
-import { SPRING, Sheet } from "./ui";
-import { ChevronRight, Compass } from "lucide-react";
-import { GUIDES, type Guide, type Step } from "./guides";
+import { SPRING } from "./ui";
+import { GUIDES, type Step } from "./guides";
 import { t, useLanguage } from "../i18n";
 
 export type { Guide, Step } from "./guides";
@@ -284,33 +283,5 @@ export function HelpButton({ onClick }: { onClick: () => void }) {
     <button className={`help-btn${away ? " away" : ""}`} data-tour="help" onClick={onClick} aria-label={t("How to use the app")}>
       ?
     </button>
-  );
-}
-
-/** What the ? button opens: the quick tour, or a full guide to one part of the app. */
-export function HelpSheet({ open, onClose, onPick, showCycle }: { open: boolean; onClose: () => void; onPick: (g: Guide) => void; showCycle: boolean }) {
-  useLanguage();
-  return (
-    <Sheet open={open} onClose={onClose} title={t("Guides")}>
-      <p className="footnote" style={{ margin: "0 0 12px" }}>
-        {t("Pick a guide: it goes to each feature and shows you how it works.")}
-      </p>
-      <div className="group" data-testid="guides">
-        {GUIDES.filter((g) => g.id !== "cycle" || showCycle).map((g) => (
-          <button key={g.id} className="row with-icon" onClick={() => onPick(g)}>
-            <div className="icon-tile" style={{ background: g.id === "quick" ? "var(--blue)" : "var(--indigo)" }}>
-              <Compass size={17} />
-            </div>
-            <div className="row-main">
-              <div className="row-title">{t(g.title)}</div>
-              <div className="row-sub" style={{ whiteSpace: "normal" }}>
-                {t(g.sub)} · {t("{n} steps", { n: g.steps.length })}
-              </div>
-            </div>
-            <ChevronRight size={16} className="chev" />
-          </button>
-        ))}
-      </div>
-    </Sheet>
   );
 }

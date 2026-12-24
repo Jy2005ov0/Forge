@@ -1,3 +1,4 @@
+import { roundLoad } from "./units";
 // Training blocks (mesocycles, like RP Hypertrophy): 4 to 6 weeks where each lift gets one more
 // set every week (up to three more), then a deload week at about half the sets and a little less
 // weight. After each planned workout in a block, three quick answers (pump, soreness, joints)
@@ -60,7 +61,7 @@ export function blockFactor(week: number, weeks: number, load = 0) {
   return (week >= weeks ? 0.9 : 1) * (1 + 0.025 * load);
 }
 /** A weight for the block week, rounded to what plates make (2.5 kg). */
-export const blockKg = (kg: number, factor: number) => Math.max(0, Math.round((kg * factor) / 2.5) * 2.5);
+export const blockKg = (kg: number, factor: number) => Math.max(0, roundLoad(kg * factor));
 
 /** How the answers move the day's weight, in 2.5% steps. */
 export function feedbackLoad(pump: Pump, soreness: Soreness, joints: Joints) {

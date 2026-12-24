@@ -2,10 +2,10 @@ import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Trophy } from "lucide-react";
 import { locale, t, useLanguage } from "../i18n";
-import { round } from "../lib/nutrition";
+import { fmtW, liftUnit, wNum } from "../lib/units";
 import { Sheet, haptic } from "./ui";
 
-// A new personal record gets a moment of its own: full screen, confetti, the numbers.
+// A new personal record gets a banner: the lift and the numbers, without stopping the workout.
 
 export interface Celebration {
   name: string;
@@ -22,8 +22,6 @@ export function celebrateRecord(c: Celebration) {
   show?.(c);
 }
 
-const COLORS = ["#c6ff3d", "#ff9f0a", "#ff375f", "#64d2ff", "#ffd60a", "#bf5af2"];
-
 export function CelebrationHost() {
   useLanguage();
   const [c, setC] = useState<Celebration | null>(null);
@@ -35,34 +33,38 @@ export function CelebrationHost() {
   }, []);
   useEffect(() => {
     if (!c) return;
-    const id = setTimeout(() => setC(null), 4500);
+    const id = setTimeout(() => setC(null), 4000);
     return () => clearTimeout(id);
   }, [c]);
-  const pieces = Array.from({ length: 36 }, (_, i) => i);
   return (
     <AnimatePresence>
       {c && (
-        <motion.div className="celebrate" role="alertdialog" aria-label={t("New personal record")} data-testid="celebrate" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setC(null)}>
-          <div className="confetti" aria-hidden>
-            {pieces.map((i) => (
-              <span key={i} style={{ left: `${(i * 37) % 100}%`, background: COLORS[i % COLORS.length], animationDelay: `${(i % 12) * 0.08}s`, animationDuration: `${2.2 + (i % 5) * 0.3}s`, transform: `rotate(${i * 23}deg)` }} />
-            ))}
-          </div>
-          <motion.div className="celebrate-card" initial={{ scale: 0.8, y: 20 }} animate={{ scale: 1, y: 0 }} transition={{ type: "spring", bounce: 0.45, duration: 0.6 }}>
-            <div className="celebrate-icon">
-              <Trophy size={34} />
-            </div>
-            <div className="celebrate-kicker">{t("New personal record")}</div>
-            <div className="celebrate-lift">{c.name}</div>
-            <div className="celebrate-numbers tabular">
-              {c.weightKg} kg × {c.reps}
-            </div>
-            {c.before ? (
-              <div className="celebrate-sub">{t("Estimated max {before} → {now} kg (+{pct}%)", { before: round(c.before), now: round(c.now), pct: Math.max(1, Math.round(((c.now - c.before) / c.before) * 100)) })}</div>
-            ) : null}
-            <div className="celebrate-tap">{t("Tap to carry on")}</div>
-          </motion.div>
-        </motion.div>
+        // A small banner at the top: it never covers the set you're logging, and goes by itself.
+        <motion.button
+          type="button"
+          className="celebrate"
+          role="status"
+          aria-label={t("New personal record")}
+          data-testid="celebrate"
+          initial={{ y: -80, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          exit={{ y: -80, opacity: 0 }}
+          transition={{ type: "spring", bounce: 0.3, duration: 0.5 }}
+          onClick={() => setC(null)}
+        >
+          <span className="celebrate-icon" aria-hidden>
+            <Trophy size={20} />
+          </span>
+          <span className="celebrate-text">
+            <span className="celebrate-kicker">
+              {t("New personal record")} · {c.name}
+            </span>
+            <span className="celebrate-numbers tabular">
+              {fmtW(c.weightKg)} × {c.reps}
+              {c.before ? ` · ${t("Estimated max {before} → {now} (+{pct}%)", { before: Math.round(wNum(c.before)), now: `${Math.round(wNum(c.now))} ${liftUnit()}`, pct: Math.max(1, Math.round(((c.now - c.before) / c.before) * 100)) })}` : ""}
+            </span>
+          </span>
+        </motion.button>
       )}
     </AnimatePresence>
   );
@@ -105,7 +107,7 @@ export function RecordsTimelineSheet({ open, onClose, events }: { open: boolean;
                       </div>
                     </div>
                     <span className="row-value tabular">
-                      {e.weightKg} kg × {e.reps}
+                      {fmtW(e.weightKg)} × {e.reps}
                     </span>
                   </div>
                 ))}

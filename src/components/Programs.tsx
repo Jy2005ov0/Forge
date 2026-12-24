@@ -1,3 +1,4 @@
+import { fmtW, fromUnit, liftUnit, wNum } from "../lib/units";
 import { useMemo, useState } from "react";
 import { BookOpen, ChevronRight, Layers, LogIn, Square } from "lucide-react";
 import { t, useLanguage } from "../i18n";
@@ -168,12 +169,12 @@ function ProgramDetail({ program: p, onClose, onStarted }: { program: Program | 
                         id={`start-${l.key}`}
                         className="num-input"
                         style={{ width: 84 }}
-                        value={value(l.key, l.name, l.kind)}
-                        max={500}
+                        value={wNum(value(l.key, l.name, l.kind))}
+                        max={1100}
                         emptyValue={0}
-                        onChange={(v) => setGiven((g) => ({ ...g, [l.key]: v }))}
+                        onChange={(v) => setGiven((g) => ({ ...g, [l.key]: fromUnit(v) }))}
                       />
-                      kg
+                      {liftUnit()}
                     </span>
                   </div>
                 ))}
@@ -283,14 +284,14 @@ export function ProgramTodayCard({ onStart }: { onStart: (title: string, exercis
               <span className="row-main">{exName(e.name)}</span>
               <span className="muted tabular">
                 {sets.length} × {e.targetReps}
-                {kg > 0 ? ` · ${kg} kg` : ""}
+                {kg > 0 ? ` · ${fmtW(kg)}` : ""}
               </span>
             </div>
           );
         })}
       </div>
       <button className="btn" style={{ marginTop: 12 }} onClick={() => onStart(`${t(p.name)} · ${t(next.title)}`, next.exercises, p.id)}>
-        <LogIn size={18} /> {t("Clock in & start {title}", { title: t(next.title) })}
+        <LogIn size={18} /> {t("Start {title}", { title: t(next.title) })}
       </button>
     </div>
   );

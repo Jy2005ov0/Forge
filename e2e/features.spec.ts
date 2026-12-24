@@ -14,9 +14,7 @@ async function start(page: Page) {
   await page.clock.install({ time: MONDAY_8AM });
   await page.clock.resume();
   await page.route("https://world.openfoodfacts.org/**", (r) => r.fulfill({ json: { products: [] } }));
-  await page.addLocatorHandler(page.locator(".page.current").getByTestId("tab-tip"), (tip) => tip.getByTestId("tab-tip-close").click());
   await page.goto("/");
-  await page.getByRole("region", { name: "Welcome guide" }).getByRole("button", { name: "Skip" }).click();
 }
 
 async function advance(page: Page, ms: number) {
@@ -46,7 +44,7 @@ async function onboard(page: Page, name: string, opts: { sex?: "Male" | "Female"
   await expect(page.getByRole("heading", { name: new RegExp(`Good \\w+, ${name}`) })).toBeVisible();
 }
 
-test("Siti: halal, peanut allergy and Ramadan — warnings, filters, sahur/iftar and a safe meal plan", async ({ page }) => {
+test("Siti: halal, peanut allergy and Ramadan — warnings, filters, sahur/iftar and safe advice", async ({ page }) => {
   await start(page);
   await onboard(page, "Siti", { diet: "Halal" });
 
@@ -80,12 +78,9 @@ test("Siti: halal, peanut allergy and Ramadan — warnings, filters, sahur/iftar
   await expect(page.getByRole("dialog")).toContainText("Not suitable for you");
   await page.getByRole("dialog").getByRole("button", { name: "Close", exact: true }).click();
 
-  // Plan: the sample day is sahur, iftar (with dates) and moreh, with nothing she avoids.
+  // Plan: a gentler Ramadan deficit and advice for sahur and iftar, with nothing she avoids.
   await tab(page, "Plan");
   await page.getByRole("tab", { name: "Nutrition" }).click();
-  await expect(page.locator(".card:visible", { hasText: "Sahur" }).first()).toBeVisible();
-  await expect(page.locator(".card:visible", { hasText: "Iftar" }).first()).toContainText("Dates");
-  await expect(page.locator(".card:visible", { hasText: "Moreh" }).first()).toBeVisible();
   await expect(page.getByText("a 15% deficit (gentler during Ramadan)", { exact: false }).filter({ visible: true })).toBeVisible();
   await expect(page.locator("body")).not.toContainText("Peanut butter ·");
   await expect(page.getByText("Break your fast with water and 2–3 dates", { exact: false }).filter({ visible: true })).toBeVisible();
@@ -147,7 +142,8 @@ test("Wei: scans a barcode, logs it, tracks water and weight, and builds a strea
   await expect(page.getByText(/^1\.08 of 2\.75 L water$/).filter({ visible: true })).toBeVisible();
 
   // Progress: a few weigh-ins over two weeks draw the chart and the trend. (No step counting.)
-  await page.getByRole("button", { name: /^Progress Weight, water and streaks$/ }).click();
+  await page.getByTestId("your-week").filter({ visible: true }).click();
+  await page.getByTestId("open-progress").click();
   const progress = sheet(page, "Progress");
   await expect(progress.getByText(/steps/i).filter({ visible: true })).toHaveCount(0);
   await progress.getByLabel("Weight in kg").filter({ visible: true }).fill("82");
@@ -156,12 +152,14 @@ test("Wei: scans a barcode, logs it, tracks water and weight, and builds a strea
 
   for (const kg of ["81.4", "80.9"]) {
     await advance(page, 7 * 86400000);
-    await page.getByRole("button", { name: /^Progress Weight, water and streaks$/ }).click();
+    await page.getByTestId("your-week").filter({ visible: true }).click();
+    await page.getByTestId("open-progress").click();
     await progress.getByLabel("Weight in kg").filter({ visible: true }).fill(kg);
     await progress.locator(".field", { hasText: "kg" }).getByRole("button", { name: "Save" }).click();
     await progress.getByRole("button", { name: "Close", exact: true }).click();
   }
-  await page.getByRole("button", { name: /^Progress Weight, water and streaks$/ }).click();
+  await page.getByTestId("your-week").filter({ visible: true }).click();
+  await page.getByTestId("open-progress").click();
   await expect(progress.getByRole("img", { name: /Weight from 82.0 kg/ })).toHaveAttribute("aria-label", /to 80.9 kg/);
   await expect(progress).toContainText("Losing 0.5 kg a week");
   await expect(progress).toContainText("That's on track for your goal.");
@@ -178,7 +176,7 @@ test("Arif: trains with a rest timer, beats a record, shares and exports", async
 
   // Week 1: chest day at 40 kg; finishing a set starts the rest timer.
   await tab(page, "Train");
-  await page.getByRole("button", { name: /Clock in & start/ }).click();
+  await page.getByRole("button", { name: /^Start( (?!workout)|$)/ }).click();
   const bench = page.locator(".card:visible", { hasText: "Barbell bench press" }).first();
   for (const set of [1, 2, 3]) {
     await bench.getByLabel(`Set ${set} weight`).filter({ visible: true }).fill("40");
@@ -191,7 +189,7 @@ test("Arif: trains with a rest timer, beats a record, shares and exports", async
   await rest.getByRole("button", { name: "Skip" }).click();
   await expect(rest).toHaveCount(0);
   await advance(page, 50 * 60000);
-  await page.getByRole("button", { name: "Clock out" }).click();
+  await page.getByRole("button", { name: "Finish", exact: true }).click();
   await page.getByRole("button", { name: "Finish workout" }).click();
   // Most of the plan's sets are still to do: it checks once before saving.
   await expect(page.getByTestId("finish-warning")).toContainText("You've done 3 of");
@@ -209,7 +207,7 @@ test("Arif: trains with a rest timer, beats a record, shares and exports", async
   await advance(page, 7 * 86400000);
   await tab(page, "Today");
   await tab(page, "Train");
-  await page.getByRole("button", { name: /Clock in & start/ }).click();
+  await page.getByRole("button", { name: /^Start( (?!workout)|$)/ }).click();
   const bench2 = page.locator(".card:visible", { hasText: "Barbell bench press" }).first();
   await expect(bench2.locator(".lift-history")).toContainText("Last time: 40 kg × 10, 10, 10");
   await expect(bench2.locator(".lift-next")).toContainText("try 42.5 kg");
@@ -244,12 +242,12 @@ test("Arif: trains with a rest timer, beats a record, shares and exports", async
   expect(fs.readFileSync((await pdf.path())!).subarray(0, 5).toString()).toBe("%PDF-");
 });
 
-test("Lina: doesn't eat vegetables or beef, so her meal plan leaves them out", async ({ page }) => {
+test("Lina: doesn't eat vegetables or beef, so her food suggestions leave them out", async ({ page }) => {
   await start(page);
   await onboard(page, "Lina");
   await tab(page, "Plan");
   await page.getByRole("tab", { name: "Nutrition" }).click();
-  await expect(page.locator(".card:visible", { hasText: "Dinner" }).first()).toContainText(/vegetables/i);
+  await expect(page.locator(".pill-list:visible .chip").first()).toBeVisible();
 
   // Profile: type it the way she'd say it, and tap a chip.
   await tab(page, "Profile");
@@ -262,12 +260,12 @@ test("Lina: doesn't eat vegetables or beef, so her meal plan leaves them out", a
   await page.getByRole("button", { name: "Add", exact: true }).click();
   await expect(page.getByRole("button", { name: "Eat durian again" })).toBeVisible();
 
-  // Plan: no vegetables or beef; fruit instead, and it says so.
+  // Plan: the foods it recommends leave out vegetables and beef.
   await tab(page, "Plan");
   await page.getByRole("tab", { name: "Nutrition" }).click();
-  await expect(page.getByTestId("plan-without")).toContainText("Planned without vegetables, beef, durian.");
-  for (const meal of await page.locator(".card:visible", { hasText: /kcal/ }).allTextContents()) expect(meal).not.toMatch(/vegetables|broccoli|spinach|beef/i);
-  await expect(page.getByText("Papaya").filter({ visible: true }).first()).toBeVisible();
+  const chips = page.locator(".pill-list:visible .chip");
+  await expect(chips.first()).toBeVisible();
+  for (const food of await chips.allTextContents()) expect(food).not.toMatch(/broccoli|spinach|kangkung|beef/i);
 
   // It's a preference, not an allergy: broccoli can still be found and logged without a warning.
   await tab(page, "Food");
@@ -538,7 +536,9 @@ test("Scrolling still works after closing stacked sheets (regression: the page s
   await expect.poll(() => page.evaluate(() => document.body.style.overflow)).toBe("");
   // Open and close a few sheets in different orders; the page must always scroll again.
   await tab(page, "Today");
-  await page.getByRole("button", { name: /^Progress Weight, water and streaks$/ }).click();
+  await page.getByTestId("your-week").filter({ visible: true }).click();
+  await page.getByTestId("open-progress").click();
+  await expect(page.getByRole("dialog")).toHaveCount(1);
   await page.getByRole("dialog").getByRole("button", { name: "Close", exact: true }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => document.body.style.overflow)).toBe("");

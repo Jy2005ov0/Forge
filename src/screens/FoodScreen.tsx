@@ -1,5 +1,4 @@
 import { memo, useDeferredValue, useEffect, useMemo, useState } from "react";
-import { TabTip } from "../components/TabTip";
 import { AlertTriangle, Barcode, ChevronDown, CookingPot, Globe, Mic, PencilLine, Plus, Search, Star, Trash2, UtensilsCrossed, X } from "lucide-react";
 import { locale, t, useLanguage } from "../i18n";
 import { foodConflicts, hasRestrictions } from "../lib/allergens";
@@ -12,7 +11,7 @@ import { useDayBudget } from "../lib/dayBudget";
 import { VoiceLogSheet } from "../components/QuickLog";
 import { plural } from "../lib/fitness";
 import { healthReport, isWholeProduce, round, scale, searchFoods, sum } from "../lib/nutrition";
-import { actions, todayKey, useStore } from "../lib/store";
+import { actions, todayKey, useStore, useFirstWeek } from "../lib/store";
 import type { CustomMeal, Food, MealType } from "../lib/types";
 import { FoodSheet } from "../components/FoodSheet";
 import { CustomFoodSheet, MealBuilder, RecipeBuilder } from "../components/MealBuilder";
@@ -108,6 +107,7 @@ function FitsIdeas({ meal, budget, onOpen }: { meal: MealType; budget: ReturnTyp
 }
 
 export function FoodScreen({ openSheet }: { openSheet: (k: SheetKind) => void }) {
+  const firstWeek = useFirstWeek();
   useLanguage();
   const profile = useStore((s) => s.profile);
   const [hideAvoid, setHideAvoid] = useState(true);
@@ -218,8 +218,7 @@ export function FoodScreen({ openSheet }: { openSheet: (k: SheetKind) => void })
           <ChevronDown size={15} aria-hidden />
         </label>
       </div>
-      <p className="subtitle screen-intro">{t("{foods} foods from {groups} cuisines and groups, plus millions of packaged products online.", { foods: (FOODS.length + world.length + usda.length).toLocaleString(locale()), groups: FOOD_CATEGORIES.length })}</p>
-      <TabTip tab="food" />
+      {firstWeek && <p className="subtitle screen-intro">{t("{foods} foods from {groups} cuisines and groups, plus millions of packaged products online.", { foods: (FOODS.length + world.length + usda.length).toLocaleString(locale()), groups: FOOD_CATEGORIES.length })}</p>}
       <div className="food-search-row">
         <div className="search" data-tour="food-search">
           <Search size={18} />

@@ -30,8 +30,8 @@ async function clockOut(page: Page) {
     await skip.click({ timeout: 2000 }).catch(() => {});
     await expect(page.getByRole("button", { name: "Skip", exact: true })).toHaveCount(0);
   }
-  await page.getByRole("button", { name: "Clock out" }).click();
-  await expect(page.getByRole("dialog", { name: "Clock out" })).toBeVisible();
+  await page.getByRole("button", { name: "Finish", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Workout summary" })).toBeVisible();
 }
 
 test("Visible abs: a length worked out for you, too-fast lengths greyed out, then Core A on Train and the plan moves on", async ({ page }) => {
@@ -44,8 +44,11 @@ test("Visible abs: a length worked out for you, too-fast lengths greyed out, the
   // Aisyah: 162 cm, 61 kg, 27 → about 29% body fat; abs show at about 19%.
   await expect(sheet.getByTestId("goal-fit")).toContainText("Your body fat is about 29%");
   await expect(sheet.getByTestId("goal-fit")).toContainText(/About \d+ days/);
-  await expect(sheet.getByRole("radio", { name: /^30 days/ })).toBeDisabled();
+  // Only her pace and slower ones are offered; a note says why nothing shorter is.
+  await expect(sheet.getByRole("radio", { name: /^30 days/ })).toHaveCount(0);
   await expect(sheet.getByRole("radio", { name: /Your pace/ })).toHaveAttribute("aria-checked", "true");
+  await expect(sheet.getByRole("radio", { name: /Slower, easier/ }).first()).toBeEnabled();
+  await expect(sheet.getByTestId("goal-length-note")).toContainText(/Shorter than \d+ days would be too fast for you/);
   await expect(sheet).toContainText("First workout: Core A");
   await sheet.getByTestId("start-goal").click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -79,9 +82,9 @@ test("50 push-ups: sets sized from your best, a missed week moves the plan later
   await top(page).getByRole("button", { name: /^50 push-ups in a row/ }).click();
   const sheet = top(page);
   await sheet.getByLabel("Push-ups you can do now").fill("20");
-  // 45% of 20 for the first set, a bit more and less after, and as many as you can at the end.
-  await expect(sheet.locator(".program-lift").first()).toContainText("1 × 9");
-  await expect(sheet.locator(".program-lift").last()).toContainText("1 × as many as you can");
+  // One line for the ladder: 45% of 20 for the first set, a bit more and less after, and as many as you can at the end.
+  await expect(sheet.locator(".program-lift")).toHaveCount(1);
+  await expect(sheet.locator(".program-lift").first()).toContainText(/Push-up\s*9( · \d+)+ · max reps/);
   await sheet.getByTestId("start-goal").click();
   await expect.poll(async () => (await stored(page)).goal).toMatchObject({ id: "pushup50", best: 20, days: 42 });
   await tab(page, "Train");

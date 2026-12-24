@@ -1,5 +1,6 @@
 import { EXERCISES, EXERCISE_BY_NAME } from "../data/exercises";
 import { t } from "../i18n";
+import { fmtW, roundLoad } from "./units";
 import type { SessionExercise, SetEntry, WorkoutSession } from "./types";
 
 /** Estimated one-rep max (Epley). */
@@ -33,6 +34,16 @@ export function personalRecords(sessions: WorkoutSession[]): Best[] {
 }
 
 /** The sets done for an exercise in the most recent finished workout that had it. */
+/**
+ * The lifts in this workout that beat the person's previous best (best set per lift). A lift done
+ * for the first time isn't a record: there was nothing to beat.
+ */
+export function sessionRecords(sessions: WorkoutSession[], session: WorkoutSession): Best[] {
+  const past = new Map(personalRecords(sessions.filter((s) => s.id !== session.id)).map((b) => [b.exerciseId, b.e1rm]));
+  const mine = personalRecords([{ ...session, endedAt: session.endedAt ?? 1 }]);
+  return mine.filter((b) => past.has(b.exerciseId) && b.e1rm > past.get(b.exerciseId)! + 0.01);
+}
+
 export function lastPerformance(sessions: WorkoutSession[], exerciseId: string, excludeSessionId?: string): { date: string; sets: SetEntry[] } | null {
   const sorted = sessions.filter((s) => s.endedAt && s.id !== excludeSessionId).sort((a, b) => b.startedAt - a.startedAt);
   for (const s of sorted) {
@@ -61,10 +72,12 @@ export function suggestNext(last: { sets: SetEntry[] } | null, targetReps: strin
   const upper = Number.isFinite(hi) ? hi : lo || 10;
   if (topSets.every((s) => s.reps >= upper)) {
     const step = LOWER.has(exerciseId) ? 5 : 2.5;
-    return { weightKg: top + step, text: t("Hit {reps} reps on every set last time — try {kg} kg", { reps: upper, kg: top + step }) };
+    // In pounds the step is 5 lb (10 lb for legs), rounded to what plates make.
+    const next = roundLoad(top + step, step);
+    return { weightKg: next, text: t("Hit {reps} reps on every set last time — try {w}", { reps: upper, w: fmtW(next) }) };
   }
   const best = Math.max(...topSets.map((s) => s.reps));
-  return { weightKg: top, text: t("Stay at {kg} kg and aim for {reps}+ reps", { kg: top, reps: Math.min(upper, best + 1) }) };
+  return { weightKg: top, text: t("Stay at {w} and aim for {reps}+ reps", { w: fmtW(top), reps: Math.min(upper, best + 1) }) };
 }
 
 /**
@@ -137,8 +150,8 @@ export function starterWeight(name: string, p: { weightKg: number; sex: "male" |
   const level = p.experience === "advanced" ? 1.8 : p.experience === "intermediate" ? 1.35 : 1;
   const kg = p.weightKg * share * level * (p.sex === "female" ? 0.65 : 1);
   const step = eq === "Dumbbell" || eq === "Kettlebell" ? 2 : 2.5;
-  const rounded = Math.max(step, Math.round(kg / step) * step);
-  return eq === "Barbell" ? Math.max(20, rounded) : rounded;
+  const rounded = Math.max(roundLoad(step, step), roundLoad(kg, step));
+  return eq === "Barbell" ? Math.max(roundLoad(20, 2.5), rounded) : rounded;
 }
 
 /**
@@ -156,7 +169,7 @@ export function withStartWeights(
     const next = suggestNext(lastPerformance(sessions, e.exerciseId), e.targetReps, e.exerciseId);
     const w = next ? next.weightKg : (starterWeight(e.name, profile) ?? 0);
     if (!w) return e;
-    const kg = factor === 1 ? w : Math.max(0, Math.round((w * factor) / 2.5) * 2.5);
+    const kg = factor === 1 ? w : Math.max(0, roundLoad(w * factor));
     return { ...e, sets: e.sets?.map((x) => ({ ...x, weightKg: kg })) };
   });
 }

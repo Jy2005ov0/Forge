@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Baby, ChevronRight, Footprints, Pill, Type } from "lucide-react";
+import { Baby, ChevronRight, Dumbbell, Footprints, Pill, Type } from "lucide-react";
 import { t, useLanguage } from "../i18n";
 import { PREGNANCY_EXTRA, targets } from "../lib/nutrition";
 import { DEFAULT_STEP_GOAL, enableSteps, stepsSupported } from "../lib/steps";
@@ -120,6 +120,30 @@ export function TextSizeSection() {
           { value: "normal", label: t("Normal") },
           { value: "large", label: t("Large") },
           { value: "xlarge", label: t("Extra large") },
+        ]}
+      />
+    </>
+  );
+}
+
+/** Lifting weights in kilograms or pounds (body weight stays in kg). */
+export function LiftUnitSection() {
+  useLanguage();
+  const unit = useStore((s) => s.liftUnit ?? "kg");
+  return (
+    <>
+      <div className="section-header">
+        <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
+          <Dumbbell size={14} /> {t("Lifting weights in")}
+        </span>
+      </div>
+      <Segmented
+        ariaLabel={t("Lifting weights in")}
+        value={unit}
+        onChange={actions.setLiftUnit}
+        options={[
+          { value: "kg", label: t("Kilograms (kg)") },
+          { value: "lb", label: t("Pounds (lb)") },
         ]}
       />
     </>

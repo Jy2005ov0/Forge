@@ -153,8 +153,8 @@ test("Weekly report: averages against targets, best and toughest day, and a tip"
   for (let i = 1; i <= 5; i++)
     state.log.push({ id: `w${i}`, date: dayKey(-i), meal: "lunch", name: "Nasi goreng", grams: 400, nutrients: { kcal: 700 + i * 150, protein: 20, carbs: 100, fat: 25, fiber: 3, sugar: 8, satFat: 6, sodium: 1400 }, source: "db", createdAt: i });
   const errors = await open(page, state);
-  await page.getByRole("button", { name: /Weekly report/ }).click();
-  const report = sheet(page, "Weekly report");
+  await page.getByTestId("your-week").filter({ visible: true }).click();
+  const report = sheet(page, "Your week");
   await expect(report).toContainText("6 of 7 days logged");
   await expect(report.getByTestId("report-tip")).toContainText("Next week");
   await expect(report).toContainText("Best day");
@@ -223,11 +223,11 @@ test("Training tools: plates, 1-rep max, a superset routine with warm-ups, stren
   await first.getByRole("button", { name: "Mark set done" }).nth(2).click();
   await expect(page.getByRole("status").filter({ hasText: /Superset: on to/ })).toBeVisible();
   await expect(page.locator(".rest-bar")).toHaveCount(0);
-  await page.getByRole("button", { name: "Clock out" }).click();
-  await sheet(page, "Clock out").getByRole("button", { name: "Finish workout" }).click();
+  await page.getByRole("button", { name: "Finish", exact: true }).click();
+  await sheet(page, "Workout summary").getByRole("button", { name: "Finish workout" }).click();
   // Only one set of the routine done: it checks once before saving.
-  await expect(sheet(page, "Clock out").getByTestId("finish-warning")).toBeVisible();
-  await sheet(page, "Clock out").getByRole("button", { name: "Finish workout" }).click();
+  await expect(sheet(page, "Workout summary").getByTestId("finish-warning")).toBeVisible();
+  await sheet(page, "Workout summary").getByRole("button", { name: "Finish workout" }).click();
 
   // Strength chart and the workout calendar.
   await tab(page, "Train");
@@ -306,7 +306,8 @@ test("Body: measurements give a body-fat estimate, and two progress photos can b
   const state = seedState();
   state.profile = { ...state.profile, sex: "male", name: "Arif", cycle: { on: false, length: 28, periodDays: 5, remind: true } } as typeof state.profile;
   const errors = await open(page, state);
-  await page.getByRole("button", { name: /^Progress Weight, water and streaks$/ }).click();
+  await page.getByTestId("your-week").filter({ visible: true }).click();
+  await page.getByTestId("open-progress").click();
   const progress = sheet(page, "Progress");
   await progress.getByLabel("Waist").filter({ visible: true }).fill("84");
   await progress.getByLabel("Neck").filter({ visible: true }).fill("38");
@@ -521,7 +522,7 @@ test("Training splits: more split types, train at home, swap an exercise, and my
   await page.getByRole("tab", { name: "Gym" }).click();
   await page.getByRole("button", { name: /Chest, Triceps & Glutes/ }).first().click();
   const planned = await page.getByRole("button", { name: /^Swap / }).first().getAttribute("aria-label");
-  await page.getByRole("button", { name: "Clock in & start" }).first().click();
+  await page.getByRole("button", { name: /^Start( (?!workout)|$)/ }).first().click();
   await expect(page.getByText(planned!.replace(/^Swap /, ""), { exact: true }).filter({ visible: true }).first()).toBeVisible();
   expect(errors).toEqual([]);
 });

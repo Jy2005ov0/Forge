@@ -1,4 +1,8 @@
 import { e1rm } from "./records";
+import { KG_PER_LB, liftUnit, roundLoad } from "./units";
+
+/** The standard bar: 20 kg, or 45 lb for people lifting in pounds. */
+export const defaultBarKg = () => (liftUnit() === "lb" ? 45 * KG_PER_LB : 20);
 import type { WorkoutSession } from "./types";
 
 /** Plates per side for a target weight, heaviest first, with what's left over if it can't be made exactly. */
@@ -32,12 +36,12 @@ export const roundToPlate = (kg: number, step = 2.5) => Math.round(kg / step) * 
  * Warm-up sets before a working weight: the empty bar, then about 40%, 60% and 80%,
  * with fewer reps as the weight goes up. Light working weights get fewer warm-ups.
  */
-export function warmupSets(workKg: number, barKg = 20): { kg: number; reps: number }[] {
+export function warmupSets(workKg: number, barKg = defaultBarKg()): { kg: number; reps: number }[] {
   if (workKg <= barKg) return [];
   const steps: [number, number][] = workKg < 40 ? [[0.5, 8], [0.75, 5]] : [[0.4, 8], [0.6, 5], [0.8, 3]];
   const out: { kg: number; reps: number }[] = [{ kg: barKg, reps: 10 }];
   for (const [pct, reps] of steps) {
-    const kg = Math.max(barKg, roundToPlate(workKg * pct));
+    const kg = Math.max(barKg, roundLoad(workKg * pct));
     if (kg > out[out.length - 1].kg && kg < workKg) out.push({ kg, reps });
   }
   return out;

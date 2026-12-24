@@ -16,6 +16,7 @@ import { RunMap } from "./RunMap";
 import { actions, todayKey, uid, useStore, useTodayKey } from "../lib/store";
 import type { Exercise, Routine, RoutineItem, SessionExercise } from "../lib/types";
 import { TrendChart } from "./Charts";
+import { fmtW, fromUnit, liftUnit, wNum } from "../lib/units";
 import { ExerciseLibrary } from "./ExerciseLibrary";
 import { ExerciseThumb } from "./ExercisePicture";
 import { Empty, NumberInput, Segmented, Sheet, Stepper, Switch, haptic, showToast, useNow, useResetOnOpen } from "./ui";
@@ -23,20 +24,28 @@ import { Empty, NumberInput, Segmented, Sheet, Stepper, Switch, haptic, showToas
 // ── Gym tools: plate calculator, one-rep max, warm-ups ──
 
 const PLATE_COLORS: Record<number, string> = { 25: "#d32f2f", 20: "#1565c0", 15: "#f9a825", 10: "#2e7d32", 5: "#eeeeee", 2.5: "#424242", 1.25: "#9e9e9e" };
+const PLATE_COLORS_LB: Record<number, string> = { 45: "#1565c0", 35: "#f9a825", 25: "#2e7d32", 10: "#eeeeee", 5: "#d32f2f", 2.5: "#424242" };
+const KG = { plates: [25, 20, 15, 10, 5, 2.5, 1.25], bars: ["20", "15", "10"], start: 60, step: 1.25 };
+const LB = { plates: [45, 35, 25, 10, 5, 2.5], bars: ["45", "35", "25"], start: 135, step: 2.5 };
 
+/** Plates, 1-rep max and warm-ups, all in the person's unit (kg plates, or pound plates and a 45 lb bar). */
 export function GymToolsSheet({ open, onClose, initialKg }: { open: boolean; onClose: () => void; initialKg?: number }) {
   useLanguage();
+  const u = useStore((s) => s.liftUnit ?? "kg");
+  const set = u === "lb" ? LB : KG;
   const [tab, setTab] = useState<"plates" | "max" | "warmup">("plates");
-  const [kg, setKg] = useState(initialKg || 60);
-  const [bar, setBar] = useState<"20" | "15" | "10">("20");
+  const [w, setW] = useState(initialKg ? wNum(initialKg, u) : set.start);
+  const [bar, setBar] = useState(set.bars[0]);
   const [reps, setReps] = useState(5);
   useResetOnOpen(open, () => {
-    if (initialKg) setKg(initialKg);
+    if (initialKg) setW(wNum(initialKg, u));
+    if (!set.bars.includes(bar)) setBar(set.bars[0]);
   });
-  const barKg = Number(bar);
-  const plates = platesFor(kg, barKg);
-  const max = oneRepMax(kg, reps);
-  const warm = warmupSets(kg, barKg);
+  const barW = Number(set.bars.includes(bar) ? bar : set.bars[0]);
+  const plates = platesFor(w, barW, set.plates);
+  const max = oneRepMax(w, reps);
+  const warm = warmupSets(fromUnit(w, u), fromUnit(barW, u));
+  const colors = u === "lb" ? PLATE_COLORS_LB : PLATE_COLORS;
   return (
     <Sheet open={open} onClose={onClose} title={t("Gym tools")}>
       <Segmented
@@ -52,9 +61,9 @@ export function GymToolsSheet({ open, onClose, initialKg }: { open: boolean; onC
       <div className="group" style={{ marginTop: 12 }}>
         <div className="field">
           <label htmlFor="gt-kg">{tab === "max" ? t("Weight lifted") : t("Working weight")}</label>
-          <NumberInput id="gt-kg" value={kg} onChange={setKg} min={0} max={500} />
+          <NumberInput id="gt-kg" value={w} onChange={setW} min={0} max={1100} />
           <span className="muted" style={{ width: 22 }}>
-            kg
+            {u}
           </span>
         </div>
         {tab === "max" ? (
@@ -66,7 +75,7 @@ export function GymToolsSheet({ open, onClose, initialKg }: { open: boolean; onC
           <div className="field">
             <label>{t("Bar")}</label>
             <div style={{ width: 170 }}>
-              <Segmented value={bar} onChange={setBar} ariaLabel={t("Bar")} options={[{ value: "20", label: "20 kg" }, { value: "15", label: "15 kg" }, { value: "10", label: "10 kg" }]} />
+              <Segmented value={set.bars.includes(bar) ? bar : set.bars[0]} onChange={setBar} ariaLabel={t("Bar")} options={set.bars.map((b) => ({ value: b, label: `${b} ${u}` }))} />
             </div>
           </div>
         )}
@@ -74,18 +83,18 @@ export function GymToolsSheet({ open, onClose, initialKg }: { open: boolean; onC
 
       {tab === "plates" && (
         <div className="card" style={{ marginTop: 12 }} data-testid="plates">
-          {kg < barKg ? (
-            <div className="muted">{t("Less than the bar alone ({kg} kg).", { kg: barKg })}</div>
+          {w < barW ? (
+            <div className="muted">{t("Less than the bar alone ({w}).", { w: `${barW} ${u}` })}</div>
           ) : (
             <>
-              <div className="tile-title">{plates.perSide.length ? t("Each side: {list}", { list: plates.perSide.map((p) => `${p}`).join(" + ") + " kg" }) : t("Just the bar")}</div>
+              <div className="tile-title">{plates.perSide.length ? t("Each side: {list}", { list: plates.perSide.map((p) => `${p}`).join(" + ") + ` ${u}` }) : t("Just the bar")}</div>
               <div className="plate-bar" aria-hidden>
                 <span className="bar-end" />
                 {plates.perSide.map((p, i) => (
-                  <span key={i} className="plate" style={{ background: PLATE_COLORS[p] ?? "#888", height: 28 + Math.min(p, 25) * 2.4 }} />
+                  <span key={i} className="plate" style={{ background: colors[p] ?? "#888", height: 28 + Math.min(u === "lb" ? p / 1.8 : p, 25) * 2.4 }} />
                 ))}
               </div>
-              {plates.leftover > 0 && <div className="row-sub">{t("{kg} kg can't be made with standard plates.", { kg: plates.leftover })}</div>}
+              {plates.leftover > 0 && <div className="row-sub">{t("{w} can't be made with standard plates.", { w: `${plates.leftover} ${u}` })}</div>}
             </>
           )}
         </div>
@@ -96,14 +105,16 @@ export function GymToolsSheet({ open, onClose, initialKg }: { open: boolean; onC
           <div className="card" style={{ marginTop: 12, textAlign: "center" }}>
             <div className="muted">{t("Estimated 1-rep max")}</div>
             <div className="big-number" data-testid="one-rm">
-              {round(max, 1)} kg
+              {round(max, 1)} {u}
             </div>
           </div>
           <div className="group" style={{ marginTop: 12 }}>
             {[1, 3, 5, 8, 10, 12].map((r) => (
               <div className="row" key={r}>
                 <div className="row-main">{t("{n} reps", { n: r })}</div>
-                <span className="row-value tabular">{roundToPlate(weightForReps(max, r), 1.25)} kg</span>
+                <span className="row-value tabular">
+                  {roundToPlate(weightForReps(max, r), set.step)} {u}
+                </span>
               </div>
             ))}
           </div>
@@ -114,11 +125,11 @@ export function GymToolsSheet({ open, onClose, initialKg }: { open: boolean; onC
       {tab === "warmup" && (
         <div className="group" style={{ marginTop: 12 }} data-testid="warmups">
           {warm.length ? (
-            warm.map((w, i) => (
+            warm.map((x, i) => (
               <div className="row" key={i}>
                 <div className="row-main">{t("Warm-up {n}", { n: i + 1 })}</div>
                 <span className="row-value tabular">
-                  {w.kg} kg × {w.reps}
+                  {fmtW(x.kg, u)} × {x.reps}
                 </span>
               </div>
             ))
@@ -316,17 +327,17 @@ export function StrengthSheet({ open, onClose }: { open: boolean; onClose: () =>
           <div className="card" style={{ marginTop: 12 }} data-testid="strength-chart">
             <div className="tile-title">{t("Estimated 1-rep max")}</div>
             {hist.length > 1 ? (
-              <TrendChart points={hist.map((h) => ({ date: h.date, value: h.best }))} unit="kg" color="var(--orange)" label={exName(name)} />
+              <TrendChart points={hist.map((h) => ({ date: h.date, value: wNum(h.best) }))} unit={liftUnit()} color="var(--orange)" label={exName(name)} />
             ) : (
               <div className="row-sub" style={{ marginTop: 6 }}>
-                {t("One workout so far: {kg} kg. Do it again to see a trend.", { kg: hist[0]?.best ?? 0 })}
+                {t("One workout so far: {w}. Do it again to see a trend.", { w: fmtW(hist[0]?.best ?? 0) })}
               </div>
             )}
           </div>
           {hist.length > 1 && (
             <div className="card" style={{ marginTop: 12 }}>
-              <div className="tile-title">{t("Volume (kg × reps)")}</div>
-              <TrendChart points={hist.map((h) => ({ date: h.date, value: h.volume }))} unit="kg" color="var(--blue)" label={t("Volume")} />
+              <div className="tile-title">{t("Volume ({unit} × reps)", { unit: liftUnit() })}</div>
+              <TrendChart points={hist.map((h) => ({ date: h.date, value: Math.round(wNum(h.volume)) }))} unit={liftUnit()} color="var(--blue)" label={t("Volume")} />
             </div>
           )}
         </>

@@ -14,9 +14,9 @@ export const platform = Capacitor.getPlatform() as "ios" | "android" | "web";
 // ── Appearance ──────────────────────────────────────────
 
 /** Apply System / Light / Dark: page colours, browser chrome colour, and the phone's status bar. */
-/** Forge's look (Volt or Ember), as data-look on the page. */
-export function applyLook(look: "volt" | "ember" = "volt") {
-  document.documentElement.dataset.look = look;
+/** Forge's look, Volt (lime on ink), as data-look on the page. There used to be a second look. */
+export function applyLook() {
+  document.documentElement.dataset.look = "volt";
 }
 
 export function applyTheme(theme: "system" | "light" | "dark") {
@@ -25,7 +25,7 @@ export function applyTheme(theme: "system" | "light" | "dark") {
   else root.dataset.theme = theme;
   const dark = theme === "dark" || (theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
   root.style.colorScheme = dark ? "dark" : "light";
-  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute("content", root.dataset.look === "ember" ? (dark ? "#0b0b0d" : "#f4f2ef") : dark ? "#070a12" : "#eef1f8"));
+  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute("content", dark ? "#070a12" : "#eef1f8"));
   if (isNative) {
     // DARK = light icons for a dark background.
     SystemBars.setStyle({ style: theme === "system" ? SystemBarsStyle.Default : dark ? SystemBarsStyle.Dark : SystemBarsStyle.Light }).catch(() => {});

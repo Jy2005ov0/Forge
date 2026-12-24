@@ -1,7 +1,7 @@
 import { EXERCISE_BY_NAME } from "../data/exercises";
-import { TabTip } from "../components/TabTip";
 import { ReadinessCard } from "../components/Readiness";
-import { CameraCoachTile } from "../components/CameraCoach";
+import { CameraCoachRow } from "../components/CameraCoach";
+import { BuddiesRow } from "../components/Buddies";
 import { LiveHeart } from "../components/Devices";
 import { HeartWeekCard, WorkoutDetailSheet } from "../components/HeartZones";
 import { useEffect, useMemo, useState } from "react";
@@ -15,7 +15,8 @@ import { BlockFeedbackSheet, ProgramTodayCard } from "../components/Programs";
 import { WeekStrip } from "../components/WeekStrip";
 import { advance, programById } from "../lib/programs";
 import { advanceGoal } from "../lib/goals";
-import { GoalTodayCard } from "../components/Goals";
+import { GoalTodayCard, useGoalDue } from "../components/Goals";
+import { fmtW, fromUnit, liftUnit, wNum } from "../lib/units";
 import { blockOver, blockWeek, isDeload } from "../lib/block";
 import { SmartWorkoutCard, WeeklySetsCard } from "../components/ForgeTrain";
 import { IntervalTile } from "../components/IntervalTimer";
@@ -23,7 +24,7 @@ import { ExerciseThumb } from "../components/ExercisePicture";
 import { workoutCard } from "../lib/export";
 import { scheduleRestEnd, shareFile } from "../lib/native";
 import { getRest, onRest, setRestTimer } from "../lib/setDone";
-import { e1rm, isNewRecord, lastPerformance, personalRecords, recordTimeline, starterWeight, suggestNext, withStartWeights } from "../lib/records";
+import { e1rm, isNewRecord, lastPerformance, personalRecords, recordTimeline, sessionRecords, starterWeight, suggestNext, withStartWeights } from "../lib/records";
 import { RecordsTimelineSheet, celebrateRecord } from "../components/Celebrate";
 import { ExerciseLibrary } from "../components/ExerciseLibrary";
 import { GymToolsSheet, ProgressLinks, RoutinesSection, RunTracker, StrengthSheet, WorkoutCalendar, runSummary, sessionFromRoutine } from "../components/TrainExtras";
@@ -32,7 +33,7 @@ import { Empty, NumberInput, SPRING, Sheet, Stepper, haptic, showToast, useNow }
 import { planFor, exerciseKcal, formatDuration, kcalFor, plural, sessionFromPlan, sessionKcal, sessionMinutes, sessionVolume } from "../lib/fitness";
 import { round } from "../lib/nutrition";
 import { confirmDialog } from "../lib/platform";
-import { actions, getState, todayKey, uid, useStore, useTodayKey, weekdayOf } from "../lib/store";
+import { actions, getState, todayKey, uid, useStore, useTodayKey, weekdayOf, useFirstWeek } from "../lib/store";
 import { addDays, workoutWeekStreak } from "../lib/progress";
 import type { Exercise, SessionExercise, SetEntry, WorkoutSession } from "../lib/types";
 
@@ -95,6 +96,7 @@ function RestBar({ rest, onChange }: { rest: { endsAt: number; total: number }; 
 }
 
 export function Train() {
+  const firstWeek = useFirstWeek();
   const lang = useLanguage();
   useExerciseNames();
   const profile = useStore((s) => s.profile);
@@ -143,6 +145,7 @@ export function Train() {
   const plan = useMemo(() => planFor({ profile, split, planSwaps, customSplit, planOrder, block }), [profile, split, planSwaps, customSplit, planOrder, block, lang, myExercises]);
   const weekday = weekdayOf(useTodayKey());
   const todaysPlan = plan.days.find((d) => d.weekday === weekday);
+  const goalDue = useGoalDue();
   const history = sessions.filter((s) => s.endedAt);
   const weekAgo = Date.now() - 7 * 86400000;
   const week = history.filter((s) => s.startedAt >= weekAgo);
@@ -195,7 +198,7 @@ export function Train() {
           </span>
         </div>
         <div className="subtitle" style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-          <span>{t("Clocked in at {time}", { time: new Date(active.startedAt).toLocaleTimeString(locale(), { hour: "numeric", minute: "2-digit" }) })}</span>
+          <span>{t("Started at {time}", { time: new Date(active.startedAt).toLocaleTimeString(locale(), { hour: "numeric", minute: "2-digit" }) })}</span>
           <LiveHeart />
         </div>
 
@@ -221,8 +224,8 @@ export function Train() {
                 <Weight size={13} /> {t("Volume")}
               </span>
               <span className="stat-value">
-                {round(sessionVolume(active))}
-                <small>kg</small>
+                {Math.round(wNum(sessionVolume(active))).toLocaleString()}
+                <small>{liftUnit()}</small>
               </span>
             </div>
           </div>
@@ -253,7 +256,7 @@ export function Train() {
                     // The plan's target for each set: sets × reps at the weight, and how many reps to leave.
                     const work = (ex.sets ?? []).filter((x) => !x.warmup);
                     const kg = (work.find((x) => !x.done) ?? work[0])?.weightKg ?? 0;
-                    const target = ex.targetReps ? `${t("Target")} ${work.length} × ${ex.targetReps}${kg > 0 ? ` @ ${kg} kg` : ""}` : "";
+                    const target = ex.targetReps ? `${t("Target")} ${work.length} × ${ex.targetReps}${kg > 0 ? ` @ ${fmtW(kg)}` : ""}` : "";
                     const rir = ex.targetRir ? (ex.targetRir === "0" ? t("to the last good rep") : ex.targetRir === "1" ? t("1 rep left") : t("{rir} reps left", { rir: ex.targetRir })) : "";
                     const line = [target, rir, kcal > 0 ? `${kcal} kcal` : ""].filter(Boolean).join(" · ");
                     return line ? <div className="row-sub" style={{ whiteSpace: "normal" }}>{line}</div> : null;
@@ -287,7 +290,7 @@ export function Train() {
                 <>
                   <div className={showRpe ? "set-grid" : "set-grid no-rpe"}>
                     <span className="head">{t("Set")}</span>
-                    <span className="head">kg</span>
+                    <span className="head">{liftUnit()}</span>
                     <span className="head">{t("Reps")}</span>
                     {showRpe && (
                       <span className="head" title={t("Effort: 10 = nothing left, 8 = two reps left")}>
@@ -381,41 +384,56 @@ export function Train() {
         </button>
         <div className="spacer" />
         <button className="btn red" data-tour="clock-out" onClick={() => setFinishing(true)}>
-          <LogOut size={18} /> {t("Clock out")}
+          <LogOut size={18} /> {t("Finish")}
         </button>
 
-        <Sheet open={finishing} onClose={() => setFinishing(false)} title={t("Clock out")}>
-          <div className="card" style={{ textAlign: "center" }}>
-            <div className="muted">{exName(active.title)}</div>
-            <div className="big-number" style={{ margin: "8px 0" }}>
-              {round(kcal)}
-            </div>
-            <div className="muted">{t("kcal burned")}</div>
-            <div className="spacer" />
-            <div className="stat-grid">
-              <div className="stat">
-                <span className="stat-label" style={{ justifyContent: "center" }}>
-                  {t("Time")}
-                </span>
-                <span className="stat-value tabular">{formatDuration(minutes)}</span>
+        <Sheet open={finishing} onClose={() => setFinishing(false)} title={t("Workout summary")}>
+          {(() => {
+            // A lifter wants the work first: volume, sets and records. Calories come after.
+            const vol = sessionVolume(active);
+            const prs = sessionRecords(sessions, active);
+            const lifted = vol > 0;
+            return (
+              <div className="card" style={{ textAlign: "center" }} data-testid="finish-summary">
+                <div className="muted">{exName(active.title)}</div>
+                <div className="big-number" style={{ margin: "8px 0" }} data-testid={lifted ? "finish-volume" : "finish-kcal"}>
+                  {lifted ? Math.round(wNum(vol)).toLocaleString() : round(kcal)}
+                </div>
+                <div className="muted">{lifted ? t("{unit} lifted", { unit: liftUnit() }) : t("kcal burned")}</div>
+                <div className="spacer" />
+                <div className="stat-grid">
+                  <div className="stat">
+                    <span className="stat-label" style={{ justifyContent: "center" }}>
+                      {t("Sets")}
+                    </span>
+                    <span className="stat-value">{doneSets}</span>
+                  </div>
+                  <div className="stat">
+                    <span className="stat-label" style={{ justifyContent: "center" }}>
+                      {t("Records")}
+                    </span>
+                    <span className="stat-value" data-testid="finish-records">{prs.length}</span>
+                  </div>
+                  <div className="stat">
+                    <span className="stat-label" style={{ justifyContent: "center" }}>
+                      {t("Time")}
+                    </span>
+                    <span className="stat-value tabular">{formatDuration(minutes)}</span>
+                  </div>
+                </div>
+                {prs.length > 0 && (
+                  <div className="row-sub" style={{ marginTop: 10, whiteSpace: "normal" }} data-testid="finish-record-list">
+                    <Trophy size={13} style={{ verticalAlign: -2 }} /> {prs.map((r) => `${exName(r.name)} ${fmtW(r.weightKg)} × ${r.reps}`).join(" · ")}
+                  </div>
+                )}
+                {lifted && (
+                  <div className="muted" style={{ marginTop: 8 }} data-testid="finish-kcal">
+                    {t("{kcal} kcal burned", { kcal: round(kcal) })}
+                  </div>
+                )}
               </div>
-              <div className="stat">
-                <span className="stat-label" style={{ justifyContent: "center" }}>
-                  {t("Sets")}
-                </span>
-                <span className="stat-value">{doneSets}</span>
-              </div>
-              <div className="stat">
-                <span className="stat-label" style={{ justifyContent: "center" }}>
-                  {t("Volume")}
-                </span>
-                <span className="stat-value">
-                  {round(sessionVolume(active))}
-                  <small>kg</small>
-                </span>
-              </div>
-            </div>
-          </div>
+            );
+          })()}
           <p className="footnote">{t("Burned calories are added back to today's budget on the Today screen.")}</p>
           {finishAnyway && (
             <p className="finish-warning" role="alert" data-testid="finish-warning">
@@ -537,7 +555,7 @@ export function Train() {
             <LogIn size={24} />
           </div>
           <div className="row-main">
-            <div style={{ fontWeight: 700, fontSize: 20, letterSpacing: "-0.02em" }}>{t("Clock in")}</div>
+            <div style={{ fontWeight: 700, fontSize: 20, letterSpacing: "-0.02em" }}>{t("Start workout")}</div>
             <div className="row-sub">{t("Start a free workout — timer and calories run live")}</div>
           </div>
         </div>
@@ -550,7 +568,7 @@ export function Train() {
           </div>
           <div className="row-main">
             <div className="row-title">{t("Free workout")}</div>
-            <div className="row-sub">{t("Clock in without a plan and add exercises as you go")}</div>
+            <div className="row-sub">{t("Start without a plan and add exercises as you go")}</div>
           </div>
           <ChevronRight size={16} className="chev" />
         </button>
@@ -573,8 +591,7 @@ export function Train() {
       <div className="title-line">
         <h1 className="large-title">{t("Train")}</h1>
       </div>
-      <p className="subtitle screen-intro">{t("Clock in when you start, clock out when you're done.")}</p>
-      <TabTip tab="train" />
+      {firstWeek && <p className="subtitle screen-intro">{t("Start a workout, then tap Finish when you're done.")}</p>}
 
       <GoalTodayCard onStart={(title, list, id) => clockIn(title, withSuggested(list), { goal: id })} />
 
@@ -582,6 +599,26 @@ export function Train() {
 
       {program ? (
         <ProgramTodayCard onStart={(title, list, id) => clockIn(title, list, { program: id })} />
+      ) : todaysPlan && goalDue ? (
+        // The challenge's workout leads today; the program's day stays one tap away.
+        <div className="card train-hero compact" data-tour="todays-plan">
+          <div className="kicker">{t("Also on your plan today")}</div>
+          <div className="train-compact-row">
+            <div style={{ minWidth: 0 }}>
+              <div className="train-compact-title">{todaysPlan.title}</div>
+              <div className="train-hero-sub">
+                {plural(todaysPlan.exercises.length, "exercise")} · ~{todaysPlan.estMinutes} min
+              </div>
+            </div>
+            <button
+              className="btn small secondary"
+              onClick={() => clockIn(todaysPlan.title, planned(todaysPlan), { planDay: todaysPlan.template })}
+              aria-label={t("Start {title}", { title: todaysPlan.title })}
+            >
+              <Play size={15} aria-hidden /> {t("Start")}
+            </button>
+          </div>
+        </div>
       ) : todaysPlan ? (
         <div className="card train-hero" data-tour="todays-plan">
           <div className="kicker">{t("Today's plan")}</div>
@@ -602,7 +639,7 @@ export function Train() {
           <button
             className="btn train-start"
             onClick={() => clockIn(todaysPlan.title, planned(todaysPlan), { planDay: todaysPlan.template })}
-            aria-label={t("Clock in & start {title}", { title: todaysPlan.title })}
+            aria-label={t("Start {title}", { title: todaysPlan.title })}
           >
             <Play size={17} aria-hidden /> {t("Start {title}", { title: todaysPlan.title })}
           </button>
@@ -665,7 +702,6 @@ export function Train() {
       <div className="tiles quick-tiles">
         <SmartWorkoutCard onStart={(title, list) => clockIn(title, withSuggested(list))} />
         <IntervalTile />
-        <CameraCoachTile />
         <button className="tile" data-tour="log-activity" onClick={() => setLibrary("log")}>
           <div className="icon-tile" style={{ background: "var(--orange)" }}>
             <Flame size={18} />
@@ -716,6 +752,12 @@ export function Train() {
       <WorkoutCalendar />
       <ProgressLinks onStrength={() => setTool({ kind: "strength" })} />
 
+      <div className="section-header today-section">{t("More tools")}</div>
+      <div className="group" data-testid="more-tools">
+        <CameraCoachRow />
+        <BuddiesRow />
+      </div>
+
       <BlockFeedbackSheet day={feedbackDay} onClose={() => setFeedbackDay(null)} />
       {justFinished && (
         <div className="card done-card" style={{ marginTop: 12 }}>
@@ -741,7 +783,7 @@ export function Train() {
                 <div className="row-main">
                   <div className="row-title">{exName(r.name)}</div>
                   <div className="row-sub">
-                    {r.weightKg} kg × {r.reps} · {t("est. 1-rep max {kg} kg", { kg: round(r.e1rm) })}
+                    {fmtW(r.weightKg)} × {r.reps} · {t("est. 1-rep max {w}", { w: fmtW(r.e1rm) })}
                   </div>
                 </div>
               </div>
@@ -807,7 +849,7 @@ export function Train() {
         open={library !== null}
         onClose={() => setLibrary(null)}
         onPick={library === "browse" ? undefined : onPick}
-        pickLabel={library === "log" ? t("Log activity") : t("Clock in with this")}
+        pickLabel={library === "log" ? t("Log activity") : t("Start with this")}
       />
     </div>
   );
@@ -840,10 +882,10 @@ function LiftHistory({
     if (kg == null) return null;
     return (
       <div className="lift-history" data-testid="starter-weight">
-        {t("First time? Start around {kg} kg and stop with 2–3 reps to spare.", { kg })}{" "}
+        {t("First time? Start around {w} and stop with 2–3 reps to spare.", { w: fmtW(kg) })}{" "}
         {empty && (
           <button className="btn small tinted" style={{ marginTop: 8 }} onClick={() => onUse(kg)}>
-            {t("Use {kg} kg", { kg })}
+            {t("Use {w}", { w: fmtW(kg) })}
           </button>
         )}
       </div>
@@ -853,7 +895,7 @@ function LiftHistory({
   const top = Math.max(...last.sets.map((x) => x.weightKg));
   return (
     <div className="lift-history">
-      {t("Last time")}: {top} kg × {last.sets.filter((x) => x.weightKg === top).map((x) => x.reps).join(", ")}
+      {t("Last time")}: {fmtW(top)} × {last.sets.filter((x) => x.weightKg === top).map((x) => x.reps).join(", ")}
       {next && <div className="lift-next">↗ {next.text}</div>}
     </div>
   );
@@ -901,7 +943,7 @@ function SetRow({
       >
         {badge}
       </button>
-      <NumberInput className="num-input" style={{ width: "100%" }} value={set.weightKg} max={1000} emptyValue={0} placeholder="0" aria-label={t("Set {n} weight", { n: index + 1 })} onChange={(v) => onChange({ ...set, weightKg: v })} />
+      <NumberInput className="num-input" style={{ width: "100%" }} value={wNum(set.weightKg)} max={2000} emptyValue={0} placeholder="0" aria-label={t("Set {n} weight", { n: index + 1 })} onChange={(v) => onChange({ ...set, weightKg: fromUnit(v) })} />
       <NumberInput className="num-input" style={{ width: "100%" }} integer value={set.reps} max={1000} emptyValue={0} placeholder="0" aria-label={t("Set {n} reps", { n: index + 1 })} onChange={(v) => onChange({ ...set, reps: v })} />
       {showRpe && (
       <select

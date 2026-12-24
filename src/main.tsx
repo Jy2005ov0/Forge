@@ -33,7 +33,7 @@ hydrate()
   .catch(() => {})
   .finally(() => {
   // Before the first frame, so a "Dark" choice never flashes light.
-  applyLook(getState().look);
+  applyLook();
   applyTheme(getState().theme);
   document.documentElement.lang = getState().language === "zh" ? "zh-CN" : getState().language === "ms" ? "ms-MY" : "en";
   startNativeServices();

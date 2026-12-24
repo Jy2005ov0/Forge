@@ -81,7 +81,7 @@ export function PhotoPicker({ id, name, photo, onChange }: { id: string; name: s
 
 export function switchTo(id: string, name: string) {
   if (getState().activeSessionId) {
-    showToast(t("Clock out of the current workout first"));
+    showToast(t("Finish the current workout first"));
     return false;
   }
   actions.switchPerson(id);
@@ -135,7 +135,7 @@ export function PeopleList({ onSwitched }: { onSwitched?: () => void }) {
       <button
         className="row with-icon"
         onClick={() => {
-          if (getState().activeSessionId) return void showToast(t("Clock out of the current workout first"));
+          if (getState().activeSessionId) return void showToast(t("Finish the current workout first"));
           actions.addPerson();
         }}
       >

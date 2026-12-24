@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Camera, Check, Film, ScanEye, SwitchCamera } from "lucide-react";
+import { Camera, Check, ChevronRight, Film, ScanEye, SwitchCamera } from "lucide-react";
 import { t, useLanguage } from "../i18n";
 import { EXERCISE_BY_NAME } from "../data/exercises";
 import { kcalFor } from "../lib/fitness";
@@ -18,19 +18,21 @@ interface DoneSet {
 }
 
 /** Train tab tile that opens the camera coach. */
-export function CameraCoachTile() {
+/** A row in Train's "More tools". */
+export function CameraCoachRow() {
   useLanguage();
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button className="tile" onClick={() => setOpen(true)} data-testid="camera-coach">
+      <button className="row with-icon" onClick={() => setOpen(true)} data-testid="camera-coach">
         <div className="icon-tile" style={{ background: "var(--purple)" }}>
-          <ScanEye size={18} />
+          <ScanEye size={17} />
         </div>
-        <div>
-          <div className="tile-title">{t("Camera coach")}</div>
-          <div className="tile-sub">{t("Counts reps, checks form")}</div>
+        <div className="row-main">
+          <div className="row-title">{t("Camera coach")}</div>
+          <div className="row-sub">{t("Counts reps, checks form")}</div>
         </div>
+        <ChevronRight size={16} className="chev" />
       </button>
       {open && <CameraCoachSheet onClose={() => setOpen(false)} />}
     </>

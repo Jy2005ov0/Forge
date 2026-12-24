@@ -20,7 +20,6 @@ export const CYCLE: AreaDict = {
     "Optional. See your cycle phase with training and food tips, and get a reminder before your period. You can change this in Profile.": "Pilihan. Lihat fasa kitaran anda dengan tip latihan dan makanan, serta dapatkan peringatan sebelum haid. Anda boleh mengubahnya dalam Profil.",
     // People (family members)
     "No name": "Tiada nama",
-    "Clock out of the current workout first": "Daftar keluar daripada latihan semasa dahulu",
     "Now using Forge as {name}": "Kini menggunakan Forge sebagai {name}",
     People: "Ahli",
     "Using the app now": "Sedang menggunakan aplikasi",
@@ -130,7 +129,6 @@ export const CYCLE: AreaDict = {
     "Optional. See your cycle phase with training and food tips, and get a reminder before your period. You can change this in Profile.": "可选。查看你的周期阶段及训练和饮食建议，并在经期前收到提醒。你可以在个人资料中更改。",
     // People (family members)
     "No name": "未命名",
-    "Clock out of the current workout first": "请先结束当前训练",
     "Now using Forge as {name}": "现在以 {name} 的身份使用 Forge",
     People: "成员",
     "Using the app now": "正在使用",

@@ -1,7 +1,6 @@
 import { CelebrationHost } from "./components/Celebrate";
 import { Activity, Suspense, lazy, startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { CalendarCheck, Dumbbell, Flame, Search, UserRound } from "lucide-react";
-import { IntroGuide } from "./components/IntroGuide";
 import { BodyCheckSheet } from "./components/BodyCheckSheet";
 import { useTabSwipe } from "./lib/useTabSwipe";
 import { BarcodeSheet } from "./components/BarcodeSheet";
@@ -10,9 +9,8 @@ import { CustomFoodSheet } from "./components/MealBuilder";
 import { ProgressSheet } from "./components/ProgressSheet";
 import { t, useLanguage } from "./i18n";
 import type { Food } from "./lib/types";
-import { HelpButton, HelpSheet, Tour, type Guide } from "./components/Tour";
+import { HelpButton, Tour, type Guide } from "./components/Tour";
 import { GUIDES } from "./components/guides";
-import { noteTabVisit, onTipShow } from "./components/TabTip";
 import { ToastHost, hideToast } from "./components/ui";
 import { applyLook, applyTheme, onBackButton } from "./lib/platform";
 import { actions, useStore } from "./lib/store";
@@ -37,7 +35,6 @@ const TABS: { id: Tab; label: string; Icon: typeof Flame }[] = [
 
 export default function App() {
   const onboarded = useStore((s) => s.profile.onboarded);
-  const introDone = useStore((s) => s.introDone);
   const theme = useStore((s) => s.theme);
   const textSize = useStore((s) => s.textSize);
   // Larger text scales the whole interface, so layouts reflow instead of clipping.
@@ -46,25 +43,19 @@ export default function App() {
     else document.documentElement.dataset.text = textSize;
   }, [textSize]);
 
-  const look = useStore((s) => s.look);
   // Apply the look and the appearance setting, and keep "System" in step if the phone switches mode.
   useEffect(() => {
-    applyLook(look);
+    applyLook();
     applyTheme(theme);
     if (theme !== "system") return;
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
     const onChange = () => applyTheme("system");
     mq.addEventListener("change", onChange);
     return () => mq.removeEventListener("change", onChange);
-  }, [theme, look]);
+  }, [theme]);
 
   const live = useStore((s) => !!s.activeSessionId);
   const [tab, setTab] = useState<Tab>("today");
-  // Each launch counts once towards a tab tip's three showings.
-  // Tips count launches once set up (the welcome pages and setup are not visits).
-  useEffect(() => {
-    if (onboarded) noteTabVisit(tab);
-  }, [tab, onboarded]);
   const [sheet, setSheet] = useState<SheetKind>(null);
   const [found, setFound] = useState<Food | null>(null);
   const [newFood, setNewFood] = useState(false);
@@ -75,13 +66,11 @@ export default function App() {
   }, [lang]);
   // The guide showing (the quick tour after onboarding, or one picked from the ? menu).
   const [guide, setGuide] = useState<Guide | null>(null);
-  onTipShow((id) => setGuide(GUIDES.find((g) => g.id === id) ?? GUIDES[0]));
   const tour = guide !== null;
   const setTour = (on: boolean) => setGuide(on ? GUIDES[0] : null);
-  const [help, setHelp] = useState(false);
   const canCycle = useStore((s) => s.profile.sex === "female");
 
-  // No long tour after setting up: each tab offers its own short guide the first time it's opened (TabTip).
+  // No long tour after setting up: the ? button starts the one-minute tour whenever it's wanted.
   const closeTour = () => {
     const quick = guide?.id === "quick";
     setTour(false);
@@ -172,8 +161,7 @@ export default function App() {
     [],
   );
 
-  // First launch: the step-by-step guide (with Skip), then setting up a profile. No sign-up needed.
-  if (!onboarded && !introDone) return <IntroGuide onDone={actions.finishIntro} />;
+  // First launch: straight to setting up a profile. No sign-up needed.
   if (!onboarded)
     return (
       <>
@@ -234,17 +222,7 @@ export default function App() {
         </div>
       </nav>
 
-      <HelpButton onClick={() => setHelp(true)} />
-      <HelpSheet
-        open={help}
-        onClose={() => setHelp(false)}
-        showCycle={canCycle}
-        onPick={(g) => {
-          setHelp(false);
-          // Let the sheet slide away before the guide takes over.
-          setTimeout(() => setGuide(g), 250);
-        }}
-      />
+      <HelpButton onClick={() => setGuide(GUIDES[0])} />
       <BodyCheckSheet open={sheet === "bodyCheck"} onClose={closeSheet} />
       <BarcodeSheet
         open={sheet === "barcode"}

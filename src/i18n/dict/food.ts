@@ -37,7 +37,6 @@ export const FOOD: AreaDict = {
     "Removed {name}": "{name} dibuang",
     Undo: "Buat asal",
     "{n}-day logging streak": "Rekod {n} hari berturut-turut",
-    "{title} · clocked in": "{title} · sedang berjalan",
     "kcal over": "kcal lebih",
     "kcal left": "kcal lagi",
     Eaten: "Dimakan",
@@ -65,7 +64,6 @@ export const FOOD: AreaDict = {
     "Remove {name}": "Buang {name}",
     Workouts: "Senaman",
     Open: "Buka",
-    "Clock in": "Mula",
     "No workouts today": "Tiada senaman hari ini",
     "in progress": "sedang berjalan",
 
@@ -239,7 +237,6 @@ export const FOOD: AreaDict = {
     "Removed {name}": "已移除 {name}",
     Undo: "撤销",
     "{n}-day logging streak": "已连续记录 {n} 天",
-    "{title} · clocked in": "{title} · 进行中",
     "kcal over": "kcal 超出",
     "kcal left": "kcal 剩余",
     Eaten: "已摄入",
@@ -267,7 +264,6 @@ export const FOOD: AreaDict = {
     "Remove {name}": "移除 {name}",
     Workouts: "训练",
     Open: "打开",
-    "Clock in": "开始",
     "No workouts today": "今天没有训练",
     "in progress": "进行中",
 

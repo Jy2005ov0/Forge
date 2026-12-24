@@ -106,11 +106,13 @@ export function goalFit(def: GoalDef, p: Pick<Profile, "weightKg" | "heightCm" |
   return { days: def.days, ok: true };
 }
 
-/** The lengths to pick from: 30, 60 and 90 days, and the one worked out for this person. */
+/** The lengths to pick from: the one worked out for this person, then up to two slower, easier ones.
+ *  Shorter ones aren't offered: they'd be too fast (the sheet says so in one line). */
 export function lengthChoices(def: GoalDef, fit: GoalFit): { days: number; realistic: boolean }[] {
   if (!def.cut) return [{ days: def.days, realistic: true }];
-  // Your own pace first, then the round lengths (longer ones are easier; shorter ones too fast).
-  return [fit.days, ...[30, 60, 90].filter((d) => d !== fit.days)].map((days) => ({ days, realistic: days >= fit.days }));
+  const slower = [30, 60, 90, 120, 150, 180].filter((d) => d > fit.days + 6).slice(0, 2);
+  if (!slower.length && fit.days + 30 <= MAX_DAYS) slower.push(fit.days + 30);
+  return [fit.days, ...slower].map((days) => ({ days, realistic: true }));
 }
 
 // ── The workouts ──
@@ -147,6 +149,8 @@ export interface GoalWorkout {
   /** A test of the best so far: finishing it updates the best. */
   test?: boolean;
   exercises: SessionExercise[];
+  /** How the workout reads in a list, when that's clearer than its exercises (run-walk): label, its values, amount. */
+  rows?: [string, Record<string, string | number>, string, Record<string, string | number>][];
 }
 
 // Run-walk weeks: minutes running, minutes walking, and how many times.
@@ -213,13 +217,21 @@ export function goalWorkout(def: GoalDef, st: Pick<GoalState, "days" | "best">, 
     }
     case "run5k": {
       const [run, walk, times] = RUN_WEEKS[Math.min(RUN_WEEKS.length - 1, week - 1)];
-      if (last) return { title: "5 km run", note: ["Run 5 km at an easy pace. Walking a bit is fine."], test: true, exercises: [cardio("Walking, brisk (6.4 km/h)", 5), cardio("Jogging (8 km/h)", 38)] };
+      const warm: [string, Record<string, string | number>, string, Record<string, string | number>] = ["Warm-up walk", {}, "{n} min", { n: 5 }];
+      if (last)
+        return {
+          title: "5 km run",
+          test: true,
+          exercises: [cardio("Walking, brisk (6.4 km/h)", 5), cardio("Jogging (8 km/h)", 38)],
+          rows: [warm, ["Run 5 km at an easy pace. Walking a bit is fine.", {}, "~{n} min", { n: 38 }]],
+        };
       const ex = [cardio("Walking, brisk (6.4 km/h)", 5), cardio("Jogging, slow (6.4 km/h)", run * times)];
       if (walk) ex.push(cardio("Walking, moderate (5 km/h)", walk * times));
+      const total = Math.round((run + walk) * times);
       return {
         title: "Run-walk",
-        note: walk ? ["Run {run} min, walk {walk} min, {times} times", { run, walk, times }] : ["Run {run} min without stopping", { run }],
         exercises: ex,
+        rows: [warm, walk ? ["Run {run} min, walk {walk} min, {times} times", { run, walk, times }, "{n} min", { n: total }] : ["Run {run} min without stopping", { run }, "{n} min", { n: run }]],
       };
     }
     case "glutes": {

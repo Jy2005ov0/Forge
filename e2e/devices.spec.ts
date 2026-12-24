@@ -74,7 +74,7 @@ test("Watch & band: train with live heart rate from a band, and sync a Xiaomi ba
   await tab(page, "Train");
   await expect(page.getByTestId("live-heart")).toContainText("165");
   await expect(page.getByTestId("live-heart")).toContainText("Zone 4");
-  await page.getByRole("button", { name: "Clock out" }).click();
+  await page.getByRole("button", { name: "Finish", exact: true }).click();
   await top(page).getByRole("button", { name: "Finish workout" }).click();
   await expect.poll(async () => (await stored(page)).sessions[0]?.hr?.max).toBe(165);
   // After a block or program the app may ask how it went; close anything left open.

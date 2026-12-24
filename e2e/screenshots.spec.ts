@@ -172,13 +172,9 @@ for (const set of SETS) {
       await pg.clock.resume();
       await pg.route("https://world.openfoodfacts.org/**", (r) => r.fulfill({ json: { products: [] } }));
       await pg.route("https://world.openfoodfacts.org/api/v2/product/**", (r) => r.fulfill({ json: MILO }));
-      if (tipsOff) await closeTips(pg);
       await pg.goto("/");
       return pg;
     };
-    // The one-time "New here?" tab tips are shown in one shot, then closed wherever they appear.
-    let tipsOff = false;
-    const closeTips = (pg: Page) => pg.addLocatorHandler(pg.locator(".page.current").getByTestId("tab-tip"), (tip) => tip.getByTestId("tab-tip-close").click());
     let page = await open();
     let n = 0;
     const shot = async (name: string, settle = 900) => {
@@ -196,8 +192,6 @@ for (const set of SETS) {
     // First launch
     const PROFILE_PHOTO = await profilePhoto(page);
     seedPhoto = `data:image/jpeg;base64,${PROFILE_PHOTO.toString("base64")}`;
-    await shot("intro-guide");
-    await page.getByRole("button", { name: "Skip" }).click();
     await shot("onboarding-start");
     await page.getByLabel("Profile photo", { exact: true }).setInputFiles({ name: "me.jpg", mimeType: "image/jpeg", buffer: PROFILE_PHOTO });
     await page.getByLabel("Name").filter({ visible: true }).fill("Aisyah");
@@ -209,22 +203,13 @@ for (const set of SETS) {
     await page.getByRole("button", { name: "Continue" }).click();
     await shot("onboarding-goal");
     await finishOnboarding(page);
-    // No long tour after setting up: a tip offers a short guide to the tab instead.
-    await page.locator(".page.current").getByTestId("tab-tip").getByRole("button", { name: "Show me" }).click();
+    // No long tour after setting up: the ? button starts the quick tour.
+    await page.getByRole("button", { name: "How to use the app" }).click();
     await page.getByRole("dialog").getByRole("button", { name: /Show me|Next/ }).click();
     // Let the highlight glide and the card slide into place.
     await page.waitForTimeout(1200);
     await shot("guided-tour");
     await page.getByRole("button", { name: "Skip" }).click();
-    tipsOff = true;
-    await closeTips(page);
-    // The ? button steps aside while the page is scrolled down.
-    await expect(async () => {
-      await page.evaluate(() => window.scrollTo(0, 0));
-      await expect(page.locator(".help-btn")).not.toHaveClass(/away/, { timeout: 500 });
-    }).toPass();
-    await page.getByRole("button", { name: "How to use the app" }).click();
-    await shot("guides-menu");
 
     // A real day
     await page.context().close();
@@ -246,8 +231,8 @@ for (const set of SETS) {
     await ideas.getByRole("button", { name: "Meal idea settings" }).click();
     await shot("meal-ideas-settings");
     await closeSheet();
-    await page.getByRole("button", { name: /Weekly report/ }).click();
-    await shot("weekly-report");
+    await page.getByTestId("your-week").filter({ visible: true }).click();
+    await shot("your-week");
     await closeSheet();
 
     // Water: one cup, caught as it drains.
@@ -293,7 +278,8 @@ for (const set of SETS) {
 
     // Progress and water
     await page.getByRole("button", { name: /^Add \d+ ml of water$/ }).click();
-    await page.getByRole("button", { name: /^Progress Weight, water and streaks$/ }).click();
+    await page.getByTestId("your-week").filter({ visible: true }).click();
+    await page.getByTestId("open-progress").click();
     await shot("progress-weight");
     await page.locator(".sheet-body").evaluate((el) => el.scrollTo(0, 640));
     await shot("progress-water");
@@ -355,7 +341,7 @@ for (const set of SETS) {
     await sheet().getByRole("button", { name: "Close", exact: true }).click();
     await expect(page.getByRole("dialog")).toHaveCount(1);
     await closeSheet();
-    await page.getByRole("button", { name: /Clock in & start/ }).click();
+    await page.getByRole("button", { name: /^Start( (?!workout)|$)/ }).click();
     const bench = page.locator(".card:visible", { hasText: "Barbell bench press" }).first();
     // Last week was 40 kg × 10 on every set, so the app pre-fills 42.5 kg — set 1 is a new record.
     await bench.getByLabel("Set 1 reps").filter({ visible: true }).fill("10");
@@ -374,8 +360,8 @@ for (const set of SETS) {
     await page.getByRole("timer", { name: "Rest timer" }).getByRole("button", { name: "Skip" }).click();
     await page.clock.setSystemTime(new Date(LUNCHTIME.getTime() + 38 * 60000));
     await expect(page.locator(".toast")).toHaveCount(0, { timeout: 15_000 });
-    await page.getByRole("button", { name: "Clock out" }).click();
-    await shot("clock-out");
+    await page.getByRole("button", { name: "Finish", exact: true }).click();
+    await shot("workout-summary");
     await page.getByRole("button", { name: "Finish workout" }).click();
     // Fewer than half the planned sets: a second tap saves it anyway.
     if (await page.getByTestId("finish-warning").count()) await page.getByRole("button", { name: "Finish workout" }).click();
@@ -428,8 +414,6 @@ for (const set of SETS) {
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.getByRole("tab", { name: "Nutrition" }).click();
     await shot("nutrition-plan");
-    await page.evaluate(() => window.scrollTo(0, 1500));
-    await shot("sample-day");
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.getByRole("tab", { name: "Meal planner" }).click();
     await shot("meal-planner");

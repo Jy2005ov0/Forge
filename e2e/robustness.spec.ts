@@ -101,7 +101,7 @@ async function closeTop(page: Page, way: CloseWay) {
 /** Every sheet in the app, reached from a fresh start on the right tab. */
 const SHEETS: { name: string; open: (page: Page) => Promise<void> }[] = [
   { name: "Body check", open: async (p) => p.locator('[data-tour="body-check"]').first().click() },
-  { name: "Progress", open: async (p) => p.locator(".progress-link").first().click() },
+  { name: "Progress", open: async (p) => { await p.getByTestId("your-week").filter({ visible: true }).click(); await p.getByTestId("open-progress").click(); } },
   { name: "Cup size", open: async (p) => p.locator(".water-cup").click() },
   { name: "Period calendar", open: async (p) => p.getByTestId("period-calendar-btn").filter({ visible: true }).click() },
   { name: "Switch person", open: async (p) => p.getByRole("button", { name: "Switch person" }).click() },
@@ -286,7 +286,7 @@ for (const language of ["ms", "zh"] as const) {
     };
     await audit(page, "Today", issues);
     await sheet("Body check", () => page.locator('[data-tour="body-check"]').first().click());
-    await sheet("Progress", () => page.locator(".progress-link").first().click());
+    await sheet("Progress", async () => { await page.getByTestId("your-week").filter({ visible: true }).click(); await page.getByTestId("open-progress").click(); });
     await sheet("Cup size", () => page.locator(".water-cup").click());
     await sheet("Period calendar", () => page.getByTestId("period-calendar-btn").filter({ visible: true }).click());
     await sheet("Edit a logged food", async () => { await openMeal(page); await page.locator(".log-edit").first().click(); });
@@ -300,7 +300,8 @@ for (const language of ["ms", "zh"] as const) {
     await tab(page, 2);
     await audit(page, "Train", issues);
     await sheet("Exercise library", () => page.locator('[data-tour="log-activity"]').click());
-    await sheet("Camera coach", () => page.getByTestId("camera-coach").click());
+    await sheet("Camera coach", () => page.getByTestId("camera-coach").filter({ visible: true }).click());
+    await sheet("Workout buddies", () => page.getByTestId("buddies-row").filter({ visible: true }).click());
     await page.locator('[data-tour="log-activity"]').click();
     await page.getByRole("dialog").locator(".row:visible").first().click();
     await audit(page, "Exercise page", issues);
@@ -314,7 +315,6 @@ for (const language of ["ms", "zh"] as const) {
     await sheet("Settings", () => openSettings(page));
     await openSettings(page);
     await sheet("Watch & band", () => page.getByTestId("devices-row").click());
-    await sheet("Workout buddies", () => page.getByTestId("buddies-row").click());
     for (const y of [900, 1800, 2700, 3600]) {
       await page.evaluate((top) => window.scrollTo(0, top), y);
       await audit(page, `Profile · ${y}px down`, issues);

@@ -1,3 +1,4 @@
+import { setLiftUnitNow } from "./units";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import type { SplitId } from "./fitness";
 import type { ProgramState } from "./programs";
@@ -31,7 +32,7 @@ export interface AppState {
   introDone: boolean;
   /** Appearance: follow the phone, or always light / dark. */
   theme: "system" | "light" | "dark";
-  /** Forge's look: Volt (lime on ink) or Ember (orange on charcoal). */
+  /** Forge's look: Volt (lime on ink). Older backups may still say "ember"; it's ignored. */
   look: "volt" | "ember";
   /** App language. */
   language: "en" | "ms" | "zh";
@@ -76,6 +77,10 @@ export interface AppState {
   buddyId?: string;
   /** Text size for easier reading (shared by everyone on the phone). */
   textSize: "normal" | "large" | "xlarge";
+  /** Lifting weights shown in kilograms or pounds (stored in kg either way). */
+  liftUnit: "kg" | "lb";
+  /** The day Forge was first opened on this phone (tab intros show only in the first week). */
+  firstUsed?: string;
   /** IDs of deleted entries, so a delete on one device isn't undone by another during sync. */
   deleted: string[];
   /** When each field last changed on this device; sync keeps the newer side field by field. */
@@ -93,7 +98,7 @@ export interface AppState {
 }
 
 /** Settings shared by everyone on the phone; everything else is per person. */
-export const SHARED_KEYS = ["theme", "look", "language", "introDone", "tourDone", "tipsSeen", "tipShows", "textSize"] as const;
+export const SHARED_KEYS = ["theme", "look", "language", "introDone", "tourDone", "tipsSeen", "tipShows", "textSize", "firstUsed"] as const;
 const HOUSEHOLD_KEYS = ["personId", "people", "removedPeople", "returnTo"] as const;
 type SharedKey = (typeof SHARED_KEYS)[number] | (typeof HOUSEHOLD_KEYS)[number];
 export type PersonData = Omit<AppState, SharedKey>;
@@ -201,6 +206,7 @@ const initial: AppState = {
   devices: { health: false },
   buddies: [],
   textSize: "normal",
+  liftUnit: "kg",
   deleted: [],
   stamps: {},
   personId: "me",
@@ -236,6 +242,8 @@ function load(): AppState {
 }
 
 let state: AppState = load();
+setLiftUnitNow(state.liftUnit);
+if (!state.firstUsed) state = { ...state, firstUsed: todayKey() };
 const listeners = new Set<() => void>();
 
 export function getState() {
@@ -279,7 +287,9 @@ if (typeof window !== "undefined") {
 }
 
 function commit(next: AppState) {
-  state = next;
+  // Remember the first day on this phone, whatever replaced the state (setup, a restored backup).
+  state = next.firstUsed ? next : { ...next, firstUsed: todayKey() };
+  setLiftUnitNow(next.liftUnit);
   if (saveTimer === undefined) saveTimer = setTimeout(flushSave, 400);
   listeners.forEach((l) => l());
 }
@@ -305,6 +315,14 @@ export function subscribe(listener: () => void) {
   return () => {
     listeners.delete(listener);
   };
+}
+
+/** True during someone's first week with Forge, when the short intro under each tab title helps. */
+export function useFirstWeek() {
+  const first = useStore((s) => s.firstUsed);
+  const today = useTodayKey();
+  if (!first) return true;
+  return (new Date(today + "T12:00:00").getTime() - new Date(first + "T12:00:00").getTime()) / 86_400_000 < 7;
 }
 
 export function useStore<T>(selector: (s: AppState) => T): T {
@@ -334,6 +352,8 @@ export function useTodayKey() {
   const [key, setKey] = useState(todayKey);
   useEffect(() => {
     const check = () => setKey(todayKey());
+    // A screen kept in the background can come back on a later day: catch up straight away.
+    check();
     const timer = setInterval(check, 60_000);
     document.addEventListener("visibilitychange", check);
     window.addEventListener("focus", check);
@@ -671,6 +691,9 @@ export const actions = {
   setTextSize(textSize: AppState["textSize"]) {
     setState({ textSize });
   },
+  setLiftUnit(liftUnit: AppState["liftUnit"]) {
+    setState({ liftUnit });
+  },
 
   setReminders(r: Partial<Reminders>) {
     setState((s) => ({ reminders: { ...s.reminders, ...r } }));
@@ -700,9 +723,6 @@ export const actions = {
   },
   setDevices(d: Partial<Devices>) {
     setState((s) => ({ devices: { ...s.devices, ...d } }));
-  },
-  setLook(look: AppState["look"]) {
-    setState({ look });
   },
   finishIntro() {
     setState({ introDone: true });

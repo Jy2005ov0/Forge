@@ -86,8 +86,8 @@ test("Workout buddies: add a friend from their code, cheer them, and keep the ne
   await page.evaluate(() => Object.defineProperty(navigator, "share", { value: undefined }));
   const code = (card: object) => `FORGE-BUDDY:${Buffer.from(JSON.stringify(card)).toString("base64url")}`;
   const aisyah = { v: 1, id: "friend-1", name: "Aisyah", at: Date.now() - 86400000, weekStreak: 3, logStreak: 5, weekWorkouts: 4, weekMinutes: 190, cardio: 80, last: { title: "Legs", date: dayKey(-1) } };
-  await tab(page, "Profile");
-  await page.getByTestId("buddies-row").click();
+  await tab(page, "Train");
+  await page.getByTestId("buddies-row").filter({ visible: true }).click();
   const sheet = top(page);
   // My own code is copied to share.
   await sheet.getByTestId("share-buddy-code").click();

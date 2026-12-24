@@ -1,3 +1,4 @@
+import { fmtW, liftUnit, wNum } from "../lib/units";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronRight, Dumbbell, Flame, Trophy } from "lucide-react";
 import { t, useLanguage } from "../i18n";
@@ -27,7 +28,7 @@ export function LiftingProfileCard() {
         </span>
         <div className="row-main">
           <div className="row-title">{t("No workouts yet")}</div>
-          <div className="row-sub wrap">{t("Your workouts, hours, kg lifted and week streak start adding up after your first session.")}</div>
+          <div className="row-sub wrap">{t("Your workouts, hours, weight lifted and week streak start adding up after your first session.")}</div>
         </div>
       </div>
     );
@@ -44,8 +45,8 @@ export function LiftingProfileCard() {
             <span className="stat-label">{t("Hours")}</span>
           </div>
           <div>
-            <span className="stat-value tabular">{big(s.tonnage)}</span>
-            <span className="stat-label">{t("kg lifted")}</span>
+            <span className="stat-value tabular">{big(wNum(s.tonnage))}</span>
+            <span className="stat-label">{t("{unit} lifted", { unit: liftUnit() })}</span>
           </div>
           <div>
             <span className="stat-value tabular">
@@ -83,11 +84,11 @@ export function LiftingProfileCard() {
                 <div className="row-main">
                   <div className="row-title">{exName(b.name)}</div>
                   <div className="row-sub">
-                    {b.weightKg} kg × {b.reps} · {b.date}
+                    {fmtW(b.weightKg)} × {b.reps} · {b.date}
                   </div>
                 </div>
                 <div className="row-value tabular">
-                  ≈{Math.round(b.e1rm)} kg
+                  ≈{fmtW(Math.round(b.e1rm))}
                   <div className="row-sub">{t("1-rep max")}</div>
                 </div>
               </div>
