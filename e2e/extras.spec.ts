@@ -218,7 +218,9 @@ test("Training tools: plates, 1-rep max, a superset routine with warm-ups, stren
   await expect(page.locator(".superset-tag")).toHaveCount(2);
   const first = page.locator(".card:visible", { has: page.locator(".superset-tag") }).first();
   await first.getByLabel("Set 1 weight").filter({ visible: true }).fill("30");
-  await first.getByRole("button", { name: "Add 2 warm-up sets" }).click();
+  // Warm-ups are in the exercise's ⋯ menu.
+  await first.getByTestId("exercise-more").click();
+  await page.getByRole("dialog").last().getByRole("button", { name: "Add 2 warm-up sets" }).click();
   await expect(first.locator(".set-grid").getByText("W", { exact: true }).filter({ visible: true })).toHaveCount(2);
   await first.getByRole("button", { name: "Mark set done" }).nth(2).click();
   await expect(page.getByRole("status").filter({ hasText: /Superset: on to/ })).toBeVisible();

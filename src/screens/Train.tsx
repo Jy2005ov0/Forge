@@ -6,7 +6,7 @@ import { LiveHeart } from "../components/Devices";
 import { HeartWeekCard, WorkoutDetailSheet } from "../components/HeartZones";
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Calculator, Check, ChevronRight, Clock, Dumbbell, Flame, Footprints, History, LogIn, LogOut, Play, Plus, Share, Timer, Trash2, Trophy, Weight } from "lucide-react";
+import { Calculator, Check, ChevronRight, Clock, Dumbbell, Flame, Footprints, History, ListChecks, LogIn, LogOut, MoreHorizontal, NotebookPen, Play, Plus, Share, Timer, Trash2, Trophy, Weight } from "lucide-react";
 import { locale, t, useLanguage } from "../i18n";
 import { exName, useExerciseNames } from "../i18n/exercises";
 import { CycleTrainingCard } from "../components/CycleCare";
@@ -28,6 +28,7 @@ import { getRest, onRest, setRestTimer } from "../lib/setDone";
 import { e1rm, isNewRecord, lastPerformance, personalRecords, recordTimeline, sessionRecords, starterWeight, suggestNext, withStartWeights } from "../lib/records";
 import { RecordsTimelineSheet, celebrateRecord } from "../components/Celebrate";
 import { ExerciseDetailSheet, ExerciseLibrary } from "../components/ExerciseLibrary";
+import { ExerciseMenu, ExerciseNoteSheet, WorkoutSwapSheet } from "../components/WorkoutTools";
 import { GymToolsSheet, ProgressLinks, RoutinesSection, RunTracker, StrengthSheet, WorkoutCalendar, runSummary, sessionFromRoutine } from "../components/TrainExtras";
 import { warmupSets } from "../lib/lifting";
 import { Empty, NumberInput, SPRING, Sheet, Stepper, haptic, showToast, useNow } from "../components/ui";
@@ -130,6 +131,13 @@ export function Train() {
     ? (customExercises.find((e) => e.id === howTo.exerciseId || e.name === howTo.name) ??
       EXERCISE_BY_NAME.get(howTo.name) ?? { id: howTo.exerciseId, name: howTo.name, kind: howTo.kind, category: howTo.kind === "cardio" ? "Cardio" : "Strength", met: howTo.met } as Exercise)
     : null;
+  // Mid-workout tools: the ⋯ menu, a note, a swap, and a finished exercise opened again.
+  const [menuEx, setMenuEx] = useState<SessionExercise | null>(null);
+  const [noteEx, setNoteEx] = useState<SessionExercise | null>(null);
+  const [swapEx, setSwapEx] = useState<SessionExercise | null>(null);
+  const [openEx, setOpenEx] = useState<string | null>(null);
+  const [swiping, setSwiping] = useState<string | null>(null);
+  const exerciseNotes = useStore((s) => s.exerciseNotes ?? {});
   const [feedbackDay, setFeedbackDay] = useState<{ template: string; title: string } | null>(null);
   const program = useStore((s) => s.program);
   const [tool, setTool] = useState<{ kind: "gym" | "run" | "strength"; kg?: number } | null>(null);
@@ -168,6 +176,31 @@ export function Train() {
   const updateEx = (exId: string, fn: (e: SessionExercise) => SessionExercise) =>
     update((s) => ({ ...s, exercises: s.exercises.map((e) => (e.id === exId ? fn(e) : e)) }));
 
+  /** Take an exercise out of the workout, with Undo. */
+  const removeEx = (ex: SessionExercise) => {
+    if (!active) return;
+    const at = active.exercises.findIndex((e) => e.id === ex.id);
+    update((s) => ({ ...s, exercises: s.exercises.filter((e) => e.id !== ex.id) }));
+    haptic();
+    showToast(t("Removed {name}", { name: exName(ex.name) }), {
+      label: t("Undo"),
+      run: () => update((s) => (s.exercises.some((e) => e.id === ex.id) ? s : { ...s, exercises: [...s.exercises.slice(0, at), ex, ...s.exercises.slice(at)] })),
+    });
+  };
+  /** Swap to another exercise: the sets not done yet move to it; the ones done stay with the first. */
+  const swapTo = (ex: SessionExercise, name: string) => {
+    const next = EXERCISE_BY_NAME.get(name);
+    if (!next) return;
+    const done = (ex.sets ?? []).filter((x) => x.done);
+    const todo = (ex.sets ?? []).filter((x) => !x.done).map((x) => ({ ...x, weightKg: 0 }));
+    const moved: SessionExercise = { ...toSessionExercise(next), sets: todo.length ? todo : [{ reps: 10, weightKg: 0, done: false }], targetReps: ex.targetReps, restSec: ex.restSec, group: ex.group };
+    update((s) => ({
+      ...s,
+      exercises: s.exercises.flatMap((e) => (e.id !== ex.id ? [e] : done.length ? [{ ...e, sets: done }, moved] : [moved])),
+    }));
+    showToast(t("Swapped to {name}", { name: exName(name) }));
+  };
+
   const onPick = (ex: Exercise, minutes?: number) => {
     if (library === "log") {
       // Log an activity done earlier without clocking in.
@@ -197,16 +230,25 @@ export function Train() {
     const minutes = sessionMinutes(active, now);
     const kcal = sessionKcal(active, profile.weightKg, now);
     const doneSets = active.exercises.reduce((a, e) => a + (e.sets ?? []).filter((x) => x.done).length, 0);
+    // Working sets (not warm-ups) done and planned, for the stats and the bar at the bottom.
+    const work = active.exercises.flatMap((e) => (e.kind === "strength" ? (e.sets ?? []).filter((x) => !x.warmup) : []));
+    const workTotal = work.length;
+    const workDone = work.filter((x) => x.done).length;
+    const repsDone = work.filter((x) => x.done).reduce((a, x) => a + x.reps, 0);
+    // A bodyweight workout counts reps; "0 kg lifted" says nothing.
+    const repsOnly = sessionVolume(active) === 0 && repsDone > 0;
+    const complete = (e: SessionExercise) => e.kind === "strength" && (e.sets?.length ?? 0) > 0 && e.sets!.every((x) => x.done);
+    const nowId = active.exercises.find((e) => e.kind === "strength" && !complete(e))?.id;
+    const nowIndex = active.exercises.findIndex((e) => e.id === nowId);
     return (
-      <div className={`screen ${rest ? "resting" : ""}`}>
+      <div className={`screen workout-screen ${rest ? "resting" : ""}`}>
         <div className="title-row" style={{ marginTop: 14 }}>
-          <h1 className="large-title">{exName(active.title)}</h1>
+          <h1 className="large-title workout-title">{exName(active.title)}</h1>
           <span className="badge" style={{ background: "var(--green-fill)", color: "#fff", marginBottom: 8 }}>
             <span className="pulse" style={{ width: 7, height: 7 }} /> {t("LIVE")}
           </span>
         </div>
         <div className="subtitle" style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-          <span>{t("Started at {time}", { time: new Date(active.startedAt).toLocaleTimeString(locale(), { hour: "numeric", minute: "2-digit" }) })}</span>
           <LiveHeart />
         </div>
 
@@ -220,37 +262,84 @@ export function Train() {
             </div>
             <div className="stat">
               <span className="stat-label">
-                <Flame size={13} color="var(--orange)" /> {t("Burned")}
+                <ListChecks size={13} /> {t("Sets")}
               </span>
-              <span className="stat-value">
-                {round(kcal)}
-                <small>kcal</small>
+              <span className="stat-value tabular" data-testid="sets-done">
+                {workDone}
+                <small>/ {workTotal}</small>
               </span>
             </div>
             <div className="stat">
               <span className="stat-label">
-                <Weight size={13} /> {t("Volume")}
+                <Weight size={13} /> {repsOnly ? t("Reps") : t("Volume")}
               </span>
               <span className="stat-value">
-                {Math.round(wNum(sessionVolume(active))).toLocaleString()}
-                <small>{liftUnit()}</small>
+                {repsOnly ? repsDone.toLocaleString() : Math.round(wNum(sessionVolume(active))).toLocaleString()}
+                {!repsOnly && <small>{liftUnit()}</small>}
               </span>
             </div>
           </div>
         </div>
 
         <AnimatePresence initial={false}>
-          {active.exercises.map((ex) => (
+          {active.exercises.map((ex) => {
+            const folded = complete(ex) && openEx !== ex.id;
+            const work = (ex.sets ?? []).filter((x) => !x.warmup);
+            const note = exerciseNotes[ex.exerciseId];
+            return (
             <motion.div
               key={ex.id}
               layout
               initial={{ opacity: 0, scale: 0.97 }}
               animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.97 }}
+              exit={{ opacity: 0, x: 80 }}
               transition={SPRING}
-              className="card"
+              className="swipe-wrap"
               style={{ marginTop: 12 }}
             >
+              {/* Swipe right to remove: the red edge shows underneath as the card moves. */}
+              {swiping === ex.id && (
+                <div className="swipe-under" aria-hidden>
+                  <Trash2 size={18} /> {t("Remove")}
+                </div>
+              )}
+              <motion.div
+                className={`card ex-card${ex.id === nowId ? " now" : ""}${folded ? " folded" : ""}`}
+                drag="x"
+                dragDirectionLock
+                dragConstraints={{ left: 0, right: 0 }}
+                dragElastic={{ left: 0, right: 0.7 }}
+                dragSnapToOrigin
+                style={{ touchAction: "pan-y" }}
+                onDragStart={() => setSwiping(ex.id)}
+                onDragEnd={(_, info) => {
+                  setSwiping(null);
+                  if (info.offset.x > 120) removeEx(ex);
+                }}
+                data-testid="workout-exercise"
+                // Swiping a card right removes it, so it doesn't also switch tabs.
+                data-no-swipe
+              >
+              {folded ? (
+                <button className="ex-folded" onClick={() => setOpenEx(ex.id)} aria-label={t("Show sets of {name}", { name: exName(ex.name) })}>
+                  <span className="ex-folded-ok" aria-hidden>
+                    <Check size={14} strokeWidth={3} />
+                  </span>
+                  <ExerciseThumb name={ex.name} size={32} />
+                  <span className="row-main">
+                    <span className="row-title" style={{ display: "block" }}>
+                      {exName(ex.name)}
+                    </span>
+                    <span className="row-sub" style={{ display: "block" }}>
+                      {work.length} × {Math.max(...work.map((x) => x.reps))}
+                      {Math.max(...work.map((x) => x.weightKg)) > 0 ? ` @ ${fmtW(Math.max(...work.map((x) => x.weightKg)))}` : ""}
+                    </span>
+                  </span>
+                  <ChevronRight size={16} className="chev" />
+                </button>
+              ) : (
+              <>
+              {ex.id === nowId && <div className="ex-now">{t("Now")}</div>}
               <div style={{ display: "flex", alignItems: "flex-start", gap: 10, marginBottom: 10 }}>
                 <button className="ex-howto-thumb" onClick={() => setHowTo(ex)} aria-label={t("How to do {name}", { name: exName(ex.name) })}>
                   <ExerciseThumb name={ex.name} size={44} />
@@ -284,14 +373,15 @@ export function Train() {
                     />
                   )}
                 </div>
-                <button
-                  className="icon-btn"
-                  aria-label={t("Remove {name}", { name: exName(ex.name) })}
-                  onClick={() => update((s) => ({ ...s, exercises: s.exercises.filter((e) => e.id !== ex.id) }))}
-                >
-                  <Trash2 size={15} />
+                <button className="icon-btn" aria-label={t("More for {name}", { name: exName(ex.name) })} data-testid="exercise-more" onClick={() => setMenuEx(ex)}>
+                  <MoreHorizontal size={18} />
                 </button>
               </div>
+              {note && (
+                <button className="ex-note" onClick={() => setNoteEx(ex)} data-testid="exercise-note">
+                  <NotebookPen size={13} /> {note}
+                </button>
+              )}
 
               {ex.kind === "cardio" ? (
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
@@ -354,35 +444,20 @@ export function Train() {
                     >
                       <Plus size={15} /> {t("Add set")}
                     </button>
-                    {(() => {
-                      const work = Math.max(0, ...(ex.sets ?? []).filter((x) => !x.warmup).map((x) => x.weightKg));
-                      const warm = warmupSets(work);
-                      if (!warm.length || (ex.sets ?? []).some((x) => x.warmup)) return null;
-                      return (
-                        <button
-                          className="btn small secondary"
-                          style={{ marginTop: 10 }}
-                          onClick={() => updateEx(ex.id, (e) => ({ ...e, sets: [...warm.map((w) => ({ reps: w.reps, weightKg: w.kg, done: false, warmup: true })), ...(e.sets ?? [])] }))}
-                        >
-                          {t("Add {n} warm-up sets", { n: warm.length })}
-                        </button>
-                      );
-                    })()}
-                    {EXERCISE_BY_NAME.get(ex.name)?.equipment !== "Bodyweight" && (
-                      <button
-                        className="btn small secondary"
-                        style={{ marginTop: 10 }}
-                        aria-label={t("Plates for {name}", { name: exName(ex.name) })}
-                        onClick={() => setTool({ kind: "gym", kg: Math.max(0, ...(ex.sets ?? []).map((x) => x.weightKg)) || undefined })}
-                      >
-                        <Calculator size={15} /> {t("Plate calculator")}
+                    {complete(ex) && (
+                      <button className="btn small secondary" style={{ marginTop: 10 }} onClick={() => setOpenEx(null)}>
+                        {t("Fold away")}
                       </button>
                     )}
                   </div>
                 </>
               )}
+              </>
+              )}
+              </motion.div>
             </motion.div>
-          ))}
+            );
+          })}
         </AnimatePresence>
 
         {active.exercises.length === 0 && (
@@ -397,10 +472,83 @@ export function Train() {
         <button className="btn tinted" onClick={() => setLibrary("add")}>
           <Plus size={18} /> {t("Add exercise")}
         </button>
-        <div className="spacer" />
-        <button className="btn red" data-tour="clock-out" onClick={() => setFinishing(true)}>
-          <LogOut size={18} /> {t("Finish")}
-        </button>
+        {/* Room for the bar below, so the last button isn't hidden under it. */}
+        <div className="workout-bar-room" />
+        <div className="workout-bar" data-testid="workout-bar">
+          <div className="row-main">
+            {workTotal > 0 ? (
+              <>
+                <div className="workout-bar-text">
+                  <b>{t("Set {n} of {total}", { n: Math.min(workDone + 1, workTotal), total: workTotal })}</b>
+                </div>
+                {nowIndex >= 0 && <div className="workout-bar-sub">{t("exercise {n} of {total}", { n: nowIndex + 1, total: active.exercises.length })}</div>}
+              </>
+            ) : (
+              <div className="workout-bar-text">
+                <b>{formatDuration(minutes)}</b>
+              </div>
+            )}
+          </div>
+          {workTotal > 0 && (
+            <div className="workout-bar-track" aria-hidden>
+              <i style={{ width: `${Math.round((workDone / workTotal) * 100)}%` }} />
+            </div>
+          )}
+          <button className="btn red workout-finish" data-tour="clock-out" onClick={() => setFinishing(true)}>
+            <LogOut size={18} /> {t("Finish")}
+          </button>
+        </div>
+        <ExerciseMenu
+          exercise={menuEx}
+          items={(() => {
+            const ex = menuEx;
+            if (!ex) return { canUp: false, canDown: false };
+            const i = active.exercises.findIndex((e) => e.id === ex.id);
+            const heaviest = Math.max(0, ...(ex.sets ?? []).filter((x) => !x.warmup).map((x) => x.weightKg));
+            const bodyweight = EXERCISE_BY_NAME.get(ex.name)?.equipment === "Bodyweight";
+            const warm = ex.kind === "strength" && !(ex.sets ?? []).some((x) => x.warmup) ? warmupSets(heaviest).length : 0;
+            return { warmups: warm, plates: ex.kind === "strength" && !bodyweight, canUp: i > 0, canDown: i >= 0 && i < active.exercises.length - 1 };
+          })()}
+          onClose={() => setMenuEx(null)}
+          onSwap={() => {
+            setSwapEx(menuEx);
+            setMenuEx(null);
+          }}
+          onNote={() => {
+            setNoteEx(menuEx);
+            setMenuEx(null);
+          }}
+          onWarmup={() => {
+            const ex = menuEx!;
+            const warm = warmupSets(Math.max(0, ...(ex.sets ?? []).filter((x) => !x.warmup).map((x) => x.weightKg)));
+            updateEx(ex.id, (e) => ({ ...e, sets: [...warm.map((w) => ({ reps: w.reps, weightKg: w.kg, done: false, warmup: true })), ...(e.sets ?? [])] }));
+            setMenuEx(null);
+          }}
+          onPlates={() => {
+            const ex = menuEx!;
+            setMenuEx(null);
+            setTool({ kind: "gym", kg: Math.max(0, ...(ex.sets ?? []).map((x) => x.weightKg)) || undefined });
+          }}
+          onMove={(by) => {
+            const ex = menuEx!;
+            update((s) => {
+              const list = [...s.exercises];
+              const i = list.findIndex((e) => e.id === ex.id);
+              const j = i + by;
+              if (i < 0 || j < 0 || j >= list.length) return s;
+              [list[i], list[j]] = [list[j], list[i]];
+              return { ...s, exercises: list };
+            });
+            setMenuEx(null);
+          }}
+          onRemove={() => {
+            const ex = menuEx!;
+            setMenuEx(null);
+            removeEx(ex);
+          }}
+        />
+        <ExerciseNoteSheet exercise={noteEx} onClose={() => setNoteEx(null)} />
+        <WorkoutSwapSheet exercise={swapEx} inWorkout={active.exercises.map((e) => e.name)} onClose={() => setSwapEx(null)} onPick={(name) => swapEx && swapTo(swapEx, name)} />
 
         <Sheet open={finishing} onClose={() => setFinishing(false)} title={t("Workout summary")}>
           {(() => {

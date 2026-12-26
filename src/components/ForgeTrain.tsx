@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { BarChart3, ChevronRight, Shuffle, Sparkles } from "lucide-react";
-import { t, useLanguage } from "../i18n";
+import { t, tIn, useLanguage } from "../i18n";
 import { exName, useExerciseNames } from "../i18n/exercises";
 import { MUSCLE_GROUPS } from "../data/exercisePools";
 import { FOCUSES, sessionFromSmart, smartWorkout, type Focus } from "../lib/smartWorkout";
@@ -29,7 +29,7 @@ export function SmartWorkoutCard({ onStart }: { onStart: (title: string, exercis
     () => (open ? smartWorkout({ profile, sessions, minutes: Number(minutes), focus, seed }) : null),
     [open, profile, sessions, minutes, focus, seed],
   );
-  const groupName = (g: string) => t(MUSCLE_GROUPS.find((m) => m.id === g)?.label ?? g);
+  const groupName = (g: string) => tIn("muscle", MUSCLE_GROUPS.find((m) => m.id === g)?.label ?? g);
   return (
     <>
       <button className="tile smart-tile" onClick={() => setOpen(true)} data-testid="smart-workout" data-tour="smart-workout">

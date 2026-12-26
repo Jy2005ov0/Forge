@@ -135,9 +135,10 @@ test("Programs: start StrongLifts, Train shows workout A with its weights, and a
   await today.getByRole("button", { name: /^Start( (?!workout)|$)/ }).click();
 
   // Do every set, then finish.
-  const checks = page.locator(".check").filter({ visible: true });
-  await expect(checks).toHaveCount(15);
-  for (let i = 0; i < 15; i++) await checks.nth(i).click();
+  // A finished exercise folds away, so always tick the first set not done.
+  const todo = page.locator(".check:not(.on)").filter({ visible: true });
+  await expect(todo).toHaveCount(15);
+  for (let i = 0; i < 15; i++) await todo.first().click();
   await clockOut(page);
   await top(page).getByRole("button", { name: "Finish workout" }).click();
   await expect.poll(async () => (await stored(page)).program?.done).toBe(1);
@@ -342,7 +343,8 @@ test("Pounds: weights, suggestions, plates and the workout summary all switch to
 
   // Gym tools: pound plates on a 45 lb bar.
   await page.getByRole("button", { name: "Skip", exact: true }).first().click().catch(() => {});
-  await bench.getByRole("button", { name: "Plates for Barbell bench press" }).click();
+  await bench.getByRole("button", { name: "More for Barbell bench press" }).click();
+  await top(page).getByTestId("exercise-menu").getByRole("button", { name: "Plate calculator" }).click();
   const tools = top(page);
   await tools.getByLabel("Working weight").fill("225");
   await expect(tools.getByTestId("plates")).toContainText("Each side: 45 + 45 lb");

@@ -1,6 +1,6 @@
 import { EXERCISE_BY_NAME } from "../data/exercises";
 import { MUSCLE_GROUPS, allowed, exerciseByName, poolFor, type Equipment, type MuscleGroup } from "../data/exercisePools";
-import { t } from "../i18n";
+import { t, tIn } from "../i18n";
 import { inOrder } from "./order";
 import { blockFactor, blockOver, blockRirText, blockSets, blockWeek, type BlockState } from "./block";
 import { getState } from "./store";
@@ -214,7 +214,7 @@ const groupLabel = (g: MuscleGroup) => MUSCLE_GROUPS.find((x) => x.id === g)!.la
 
 /** "Chest & Triceps", "Back, Biceps & Core". */
 export function customTitle(groups: CustomDay) {
-  const names = groups.map((g) => t(groupLabel(g)));
+  const names = groups.map((g) => tIn("muscle", groupLabel(g)));
   if (!names.length) return t("Rest day");
   return names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} & ${names[names.length - 1]}`;
 }
@@ -396,7 +396,7 @@ export function buildPlan(p: Pick<Profile, "goal" | "experience" | "trainingDays
   while (custom.length < days) custom.push(defaultCustomDays(6)[custom.length] ?? ["chest"]);
   const built: [string, DayTemplate][] =
     resolved === "custom"
-      ? custom.map((groups, idx) => [`custom${idx}`, { title: customTitle(groups), focus: groups.map((g) => t(groupLabel(g))).join(" · "), groups: customGroups(groups, count) }])
+      ? custom.map((groups, idx) => [`custom${idx}`, { title: customTitle(groups), focus: groups.map((g) => tIn("muscle", groupLabel(g))).join(" · "), groups: customGroups(groups, count) }])
       : SPLIT_DAYS[resolved](days).map((key) => [key, DAYS[key]]);
   // The person can put the days in their own order (shoulders before legs…); the week fills in that order.
   const templates = inOrder(

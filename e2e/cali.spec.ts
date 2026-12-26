@@ -79,17 +79,21 @@ test("Calisthenics: a beginner with a doorway bar tests, starts, trains and unlo
   await card.getByTestId("start-goal-workout").click();
 
   // He does more than asked on push-ups: 15 on every set, which unlocks the next step.
-  const push = page.locator(".card:visible", { has: page.getByRole("button", { name: "Remove Push-up", exact: true }) }).first();
+  const push = page.locator(".card:visible", { has: page.getByRole("button", { name: "More for Push-up", exact: true }) }).first();
   // Bodyweight moves: the weight column is added weight, no plate calculator; holds count seconds.
   await expect(push.locator(".set-grid .head").nth(1)).toHaveText("+kg");
-  await expect(push.getByRole("button", { name: "Plates for Push-up" })).toHaveCount(0);
-  const plank = page.locator(".card:visible", { has: page.getByRole("button", { name: "Remove Plank", exact: true }) }).first();
+  await push.getByRole("button", { name: "More for Push-up", exact: true }).click();
+  await expect(page.getByTestId("exercise-menu").getByRole("button", { name: "Plate calculator" })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".scrim")).toHaveCount(0);
+  const plank = page.locator(".card:visible", { has: page.getByRole("button", { name: "More for Plank", exact: true }) }).first();
   await expect(plank.locator(".set-grid .head").nth(2)).toHaveText("Sec");
   await shot(page, "3b-workout", info);
   for (let set = 1; set <= 4; set++) await push.getByLabel(`Set ${set} reps`).fill("15");
-  const checks = page.locator(".check").filter({ visible: true });
-  const n = await checks.count();
-  for (let i = 0; i < n; i++) await checks.nth(i).click();
+  // Tick every set; a finished exercise folds away, so always take the first one not done.
+  const todo = page.locator(".check:not(.on)").filter({ visible: true });
+  const n = await todo.count();
+  for (let i = 0; i < n; i++) await todo.first().click();
   await finish(page);
   await expect(page.getByRole("status").filter({ hasText: "New step unlocked: Diamond push-up" })).toBeVisible();
   await expect.poll(async () => (await stored(page)).goal?.cali?.lv?.push).toBe(2);
@@ -134,13 +138,14 @@ test("Calisthenics: floor only, the halfway test moves paths on and shows how fa
   // No bar: the test has no pull-ups.
   await expect(card).not.toContainText("Pull-up");
   await card.getByTestId("start-goal-workout").click();
-  const reps = (name: string) => page.locator(".card:visible", { has: page.getByRole("button", { name: `Remove ${name}`, exact: true }) }).first().getByLabel("Set 1 reps");
+  const reps = (name: string) => page.locator(".card:visible", { has: page.getByRole("button", { name: `More for ${name}`, exact: true }) }).first().getByLabel("Set 1 reps");
   await reps("Push-up").fill("22");
   await reps("Bodyweight squat").fill("45");
   await reps("Plank").fill("70");
-  const checks = page.locator(".check").filter({ visible: true });
-  const n = await checks.count();
-  for (let i = 0; i < n; i++) await checks.nth(i).click();
+  // Tick every set; a finished exercise folds away, so always take the first one not done.
+  const todo = page.locator(".check:not(.on)").filter({ visible: true });
+  const n = await todo.count();
+  for (let i = 0; i < n; i++) await todo.first().click();
   await finish(page);
   await expect.poll(async () => (await stored(page)).goal?.cali?.test).toMatchObject({ push: 22, squat: 45, plank: 70 });
   await card.getByRole("button", { name: /About Calisthenics/ }).click();

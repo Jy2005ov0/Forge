@@ -701,9 +701,10 @@ test("Nurul: new to Forge, takes up Visible abs, does Core A, then two days late
   await expect(card).toContainText("Core A");
   await expect(card).toContainText(/Day 1 of \d+ · 0 of \d+ workouts/);
   await card.getByTestId("start-goal-workout").click();
-  const checks = page.locator(".check").filter({ visible: true });
-  const n = await checks.count();
-  for (let i = 0; i < n; i++) await checks.nth(i).click();
+  // Tick every set; a finished exercise folds away, so always take the first one not done.
+  const todo = page.locator(".check:not(.on)").filter({ visible: true });
+  const n = await todo.count();
+  for (let i = 0; i < n; i++) await todo.first().click();
   const skip = page.getByRole("button", { name: "Skip", exact: true }).first();
   if (await skip.isVisible()) await skip.click({ timeout: 2000 }).catch(() => {});
   await page.getByRole("button", { name: "Finish", exact: true }).click();

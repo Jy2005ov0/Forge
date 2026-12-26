@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Plus, RotateCcw, Search } from "lucide-react";
-import { t, useLanguage } from "../i18n";
+import { t, tIn, useLanguage } from "../i18n";
 import { exLabel, exName, useExerciseNames } from "../i18n/exercises";
 import { isMine } from "../data/exercises";
 import { MUSCLE_GROUPS, allowed, exerciseByName, poolFor, type Equipment, type MuscleGroup } from "../data/exercisePools";
@@ -100,7 +100,7 @@ export function SwapSheet({ exercise, onClose }: { exercise: PlannedExercise | n
         <>
           <p className="footnote" style={{ marginTop: 0 }}>
             {t("Other {group} exercises you can do {where}.", {
-              group: t(groupLabel).toLowerCase(),
+              group: tIn("muscle", groupLabel).toLowerCase(),
               where: equipment === "gym" ? t("at the gym") : equipment === "dumbbells" ? t("with dumbbells") : t("at home without weights"),
             })}
           </p>

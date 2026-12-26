@@ -23,6 +23,7 @@
 ### 🏋️ Train
 
 - Log every set in kg or lb, with a rest timer, warm-up, drop and failure sets, and effort (RPE). Tap any exercise mid-workout to see how it's done.
+- **Mid-workout:** swap a taken machine for one that works the same muscles, keep a note on any exercise, finished exercises fold away, and swipe right to remove one (with Undo).
 - **6,000+ exercises**, each with a moving figure that shows how it's done. Add your own with a picture or video.
 - **Goal challenges:** visible abs, lose 5 kg, first pull-up, 50 push-ups, a 5-minute plank, a first 5 km run, stronger glutes and **Calisthenics · 28 days** (bodyweight skill paths from push-ups to muscle-ups, for the floor, a pull-up bar or dip bars), each with day-by-day workouts and a length worked out for you.
 - **Smart workout:** pick a time and a focus, and Forge builds the session.

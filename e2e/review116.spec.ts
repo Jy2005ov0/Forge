@@ -114,7 +114,8 @@ test("Beginners don't see the RPE column; it's there once they're more experienc
   await expect(page.getByTestId("set-type").filter({ visible: true })).toHaveCount(2);
   await expect(page.getByRole("combobox", { name: /effort \(RPE\)/ })).toHaveCount(0);
   await expect(page.locator(".set-grid.no-rpe").filter({ visible: true }).first()).toBeVisible();
-  await expect(page.getByRole("button", { name: /Plates for/ }).filter({ visible: true }).first()).toContainText("Plate calculator");
+  await page.getByRole("button", { name: "More for Barbell bench press" }).filter({ visible: true }).first().click();
+  await expect(page.getByTestId("exercise-menu").getByRole("button", { name: "Plate calculator" })).toBeVisible();
   expect(errors).toEqual([]);
 });
 

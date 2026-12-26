@@ -68,6 +68,8 @@ export interface AppState {
   /** A goal challenge being done (visible abs, first pull-up…), and the ones finished. */
   goal: GoalState | null;
   goalsDone: { id: string; date: string; days: number }[];
+  /** Your own note on an exercise ("seat on 4"), by exercise id, shown each time you do it. */
+  exerciseNotes: Record<string, string>;
   /** Preferences for the daily meal ideas. */
   mealPrefs: MealPrefs;
   /** Watches, bands and Apple Health / Health Connect. */
@@ -203,6 +205,7 @@ const initial: AppState = {
   block: null,
   goal: null,
   goalsDone: [],
+  exerciseNotes: {},
   devices: { health: false },
   buddies: [],
   textSize: "normal",
@@ -622,6 +625,15 @@ export const actions = {
   /** Follow a program from its starting state, or stop following one (null). */
   setProgram(program: ProgramState | null) {
     setState({ program });
+  },
+  /** Save or clear (empty text) your note on an exercise. */
+  setExerciseNote(exerciseId: string, text: string) {
+    setState((s) => {
+      const notes = { ...(s.exerciseNotes ?? {}) };
+      if (text.trim()) notes[exerciseId] = text.trim().slice(0, 200);
+      else delete notes[exerciseId];
+      return { exerciseNotes: notes };
+    });
   },
   /** Start a goal challenge, move it on, or leave it (null). */
   setGoal(goal: GoalState | null) {

@@ -63,10 +63,11 @@ test("Visible abs: a length worked out for you, too-fast lengths greyed out, the
   await expect(card.getByText(/Photo day/)).toBeVisible();
   await card.getByTestId("start-goal-workout").click();
 
-  const checks = page.locator(".check").filter({ visible: true });
-  const n = await checks.count();
+  // Tick every set; a finished exercise folds away, so always take the first one not done.
+  const todo = page.locator(".check:not(.on)").filter({ visible: true });
+  const n = await todo.count();
   expect(n).toBeGreaterThan(10);
-  for (let i = 0; i < n; i++) await checks.nth(i).click();
+  for (let i = 0; i < n; i++) await todo.first().click();
   await clockOut(page);
   await top(page).getByRole("button", { name: "Finish workout" }).click();
   await expect.poll(async () => (await stored(page)).goal?.done).toBe(1);

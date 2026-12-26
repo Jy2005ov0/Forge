@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Check, Sparkles } from "lucide-react";
-import { t, useLanguage } from "../i18n";
+import { t, tIn, useLanguage } from "../i18n";
 import { exLabel } from "../i18n/exercises";
 import { EXERCISE_BY_NAME } from "../data/exercises";
 import { MUSCLE_GROUPS, type MuscleGroup } from "../data/exercisePools";
@@ -207,7 +207,7 @@ export function MyExerciseSheet({
           <div className="chip-wrap" role="group" aria-label={t("Main muscle")}>
             {[...MUSCLE_GROUPS, { id: "full" as const, label: "Full body" }].map((g) => (
               <button key={g.id} className={`chip${d.target === g.id ? " active" : ""}`} aria-pressed={d.target === g.id} onClick={() => set({ target: g.id })}>
-                {t(g.label)}
+                {tIn("muscle", g.label)}
               </button>
             ))}
           </div>

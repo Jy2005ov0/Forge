@@ -6675,3 +6675,248 @@ button.day-tile-sub {
   text-decoration-color: color-mix(in srgb, currentColor 30%, transparent);
   text-underline-offset: 3px;
 }
+
+/* ── Live workout ───────────────────────────────────── */
+.workout-title {
+  font-size: 24px;
+  line-height: 1.1;
+}
+/* The bar at the bottom: how far you are, and Finish always in reach. */
+.workout-bar {
+  position: fixed;
+  left: calc(var(--safe-left) + 12px);
+  right: calc(var(--safe-right) + 12px);
+  bottom: calc(var(--tabbar-h) + 10px);
+  z-index: 29;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: var(--workout-bar-h);
+  box-sizing: border-box;
+  overflow: hidden;
+  padding: 0 8px 0 16px;
+  border-radius: 20px;
+  background: var(--material-thick, var(--bg-elev));
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  box-shadow: var(--shadow-sheet);
+  max-width: 560px;
+  margin: 0 auto;
+}
+.workout-bar-text {
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.workout-bar-sub {
+  font-size: 12px;
+  color: var(--label-secondary, var(--muted));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 1px;
+}
+/* Progress runs along the bottom edge of the bar. */
+.workout-bar-track {
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  bottom: 0;
+  height: 4px;
+  border-radius: 2px 2px 0 0;
+  background: var(--bg-fill);
+  overflow: hidden;
+}
+.workout-bar-track i {
+  display: block;
+  height: 100%;
+  background: var(--accent-fill);
+  transition: width 0.3s;
+}
+.workout-finish {
+  flex: none;
+  width: auto;
+  height: 48px;
+  min-height: 48px;
+  padding: 0 16px;
+  max-width: 50%;
+}
+:root {
+  --workout-bar-h: 64px;
+}
+.workout-bar-room {
+  height: calc(var(--workout-bar-h) + 12px);
+}
+/* With the bar there, the rest timer and messages sit just above it. */
+.workout-screen .rest-bar {
+  bottom: calc(var(--tabbar-h) + var(--workout-bar-h) + 18px);
+}
+body:has(.workout-bar) .toast {
+  bottom: calc(var(--tabbar-h) + var(--workout-bar-h) + 20px);
+}
+.workout-screen.resting {
+  padding-bottom: calc(var(--tabbar-h) + var(--workout-bar-h) + 120px);
+}
+html[data-platform="android"] .workout-bar {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: color-mix(in srgb, var(--bg-elev) 97%, transparent);
+}
+
+/* Swipe an exercise right to remove it. */
+.swipe-wrap {
+  position: relative;
+  border-radius: var(--radius-card, 22px);
+}
+.swipe-under {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--red, #ff3b30);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 20px;
+  font-weight: 700;
+}
+.swipe-wrap > .card {
+  margin-top: 0;
+  position: relative;
+}
+.ex-card.now {
+  box-shadow: 0 0 0 2px var(--accent-fill);
+}
+.ex-now {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-ink, var(--green-ink));
+  margin-bottom: 8px;
+}
+.ex-card.folded {
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+.ex-folded {
+  appearance: none;
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  cursor: pointer;
+}
+.ex-folded-ok {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--green);
+  color: #fff;
+  display: grid;
+  place-items: center;
+}
+.ex-note {
+  appearance: none;
+  border: 0;
+  font: inherit;
+  width: 100%;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: -2px 0 10px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--orange, #ff9500) 14%, transparent);
+  color: var(--label);
+  font-size: 13px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.ex-menu-icon {
+  width: 24px;
+  display: grid;
+  place-items: center;
+  color: var(--accent-ink, var(--green-ink));
+}
+.row.danger,
+.row.danger .ex-menu-icon {
+  color: var(--red, #ff3b30);
+}
+.note-input {
+  width: 100%;
+  border: 0;
+  border-radius: 14px;
+  padding: 12px 14px;
+  font: inherit;
+  font-size: 16px;
+  background: var(--bg-elev);
+  color: var(--label);
+  resize: vertical;
+}
+.swap-go {
+  flex: none;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--accent-fill) 18%, transparent);
+  color: var(--accent-ink, var(--green-ink));
+}
+[data-look="volt"] .large-title.workout-title,
+.large-title.workout-title {
+  font-size: 24px;
+  line-height: 1.1;
+}
+/* A taller tap area on the exercise name, without moving the line. */
+.ex-howto-name {
+  padding: 6px 0;
+  margin: -6px 0;
+}
+.note-input {
+  margin-top: 4px;
+}
+/* Weights need more room than reps (102.5, 132.3 lb); on small phones the gaps get slimmer. */
+.set-grid {
+  grid-template-columns: 34px minmax(0, 1.15fr) minmax(0, 1fr) 52px 40px;
+}
+.set-grid.no-rpe {
+  grid-template-columns: 34px minmax(0, 1.15fr) minmax(0, 1fr) 40px;
+}
+.set-grid .num-input {
+  padding-inline: 2px;
+  min-width: 0;
+}
+@media (max-width: 380px) {
+  .set-grid {
+    gap: 6px;
+    grid-template-columns: 30px minmax(0, 1.15fr) minmax(0, 1fr) 44px 38px;
+  }
+  .set-grid.no-rpe {
+    grid-template-columns: 30px minmax(0, 1.15fr) minmax(0, 1fr) 38px;
+  }
+  .set-grid .head {
+    font-size: 0.6875rem;
+    letter-spacing: 0;
+  }
+}
+/* Menu rows and folded names wrap instead of cutting words off. */
+[data-testid="exercise-menu"] .row-title {
+  white-space: normal;
+}
+.ex-folded .row-title {
+  white-space: normal;
+  display: -webkit-box !important;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}

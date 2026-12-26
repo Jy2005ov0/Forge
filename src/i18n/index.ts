@@ -28,6 +28,12 @@ export const LANGUAGES: { value: Lang; label: string; locale: string }[] = [
  * Translate an English UI string. The English text is the key, so untranslated strings
  * still read correctly. `{name}` placeholders are filled from `params`.
  */
+/** A word that means something else on its own ("Back" the muscles, not "go back"): looks up "Back (muscle)" first. */
+export function tIn(context: string, s: string): string {
+  const lang = getState().language ?? "en";
+  return lang === "en" ? s : (DICTS[lang]?.[`${s} (${context})`] ?? DICTS[lang]?.[s] ?? s);
+}
+
 export function t(s: string, params?: Record<string, string | number>): string {
   const lang = getState().language ?? "en";
   const out = lang === "en" ? s : (DICTS[lang]?.[s] ?? s);
