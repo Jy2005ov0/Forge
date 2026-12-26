@@ -18,6 +18,7 @@
     "screenshots": "rm -rf docs/screenshots && SCREENSHOTS=1 playwright test e2e/screenshots.spec.ts --project='iPhone 14' --retries=0",
     "data:usda": "node scripts/import-usda.mjs",
     "data:exercises": "node scripts/import-exercises.mjs",
+    "user-video": "USERVIDEO=1 playwright test e2e/user-video.spec.ts --project='iPhone 14' --retries=0 && sh scripts/user-video.sh",
     "demo": "DEMO=1 playwright test e2e/demo.spec.ts --project='iPhone 14' --retries=0 && sh scripts/demo-video.sh"
   },
   "dependencies": {
