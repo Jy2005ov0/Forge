@@ -15,6 +15,7 @@ import { BlockFeedbackSheet, ProgramTodayCard } from "../components/Programs";
 import { WeekStrip } from "../components/WeekStrip";
 import { advance, programById } from "../lib/programs";
 import { advanceGoal } from "../lib/goals";
+import { CALI_PATHS, caliStep } from "../lib/calisthenics";
 import { GoalTodayCard, useGoalDue } from "../components/Goals";
 import { fmtW, fromUnit, liftUnit, wNum } from "../lib/units";
 import { blockOver, blockWeek, isDeload } from "../lib/block";
@@ -26,7 +27,7 @@ import { scheduleRestEnd, shareFile } from "../lib/native";
 import { getRest, onRest, setRestTimer } from "../lib/setDone";
 import { e1rm, isNewRecord, lastPerformance, personalRecords, recordTimeline, sessionRecords, starterWeight, suggestNext, withStartWeights } from "../lib/records";
 import { RecordsTimelineSheet, celebrateRecord } from "../components/Celebrate";
-import { ExerciseLibrary } from "../components/ExerciseLibrary";
+import { ExerciseDetailSheet, ExerciseLibrary } from "../components/ExerciseLibrary";
 import { GymToolsSheet, ProgressLinks, RoutinesSection, RunTracker, StrengthSheet, WorkoutCalendar, runSummary, sessionFromRoutine } from "../components/TrainExtras";
 import { warmupSets } from "../lib/lifting";
 import { Empty, NumberInput, SPRING, Sheet, Stepper, haptic, showToast, useNow } from "../components/ui";
@@ -122,6 +123,13 @@ export function Train() {
   useEffect(() => onRest(setRestState), []);
   const [justFinished, setJustFinished] = useState<WorkoutSession | null>(null);
   const [detail, setDetail] = useState<WorkoutSession | null>(null);
+  // Mid-workout: tap an exercise's picture or name to see how it's done.
+  const [howTo, setHowTo] = useState<SessionExercise | null>(null);
+  const customExercises = useStore((s) => s.customExercises);
+  const howToEx: Exercise | null = howTo
+    ? (customExercises.find((e) => e.id === howTo.exerciseId || e.name === howTo.name) ??
+      EXERCISE_BY_NAME.get(howTo.name) ?? { id: howTo.exerciseId, name: howTo.name, kind: howTo.kind, category: howTo.kind === "cardio" ? "Cardio" : "Strength", met: howTo.met } as Exercise)
+    : null;
   const [feedbackDay, setFeedbackDay] = useState<{ template: string; title: string } | null>(null);
   const program = useStore((s) => s.program);
   const [tool, setTool] = useState<{ kind: "gym" | "run" | "strength"; kg?: number } | null>(null);
@@ -244,11 +252,15 @@ export function Train() {
               style={{ marginTop: 12 }}
             >
               <div style={{ display: "flex", alignItems: "flex-start", gap: 10, marginBottom: 10 }}>
-                <ExerciseThumb name={ex.name} size={44} />
+                <button className="ex-howto-thumb" onClick={() => setHowTo(ex)} aria-label={t("How to do {name}", { name: exName(ex.name) })}>
+                  <ExerciseThumb name={ex.name} size={44} />
+                </button>
                 <div className="row-main">
                   <div style={{ fontWeight: 600 }}>
                     {ex.group && <span className="superset-tag">{t("Superset {g}", { g: ex.group })}</span>}
-                    {exName(ex.name)}
+                    <button className="ex-howto-name" onClick={() => setHowTo(ex)} data-testid="ex-howto">
+                      {exName(ex.name)}
+                    </button>
                   </div>
                   {(() => {
                     // Calories only once there's something to count; the target on its own otherwise.
@@ -290,8 +302,9 @@ export function Train() {
                 <>
                   <div className={showRpe ? "set-grid" : "set-grid no-rpe"}>
                     <span className="head">{t("Set")}</span>
-                    <span className="head">{liftUnit()}</span>
-                    <span className="head">{t("Reps")}</span>
+                    {/* Bodyweight moves: the weight column is weight added (a vest or belt); holds count seconds. */}
+                    <span className="head">{EXERCISE_BY_NAME.get(ex.name)?.equipment === "Bodyweight" ? `+${liftUnit()}` : liftUnit()}</span>
+                    <span className="head">{/ s$/.test(ex.targetReps ?? "") ? t("Sec") : t("Reps")}</span>
                     {showRpe && (
                       <span className="head" title={t("Effort: 10 = nothing left, 8 = two reps left")}>
                         RPE
@@ -355,14 +368,16 @@ export function Train() {
                         </button>
                       );
                     })()}
-                    <button
-                      className="btn small secondary"
-                      style={{ marginTop: 10 }}
-                      aria-label={t("Plates for {name}", { name: exName(ex.name) })}
-                      onClick={() => setTool({ kind: "gym", kg: Math.max(0, ...(ex.sets ?? []).map((x) => x.weightKg)) || undefined })}
-                    >
-                      <Calculator size={15} /> {t("Plate calculator")}
-                    </button>
+                    {EXERCISE_BY_NAME.get(ex.name)?.equipment !== "Bodyweight" && (
+                      <button
+                        className="btn small secondary"
+                        style={{ marginTop: 10 }}
+                        aria-label={t("Plates for {name}", { name: exName(ex.name) })}
+                        onClick={() => setTool({ kind: "gym", kg: Math.max(0, ...(ex.sets ?? []).map((x) => x.weightKg)) || undefined })}
+                      >
+                        <Calculator size={15} /> {t("Plate calculator")}
+                      </button>
+                    )}
                   </div>
                 </>
               )}
@@ -473,10 +488,16 @@ export function Train() {
               if (followed && prog && saved) actions.setProgram(advance(followed, prog, saved));
               // A goal challenge moves on to its next workout (and keeps a new best from a test).
               const g = getState().goal;
-              if (g && saved?.goal === g.id) actions.setGoal(advanceGoal(g, saved, todayKey()));
+              let unlocked: string[] = [];
+              if (g && saved?.goal === g.id) {
+                const next = advanceGoal(g, saved, todayKey());
+                actions.setGoal(next);
+                // Calisthenics: say which skill steps this workout unlocked.
+                if (g.cali && next.cali) unlocked = CALI_PATHS.filter((p) => next.cali!.lv[p] > g.cali!.lv[p]).map((p) => exName(caliStep(next.cali!, p).name));
+              }
               const b = getState().block;
               if (saved?.planDay && b && !blockOver(b, todayKey()) && !isDeload(b, blockWeek(b, todayKey()))) setFeedbackDay({ template: saved.planDay, title: saved.title });
-              showToast(t("Workout saved · {kcal} kcal", { kcal: round(kcal) }));
+              showToast(unlocked.length ? t("New step unlocked: {names}", { names: unlocked.join(", ") }) : t("Workout saved · {kcal} kcal", { kcal: round(kcal) }));
             }}
           >
             <Check size={18} /> {t("Finish workout")}
@@ -502,6 +523,7 @@ export function Train() {
 
         <ExerciseLibrary open={library !== null} onClose={() => setLibrary(null)} onPick={onPick} />
         <GymToolsSheet open={tool?.kind === "gym"} initialKg={tool?.kg} onClose={() => setTool(null)} />
+        <ExerciseDetailSheet exercise={howToEx} onClose={() => setHowTo(null)} />
         <AnimatePresence>{rest && <RestBar rest={rest} onChange={setRest} />}</AnimatePresence>
       </div>
     );

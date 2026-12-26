@@ -6588,3 +6588,90 @@ button.day-tile-sub {
 .gear-chips { margin-top: 8px; }
 .gear-chips .chip { font-size: 13px; }
 .move-box { fill: var(--label-2); }
+
+/* Calisthenics: skill paths */
+.cali-paths {
+  display: grid;
+  gap: 10px;
+}
+.cali-path-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.cali-steps {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.cali-steps li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  min-width: 0;
+}
+.cali-steps li .row-main {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cali-steps li.locked {
+  color: var(--text-3, var(--muted));
+}
+.cali-steps li.on {
+  font-weight: 700;
+}
+.cali-dot {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--separator, rgba(127, 127, 127, 0.35));
+  color: var(--muted);
+}
+.cali-steps li.done .cali-dot {
+  background: var(--green);
+  border-color: var(--green);
+  color: #fff;
+}
+.cali-steps li.on .cali-dot {
+  border-color: var(--accent-fill);
+  background: var(--accent-fill);
+}
+.cali-next {
+  margin: 10px 0 0;
+}
+.cali-test-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 0;
+  font-size: 14px;
+}
+
+/* Mid-workout: the exercise's picture and name open how to do it */
+.ex-howto-thumb,
+.ex-howto-name {
+  appearance: none;
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 12px;
+}
+.ex-howto-thumb {
+  flex: none;
+}
+.ex-howto-name {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 30%, transparent);
+  text-underline-offset: 3px;
+}

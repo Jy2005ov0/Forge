@@ -1,4 +1,5 @@
 import { EXERCISE_BY_NAME } from "../data/exercises";
+import { CALI_PATHS, advanceCali, caliReps, caliStep, type CaliPath, type CaliState } from "./calisthenics";
 import { addDays } from "./progress";
 import type { Profile, SessionExercise, WorkoutSession } from "./types";
 
@@ -6,7 +7,7 @@ import type { Profile, SessionExercise, WorkoutSession } from "./types";
 // each with its own day-by-day training plan. The plan counts workouts, not dates: a missed day
 // moves the rest of the plan later instead of breaking the challenge.
 
-export type GoalId = "abs" | "lose5" | "pullup" | "pushup50" | "plank5" | "run5k" | "glutes";
+export type GoalId = "abs" | "lose5" | "pullup" | "pushup50" | "plank5" | "run5k" | "glutes" | "cali28";
 
 /** Someone doing a goal challenge. */
 export interface GoalState {
@@ -19,6 +20,8 @@ export interface GoalState {
   done: number;
   /** The person's best so far: pull-ups or push-ups in a row, or plank seconds. */
   best?: number;
+  /** Calisthenics: equipment, the step of each skill path and the test numbers. */
+  cali?: CaliState;
   /** The day the last workout was finished (YYYY-MM-DD), once the plan is complete. */
   finished?: string;
 }
@@ -49,6 +52,7 @@ export const GOALS: GoalDef[] = [
   { id: "pushup50", emoji: "💪", title: "50 push-ups in a row", detail: "Push-up sets that build up each week, with a test every two weeks.", perWeek: 3, days: 42, ask: { label: "Push-ups you can do now", unit: "reps", start: 10, min: 0 }, kind: "Push-ups · 3 a week" },
   { id: "plank5", emoji: "⏱️", title: "Plank for 5 minutes", detail: "A plank every day that grows a little each time.", perWeek: 7, days: 30, ask: { label: "How long you can hold a plank now", unit: "s", start: 30, min: 5 }, kind: "Plank · every day" },
   { id: "run5k", emoji: "🏃", title: "First 5 km run", detail: "Run-walk sessions three times a week, from 1-minute runs to a full 5 km.", perWeek: 3, days: 56, steps: true, kind: "Run-walk · 3 a week" },
+  { id: "cali28", emoji: "🤸", title: "Calisthenics · 28 days", detail: "Bodyweight only, at home or in the park. A quick test sets your level; push-ups, pull-ups, dips, legs, core and handstand each move up a step when you hit the target.", perWeek: 4, days: 28, kind: "Bodyweight · 4 a week" },
   { id: "glutes", emoji: "🍑", title: "Stronger glutes and legs", detail: "Lower-body sessions three times a week, heavier every two weeks.", perWeek: 3, days: 45, kind: "Lower body · 3 a week" },
 ];
 
@@ -166,7 +170,7 @@ const RUN_WEEKS: [number, number, number][] = [
 ];
 
 /** Workout number `i` (0-based) of the plan. */
-export function goalWorkout(def: GoalDef, st: Pick<GoalState, "days" | "best">, i: number): GoalWorkout {
+export function goalWorkout(def: GoalDef, st: Pick<GoalState, "days" | "best" | "cali">, i: number): GoalWorkout {
   const total = totalWorkouts(def, st.days);
   const week = Math.floor(i / def.perWeek) + 1;
   const slot = i % def.perWeek;
@@ -234,6 +238,8 @@ export function goalWorkout(def: GoalDef, st: Pick<GoalState, "days" | "best">, 
         rows: [warm, walk ? ["Run {run} min, walk {walk} min, {times} times", { run, walk, times }, "{n} min", { n: total }] : ["Run {run} min without stopping", { run }, "{n} min", { n: run }]],
       };
     }
+    case "cali28":
+      return caliWorkout(st.cali, i, total);
     case "glutes": {
       const reps = week <= 2 ? 12 : week <= 4 ? 10 : 8;
       const n4 = week >= 3 ? 4 : 3;
@@ -242,6 +248,45 @@ export function goalWorkout(def: GoalDef, st: Pick<GoalState, "days" | "best">, 
       return { title: "Glutes C", exercises: [sets("Hip thrust", n4, Math.max(6, reps - 2), 120), sets("Walking lunge", 3, 12, 90), sets("Single-leg Romanian deadlift", 3, 8, 75), sets("Glute bridge, paused", 2, 12, 60)] };
     }
   }
+}
+
+// ── Calisthenics ──
+
+/** Sets of a path's current step, sized for how long the person has been on it. */
+function step(c: CaliState, p: CaliPath, count: number, done: number, rest = 75) {
+  const st = caliStep(c, p);
+  const r = caliReps(c, p, done);
+  return st.hold ? hold(st.name, count, r, rest) : sets(st.name, count, r, rest);
+}
+
+/** Workout `i` of Calisthenics · 28 days: push, pull, legs and skills, with a retest halfway and at the end. */
+function caliWorkout(c: CaliState | undefined, i: number, total: number): GoalWorkout {
+  const cali = c ?? { equip: "floor", lv: Object.fromEntries(CALI_PATHS.map((p) => [p, 0])), since: Object.fromEntries(CALI_PATHS.map((p) => [p, 0])), test: { push: 5, pull: 0, squat: 15, plank: 30 }, first: { push: 5, pull: 0, squat: 15, plank: 30 } } as CaliState;
+  const bar = cali.equip !== "floor";
+  const halfway = Math.floor(total / 2) - 1;
+  if (i === halfway || i === total - 1) {
+    const t = cali.test;
+    return {
+      title: i === total - 1 ? "Final test" : "Halfway test",
+      test: true,
+      note: ["As many as you can of each, with good form. Rest 3 minutes between them."],
+      exercises: [
+        sets("Push-up", 1, Math.max(t.push + 1, 2), 180, false, true),
+        ...(bar ? [sets("Pull-up", 1, Math.max(t.pull + 1, 1), 180, false, true)] : []),
+        sets("Bodyweight squat", 1, Math.max(t.squat + 1, 5), 180, false, true),
+        hold("Plank", 1, Math.max(t.plank + 10, 20), 0),
+      ],
+    };
+  }
+  const slot = i % 4;
+  if (slot === 0) return { title: "Push day", exercises: [step(cali, "push", 4, i), step(cali, "dip", 3, i), step(cali, "hand", 3, i, 90), step(cali, "core", 2, i, 45)] };
+  if (slot === 1)
+    return {
+      title: "Pull day",
+      exercises: [step(cali, "pull", 4, i, 120), bar ? sets("Inverted row", 3, 10, 90) : hold("Superman hold", 3, 30, 45), step(cali, "core", 3, i, 45)],
+    };
+  if (slot === 2) return { title: "Leg day", exercises: [step(cali, "legs", 4, i, 90), sets("Single-leg glute bridge", 3, 12, 60), sets("Single-leg calf raise", 3, 15, 45), step(cali, "core", 2, i, 45)] };
+  return { title: "Skills and core", exercises: [step(cali, "hand", 4, i, 90), step(cali, "core", 4, i, 60), step(cali, "push", 2, i), step(cali, "pull", 2, i, 120)] };
 }
 
 // ── How it's going ──
@@ -291,8 +336,8 @@ export function goalProgress(st: GoalState, sessions: WorkoutSession[], today: s
 }
 
 /** Starting a challenge. */
-export function startGoal(def: GoalDef, days: number, today: string, best?: number): GoalState {
-  return { id: def.id, start: today, days, done: 0, ...(def.ask ? { best: best ?? def.ask.start } : {}) };
+export function startGoal(def: GoalDef, days: number, today: string, best?: number, cali?: CaliState): GoalState {
+  return { id: def.id, start: today, days, done: 0, ...(def.ask ? { best: best ?? def.ask.start } : {}), ...(cali ? { cali } : {}) };
 }
 
 /** After a workout of the plan: one more done, and the best so far from a test or a longer plank. */
@@ -305,7 +350,8 @@ export function advanceGoal(st: GoalState, session: WorkoutSession, today: strin
     const reps = session.exercises.filter((e) => e.name === move).flatMap((e) => (e.sets ?? []).filter((x) => x.done).map((x) => x.reps));
     if (reps.length) best = Math.max(best ?? 0, ...reps);
   }
-  return { ...st, done, best, ...(done >= totalWorkouts(def, st.days) ? { finished: today } : {}) };
+  const cali = st.cali ? advanceCali(st.cali, session.exercises, st.done, !!goalWorkout(def, st, st.done).test) : undefined;
+  return { ...st, done, best, ...(cali ? { cali } : {}), ...(done >= totalWorkouts(def, st.days) ? { finished: today } : {}) };
 }
 
 /** The date the plan ends if every workout from here is on time. */

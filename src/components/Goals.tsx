@@ -10,6 +10,8 @@ import { waterGoalMl } from "../lib/progress";
 import { DEFAULT_STEP_GOAL } from "../lib/steps";
 import { actions, uid, useStore, useTodayKey } from "../lib/store";
 import type { SessionExercise } from "../lib/types";
+import { CaliPaths, CaliSetup, CaliTestCompare } from "./Calisthenics";
+import { startCali, type CaliEquip, type CaliTest } from "../lib/calisthenics";
 import { ExerciseThumb } from "./ExercisePicture";
 import { Bar, NumberInput, Sheet, Switch, haptic, showToast } from "./ui";
 
@@ -134,6 +136,8 @@ export function GoalSheet({ def, onClose, onStarted }: { def: GoalDef | null; on
   const [days, setDays] = useState<number | null>(null);
   const [best, setBest] = useState<number | null>(null);
   const [cut, setCut] = useState(true);
+  const [equip, setEquip] = useState<CaliEquip>("bar");
+  const [test, setTest] = useState<CaliTest>({ push: 10, pull: 0, squat: 20, plank: 30 });
   if (!def || !fit) return (
       <Sheet open={false} onClose={onClose} title="">
         {null}
@@ -142,7 +146,8 @@ export function GoalSheet({ def, onClose, onStarted }: { def: GoalDef | null; on
   const mine = goal?.id === def.id ? goal : null;
   const length = mine?.days ?? days ?? fit.days;
   const bestNow = best ?? def.ask?.start ?? 0;
-  const preview = goalWorkout(def, { days: length, best: bestNow }, 0);
+  const cali = def.id === "cali28" ? startCali(equip, equip === "floor" ? { ...test, pull: 0 } : test) : undefined;
+  const preview = goalWorkout(def, { days: length, best: bestNow, cali }, 0);
   const total = totalWorkouts(def, length);
   const p = mine ? goalProgress(mine, sessions, today) : null;
   return (
@@ -205,6 +210,13 @@ export function GoalSheet({ def, onClose, onStarted }: { def: GoalDef | null; on
             </div>
             {mine.best !== undefined && def.ask && <p className="row-sub" style={{ marginTop: 8 }}>{t("Your best: {n}", { n: def.ask.unit === "s" ? t("{n} s", { n: mine.best }) : mine.best })}</p>}
           </div>
+          {mine.cali && (
+            <>
+              <CaliTestCompare cali={mine.cali} />
+              <div className="section-header">{t("Skill paths")}</div>
+              <CaliPaths cali={mine.cali} />
+            </>
+          )}
           <button
             className="btn secondary"
             style={{ marginTop: 14 }}
@@ -255,6 +267,13 @@ export function GoalSheet({ def, onClose, onStarted }: { def: GoalDef | null; on
               <p className="footnote">{t("Your first workouts are sized from this. Guess if you're not sure: test days in the plan correct it.")}</p>
             </>
           )}
+          {cali && (
+            <>
+              <CaliSetup equip={equip} test={test} onEquip={setEquip} onTest={setTest} />
+              <div className="section-header">{t("Where you start")}</div>
+              <CaliPaths cali={cali} />
+            </>
+          )}
           {def.cut && fit.ok && profile.goal !== "lose" && (
             <div className="group" style={{ marginTop: 14 }}>
               <div className="field">
@@ -278,7 +297,7 @@ export function GoalSheet({ def, onClose, onStarted }: { def: GoalDef | null; on
                 const other = goalById(goal.id);
                 if (!(await confirmDialog(t("Switch to {name}?", { name: t(def.title) }), t("This ends {name}. Your workouts stay in your history.", { name: t(other?.title ?? "") }), t("Switch")))) return;
               }
-              actions.setGoal(startGoal(def, length, today, def.ask ? bestNow : undefined));
+              actions.setGoal(startGoal(def, length, today, def.ask ? bestNow : undefined, cali));
               if (def.cut && cut && profile.goal !== "lose") actions.updateProfile({ goal: "lose" });
               haptic("success");
               showToast(t("Challenge started: {name}", { name: t(def.title) }));
