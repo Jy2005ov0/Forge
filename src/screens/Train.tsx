@@ -341,6 +341,7 @@ export function Train() {
                     </span>
                     <span className="row-sub" style={{ display: "block" }}>
                       {work.length} × {Math.max(...work.map((x) => x.reps))}
+                      {ex.targetReps?.endsWith(" s") ? " s" : ""}
                       {Math.max(...work.map((x) => x.weightKg)) > 0 ? ` @ ${fmtW(Math.max(...work.map((x) => x.weightKg)))}` : ""}
                     </span>
                   </span>

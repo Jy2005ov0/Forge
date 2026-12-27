@@ -1464,7 +1464,69 @@ const KB_BY_NAME: [RegExp, string][] = [
   [/suitcase carry|kettlebell.*carry|single-arm farmer/i, "kbCarry"],
 ];
 
-const BY_NAME: [RegExp, string][] = [[/russian twist|seated (russian )?twist|v-sit twist|seated oblique twist/i, "seatedTwist"]];
+// ── Core on the floor: dead bug, side plank, cobra ──
+
+Object.assign(PATTERNS, {
+  deadBug: {
+    period: 3,
+    frame: (k: number) => {
+      // On the back, arms up and knees over hips; one arm reaches back overhead as the other leg straightens out low.
+      const e = ease(k);
+      return side({
+        hip: [82, FLOOR - 3],
+        torso: 180,
+        arm: { ua: mix(-90, -168, e), fa: mix(-90, -172, e) },
+        arm2: { ua: -90, fa: -90 },
+        leg: { th: -90, sh: 0, foot: -80 },
+        leg2: { th: mix(-90, -14, e), sh: mix(0, -10, e), foot: mix(-80, -60, e) },
+        props: () => [floorLine],
+      });
+    },
+  },
+  sidePlank: {
+    period: 3.6,
+    frame: (k: number) => {
+      // Seen from the front, lying on one side: elbow under the shoulder, feet stacked. The hips sag a little,
+      // lift into a straight line, and the top arm reaches up.
+      const e = ease(k);
+      const sh: P = [92, FLOOR - 1.5 - UA];
+      const ankle: P = [mix(34, 33, e), FLOOR - 4];
+      const hip = reach(ankle, sh, TH + SH, T, 1);
+      const f = side({
+        hip,
+        torso: ang(hip, sh),
+        leg: { to: ankle, s: -1, foot: -20 },
+        arm: { ua: mix(172, 270, e), fa: mix(176, 270, e) },
+        props: () => [floorLine],
+      });
+      const elbow: P = [sh[0], FLOOR - 1.5];
+      return { ...f, far: [{ a: sh, b: elbow, c: [elbow[0] + FA, FLOOR - 1.5] }] };
+    },
+  },
+  cobra: {
+    period: 4.4,
+    frame: (k: number) => {
+      // Face down, hands under the shoulders: press the chest up with the hips left on the floor, then lower.
+      const e = ease(k);
+      const torso = mix(-4, -56, e);
+      return side({
+        hip: [70, FLOOR - 3],
+        torso,
+        tilt: mix(0, -14, e),
+        arm: { to: [84, FLOOR - 1], s: 1 },
+        leg: { th: 180, sh: 180, foot: 180 },
+        props: () => [floorLine],
+      });
+    },
+  },
+});
+
+const BY_NAME: [RegExp, string][] = [
+  [/russian twist|seated (russian )?twist|v-sit twist|seated oblique twist/i, "seatedTwist"],
+  [/dead ?bug/i, "deadBug"],
+  [/side plank|side bridge/i, "sidePlank"],
+  [/cobra (stretch|pose)|upward.facing dog|up.?dog/i, "cobra"],
+];
 
 /** The move for an exercise's icon key: its own, a close one, or walking/squatting if nothing fits. */
 export function moveFor(key: string, kind: "strength" | "cardio" = "strength", name = "", equipment = ""): string {

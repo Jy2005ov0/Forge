@@ -38,7 +38,7 @@ test("Visible abs: a length worked out for you, too-fast lengths greyed out, the
   const errors = await open(page);
   await tab(page, "Plan");
   await page.getByTestId("goals-card").filter({ visible: true }).click();
-  await expect(top(page).getByTestId("goal-list").getByRole("button")).toHaveCount(9);
+  await expect(top(page).getByTestId("goal-list").getByRole("button")).toHaveCount(10);
   await top(page).getByRole("button", { name: /^Visible abs/ }).click();
   const sheet = top(page);
   // Aisyah: 162 cm, 61 kg, 27 → about 29% body fat; abs show at about 19%.

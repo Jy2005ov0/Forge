@@ -8,7 +8,7 @@ import type { Profile, SessionExercise, WorkoutSession } from "./types";
 // each with its own day-by-day training plan. The plan counts workouts, not dates: a missed day
 // moves the rest of the plan later instead of breaking the challenge.
 
-export type GoalId = "abs" | "lose5" | "pullup" | "pushup50" | "plank5" | "run5k" | "glutes" | "cali28" | "kb28";
+export type GoalId = "abs" | "lose5" | "pullup" | "pushup50" | "plank5" | "run5k" | "glutes" | "cali28" | "kb28" | "belly6";
 
 /** Someone doing a goal challenge. */
 export interface GoalState {
@@ -57,6 +57,7 @@ export const GOALS: GoalDef[] = [
   { id: "run5k", emoji: "🏃", title: "First 5 km run", detail: "Run-walk sessions three times a week, from 1-minute runs to a full 5 km.", perWeek: 3, days: 56, steps: true, kind: "Run-walk · 3 a week" },
   { id: "cali28", emoji: "🤸", title: "Calisthenics · 28 days", detail: "Bodyweight only, at home or in the park. A quick test sets your level; push-ups, pull-ups, dips, legs, core and handstand each move up a step when you hit the target.", perWeek: 4, days: 28, kind: "Bodyweight · 4 a week" },
   { id: "kb28", emoji: "🔔", title: "Kettlebell · 28 days", detail: "One kettlebell and a complex a day: moves done back to back with no rest, for a few rounds. Each week adds a move and a round, up to the full eight-move complex.", perWeek: 5, days: 28, kind: "One kettlebell · 5 a week" },
+  { id: "belly6", emoji: "🎯", title: "Belly · 6 steps", detail: "Six core moves in the same order every time: plank, dead bug, glute bridge, mountain climbers, side plank, then a stretch. Every other day, a little longer each week.", perWeek: 3, days: 28, kind: "Core · 3 a week" },
   { id: "glutes", emoji: "🍑", title: "Stronger glutes and legs", detail: "Lower-body sessions three times a week, heavier every two weeks.", perWeek: 3, days: 45, kind: "Lower body · 3 a week" },
 ];
 
@@ -246,6 +247,8 @@ export function goalWorkout(def: GoalDef, st: Pick<GoalState, "days" | "best" | 
       return caliWorkout(st.cali, i, total);
     case "kb28":
       return kbWorkout(st.kb?.kg ?? 12, i, total, def.perWeek);
+    case "belly6":
+      return bellyWorkout(i, total, def.perWeek);
     case "glutes": {
       const reps = week <= 2 ? 12 : week <= 4 ? 10 : 8;
       const n4 = week >= 3 ? 4 : 3;
@@ -279,6 +282,38 @@ function kbWorkout(kg: number, i: number, total: number, perWeek: number): GoalW
     title: d.final ? "Final: the full complex" : d.complex.title,
     note: ["{rounds} rounds, moves back to back with no rest. Rest {min} min after each round. One-arm moves: the reps are for each side.", { rounds: d.rounds, min: Math.round(d.rest / 30) / 2 }],
     exercises,
+  };
+}
+
+// ── Belly · 6 steps ──
+
+/** Each week of the six steps: rounds, and seconds for the plank, mountain climbers and each side plank. */
+export const BELLY_WEEKS = [
+  { rounds: 1, plank: 30, climb: 30, side: 20 },
+  { rounds: 2, plank: 30, climb: 30, side: 20 },
+  { rounds: 2, plank: 40, climb: 40, side: 25 },
+  { rounds: 3, plank: 45, climb: 45, side: 30 },
+];
+
+function bellyWorkout(i: number, total: number, perWeek: number): GoalWorkout {
+  const last = i >= total - 1;
+  const w = BELLY_WEEKS[Math.min(BELLY_WEEKS.length - 1, Math.floor(i / perWeek))];
+  const n = w.rounds;
+  // The first five go round by round with no rest between moves; the stretch comes once, at the end.
+  const circuit = [
+    hold("Plank", n, w.plank, 0),
+    sets("Dead bug", n, 20, 0),
+    sets("Glute bridge", n, 20, 0),
+    hold("Mountain climber", n, w.climb, 0),
+    hold("Side plank", n, w.side, n > 1 ? 60 : 30),
+  ].map((e) => ({ ...e, group: "A" }));
+  return {
+    title: last ? "Final: 3 full rounds" : "Plank to stretch",
+    note:
+      n > 1
+        ? ["{rounds} rounds in this order, moves back to back. Rest 1 min after each round, then stretch once at the end. Side plank: the time is for each side.", { rounds: n }]
+        : ["One round in this order, moves back to back, then the stretch. Side plank: the time is for each side."],
+    exercises: [...circuit, hold("Cobra stretch", 1, 60, 0)],
   };
 }
 

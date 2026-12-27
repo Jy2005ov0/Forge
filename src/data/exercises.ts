@@ -257,6 +257,7 @@ const strength: StrengthRow[] = [
   ["Bicycle crunch", "Core", "Bodyweight", 3.8, "Abs, Obliques", "Slow elbow-to-knee."],
   ["Mountain climber", "Core", "Bodyweight", 8.0, "Core, Hip flexors", "Fast knees, steady hips."],
   ["Dead bug", "Core", "Bodyweight", 3.0, "Deep core", "Lower back pressed into the floor."],
+  ["Cobra stretch", "Core", "Bodyweight", 2.3, "Abs, Hip flexors, Lower back", "Hips stay on the floor; press the chest up slowly and breathe."],
   ["Pallof press", "Core", "Cable", 3.0, "Anti-rotation core", "Resist the twist."],
   ["Leg raise (lying)", "Core", "Bodyweight", 3.8, "Lower abs", "Lower back flat."],
   ["Hollow body hold", "Core", "Bodyweight", 3.8, "Abs", "Arms and legs low, lower back down."],

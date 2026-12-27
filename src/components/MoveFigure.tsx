@@ -75,6 +75,7 @@ export function MoveFigure({ pattern, label }: { pattern: string; label: string 
       type="button"
       className="ex-hero move-figure"
       data-testid="move-figure"
+      data-move={pattern}
       data-paused={still ? "true" : "false"}
       aria-label={t("{name}: how it moves", { name: label })}
       aria-pressed={paused}
