@@ -90,7 +90,7 @@ test("Belly: follows the six steps in order, watches the dead bug and side plank
   await expect(page.getByRole("status").filter({ hasText: "back to" })).toHaveCount(0);
   await expect(card(page, "Cobra stretch")).toHaveClass(/\bnow\b/);
   // A finished hold reads in seconds.
-  await expect(card(page, "Side plank")).toContainText("1 × 20 s");
+  await expect(page.getByTestId("workout-exercise").filter({ hasText: "Side plank" }).first()).toContainText("1 × 20 s");
   await snap(page, "3-round-done");
 
   const skip = page.getByRole("button", { name: "Skip", exact: true }).first();
