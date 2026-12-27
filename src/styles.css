@@ -6572,6 +6572,8 @@ button.day-tile-sub {
 }
 .move-plate { fill: var(--ember); }
 .move-bell { fill: var(--label-2); }
+.move-kb-ball { fill: var(--ember); }
+.move-kb-handle { fill: none; stroke: var(--ember); stroke-width: 1.6; }
 .move-play {
   position: absolute;
   right: 10px;
@@ -6755,6 +6757,10 @@ button.day-tile-sub {
 body:has(.workout-bar) .toast {
   bottom: calc(var(--tabbar-h) + var(--workout-bar-h) + 20px);
 }
+/* While the rest timer shows, a toast goes above it rather than over it. */
+body:has(.workout-bar):has(.rest-bar) .toast {
+  bottom: calc(var(--tabbar-h) + var(--workout-bar-h) + 18px + var(--rest-bar-h, 64px) + 8px);
+}
 .workout-screen.resting {
   padding-bottom: calc(var(--tabbar-h) + var(--workout-bar-h) + 120px);
 }
@@ -6920,3 +6926,10 @@ html[data-platform="android"] .workout-bar {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+
+/* Kettlebell · 28 days: the weeks of the plan. */
+.kb-weeks { padding-top: 4px; padding-bottom: 4px; }
+.kb-week { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 10px 0; }
+.kb-week b { white-space: nowrap; }
+.kb-week + .kb-week { border-top: 0.5px solid var(--separator); }
+.kb-week span { color: var(--label-2); text-align: right; }

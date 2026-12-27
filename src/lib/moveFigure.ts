@@ -14,7 +14,9 @@ export type Prop =
   /** A free SVG path, drawn as a thin line (a skipping rope). */
   | { t: "path"; d: string }
   /** A filled box held or carried. */
-  | { t: "box"; c: P; w: number; h: number };
+  | { t: "box"; c: P; w: number; h: number }
+  /** A kettlebell: the handle in the hand at h, the ball beyond it at angle dir (90 = hanging straight down). */
+  | { t: "kb"; h: P; dir: number; r: number };
 export type Limb = { a: P; b: P; c: P; d?: P };
 export type Frame = {
   head: P;
@@ -122,6 +124,10 @@ const floorLine: Prop = { t: "line", pts: [-60, FLOOR, 210, FLOOR], w: 1.5 };
 const bar = (c: P, r = 7): Prop => ({ t: "plate", c, r });
 const bell = (c: P, r = 3.6): Prop => ({ t: "bell", c, r });
 const behind = (sh: P, torso: number, by = 3): P => go(sh, torso - 90, by);
+/** A kettlebell held at the hand, its ball towards angle dir. */
+const kb = (h: P, dir = 90, r = 4.2): Prop => ({ t: "kb", h, dir, r });
+/** Where a kettlebell's ball is drawn. */
+export const kbBall = (p: { h: P; dir: number; r: number }): P => go(p.h, p.dir, p.r * 1.35);
 
 export const PATTERNS: Record<string, Pattern> = {};
 
@@ -342,14 +348,7 @@ Object.assign(PATTERNS, {
       return side({ hip: [72, FLOOR - 3], torso: 180, leg: { th: a, sh: a, foot: a - 90 }, arm: { ua: 2, fa: 2 }, props: () => [floorLine] });
     },
   },
-  kbSwing: {
-    period: 2,
-    frame: (k: number) => {
-      const hip = mixP([60, 64], [72, 57], k);
-      const torso = mix(-32, -90, k);
-      return side({ hip, torso, leg: { to: [74, FLOOR - 2], s: -1 }, arm: { ua: mix(110, 2, k), fa: mix(112, 2, k) }, props: ({ hand }) => [floorLine, bell(hand, 4.4)] });
-    },
-  },
+
   legPress: {
     period: 3,
     frame: (k: number) => {
@@ -1245,10 +1244,233 @@ const ALIAS: Record<string, string> = {
 };
 
 /** Exercises whose name calls for a different move from their icon's. */
+
+// Kettlebell moves. Each is a few key poses, eased from one to the next; the bell is drawn with
+// its handle in the hand and the ball where it really sits (hanging, in the rack, on the forearm).
+type KbPose = { hip: P; torso: number; ua: number; fa: number; dir: number; foot?: P; leg2?: P; hand2?: P };
+const ease = (x: number) => x * x * (3 - 2 * x);
+/** The pose at k (0–1) along a list of key poses spread evenly. */
+function kbPose(k: number, poses: KbPose[]): KbPose {
+  const n = poses.length - 1;
+  const at = Math.min(n - 1e-9, Math.max(0, k) * n);
+  const i = Math.floor(at);
+  const f = ease(at - i);
+  const a = poses[i], b = poses[i + 1];
+  const opt = (x?: P, y?: P) => (x && y ? mixP(x, y, f) : (x ?? y));
+  return {
+    hip: mixP(a.hip, b.hip, f),
+    torso: mix(a.torso, b.torso, f),
+    ua: mix(a.ua, b.ua, f),
+    fa: mix(a.fa, b.fa, f),
+    dir: mix(a.dir, b.dir, f),
+    foot: opt(a.foot, b.foot),
+    leg2: opt(a.leg2, b.leg2),
+    hand2: opt(a.hand2, b.hand2),
+  };
+}
+/** A side-view kettlebell pose: feet planted at foot (and leg2), the bell in the near hand. */
+function kbFrame(p: KbPose, extra: Prop[] = []): Frame {
+  const foot = p.foot ?? [74, FLOOR - 2];
+  return side({
+    hip: p.hip,
+    torso: p.torso,
+    leg: { to: foot, s: -1 },
+    ...(p.leg2 ? { leg2: { to: p.leg2, s: -1 } } : {}),
+    arm: { ua: p.ua, fa: p.fa },
+    ...(p.hand2 ? { arm2: { to: p.hand2, s: 1 } } : {}),
+    props: ({ hand }) => [floorLine, ...extra, kb(hand, p.dir)],
+  });
+}
+// The arm in the rack: elbow down by the ribs, forearm up, the ball resting on the back of the wrist.
+const rack = (hip: P, torso: number, foot?: P): KbPose => ({ hip, torso, ua: torso + 172, fa: torso + 8, dir: torso + 215, foot });
+// Locked out overhead, just in front of the head, the ball on the back of the forearm.
+const lockout = (hip: P, torso: number, foot?: P): KbPose => ({ hip, torso, ua: -80, fa: -84, dir: 125, foot });
+// The hike: hinged over, the bell back between the legs.
+const hike: KbPose = { hip: [60, 64], torso: -32, ua: 112, fa: 114, dir: 113 };
+const tall: P = [74, 57];
+
+Object.assign(PATTERNS, {
+  kbSwing: { period: 2, frame: (k: number) => kbFrame(kbPose(k, [hike, { hip: [70, 58], torso: -80, ua: 40, fa: 40, dir: 40 }, { hip: tall, torso: -90, ua: -4, fa: -6, dir: -6 }])) },
+  kbGoblet: {
+    period: 3.2,
+    frame: (k: number) => {
+      // Both hands on the horns at the chest, ball hanging just below; sit straight down between the knees.
+      const hip = mixP(tall, [60, 76], ease(k));
+      const torso = mix(-90, -70, ease(k));
+      const sh = go(hip, torso, T);
+      const h = go(go(sh, torso + 180, 6), torso + 90, 7);
+      return side({ hip, torso, leg: { to: [77, FLOOR - 2], s: -1 }, arm: { to: h, s: 1 }, props: () => [floorLine, kb(h, 90, 4.4)] });
+    },
+  },
+  kbDeadlift: {
+    period: 3.2,
+    frame: (k: number) => {
+      // Hips back, chest over the bell, which sits on the floor between the feet; stand up tall.
+      const hip = mixP([57, 66], tall, ease(k));
+      const torso = mix(-28, -90, ease(k));
+      return side({ hip, torso, leg: { to: [74, FLOOR - 2], s: -1 }, arm: { ua: 90, fa: 90 }, props: ({ hand }) => [floorLine, kb(hand, 90, 4.4)] });
+    },
+  },
+  kbClean: { period: 2.4, frame: (k: number) => kbFrame(kbPose(k, [hike, { hip: [72, 57], torso: -86, ua: 75, fa: 30, dir: 100 }, rack(tall, -90)])) },
+  kbPress: { period: 2.8, frame: (k: number) => kbFrame(kbPose(k, [rack(tall, -90), { hip: tall, torso: -90, ua: -30, fa: -85, dir: 150 }, lockout(tall, -90)])) },
+  kbPushPress: { period: 2.2, frame: (k: number) => kbFrame(kbPose(k, [rack(tall, -90), rack([73, 62], -90), lockout(tall, -90)])) },
+  kbCleanPress: { period: 3.4, frame: (k: number) => kbFrame(kbPose(k, [hike, { hip: [72, 57], torso: -86, ua: 75, fa: 30, dir: 100 }, rack(tall, -90), lockout(tall, -90)])) },
+  kbSnatch: { period: 2.6, frame: (k: number) => kbFrame(kbPose(k, [hike, { hip: [72, 57], torso: -86, ua: -10, fa: -40, dir: 60 }, lockout(tall, -90)])) },
+  kbHighPull: { period: 2.2, frame: (k: number) => kbFrame(kbPose(k, [hike, { hip: [70, 58], torso: -80, ua: 40, fa: 40, dir: 90 }, { hip: tall, torso: -88, ua: -165, fa: 10, dir: 90 }])) },
+  kbFrontSquat: { period: 3.2, frame: (k: number) => kbFrame(kbPose(k, [rack(tall, -90, [77, FLOOR - 2]), rack([60, 76], -70, [77, FLOOR - 2])])) },
+  kbThruster: { period: 2.8, frame: (k: number) => kbFrame(kbPose(k, [rack([60, 76], -70, [77, FLOOR - 2]), rack(tall, -90, [77, FLOOR - 2]), lockout(tall, -90, [77, FLOOR - 2])])) },
+  kbRow: {
+    period: 2.6,
+    frame: (k: number) => {
+      // Hinged over, free hand on the knee; pull the elbow up past the ribs.
+      const p: KbPose = { hip: [60, 62], torso: -22, ua: mix(90, 200, ease(k)), fa: 90, dir: 90 };
+      return kbFrame(p);
+    },
+  },
+  kbFloorPress: {
+    period: 2.8,
+    frame: (k: number) => {
+      // Lying on the floor, knees up; the upper arm touches the floor at the bottom.
+      const hip: P = [84, FLOOR - 4];
+      const torso = 182;
+      return side({
+        hip,
+        torso,
+        leg: { to: [100, FLOOR - 2], s: -1 },
+        arm: { ua: mix(8, -90, ease(k)), fa: mix(-84, -90, ease(k)) },
+        props: ({ hand }) => [floorLine, kb(hand, mix(60, 115, ease(k)))],
+      });
+    },
+  },
+  kbLunge: {
+    period: 3.2,
+    frame: (k: number) => {
+      // Bell in the rack; step back and drop the back knee towards the floor.
+      const hip = mixP([72, 57], [68, 71], ease(k));
+      const torso = -90;
+      const r = rack(hip, torso);
+      return side({
+        hip,
+        torso,
+        leg: { to: [88, FLOOR - 2], s: -1 },
+        leg2: { to: mixP([70, FLOOR - 2], [44, FLOOR - 4.5], ease(k)), s: 1, foot: mix(0, 35, ease(k)) },
+        arm: { ua: r.ua, fa: r.fa },
+        props: ({ hand }) => [floorLine, kb(hand, r.dir)],
+      });
+    },
+  },
+  kbCarry: {
+    period: 1.4,
+    cyclic: true,
+    // A bell in one hand, walking tall without leaning towards it.
+    frame: (k: number) => withProps(gait(k, { stride: 18, knee: 28, swing: 0, bend: 0 }), (f) => [floorLine, kb(hands(f)[0], 90, 4.6)]),
+  },
+  kbHalo: {
+    period: 2.6,
+    cyclic: true,
+    frame: (k: number) => {
+      // Upside down by the horns, the bell circles the head: past one ear, behind, past the other.
+      const a = k * Math.PI * 2;
+      const h: P = [75 + 11 * Math.sin(a), 30 + 6 * Math.cos(a)];
+      return front({
+        armR: { to: [h[0] + 1.5, h[1]], s: 1 },
+        armL: { to: [h[0] - 1.5, h[1]], s: -1 },
+        props: () => [floorLine, kb(h, -90, 4)],
+      });
+    },
+  },
+  kbWindmill: {
+    period: 3.6,
+    frame: (k: number) => {
+      // Bell locked out overhead and kept straight up; hips push out and the free hand slides down to the foot.
+      const e = ease(k);
+      const tilt = mix(0, -58, e);
+      const pelvis: P = [75 + 4 * e, 59];
+      const f = front({ x: 4 * e, feet: 13, leg: 12 + 4 * e, legL: 12 - 4 * e });
+      const rot = (p: P): P => {
+        const c = Math.cos(rad(tilt)), s2 = Math.sin(rad(tilt));
+        const dx = p[0] - pelvis[0], dy = p[1] - pelvis[1];
+        return [pelvis[0] + dx * c - dy * s2, pelvis[1] + dx * s2 + dy * c];
+      };
+      const shL = rot([pelvis[0] - 8, 35]), shR = rot([pelvis[0] + 8, 35]);
+      const neck = rot([pelvis[0], 31]);
+      const head = rot([pelvis[0], 27]);
+      const up = arm(shR, { ua: -90, fa: -90 });
+      const legs = f.near.slice(0, 2);
+      // The free hand slides down the inside of the front leg towards the foot.
+      const shin = legs[1].c;
+      const down = arm(shL, { to: mixP([shL[0], shL[1] + 25], [shin[0] + 3, shin[1] - 8], e), s: -1 });
+      return {
+        head,
+        trunk: [[...shL, ...shR], [...neck, ...pelvis], f.trunk[2]],
+        near: [...legs, up, down],
+        far: [],
+        props: [floorLine, kb(up.c, 95, 4)],
+      };
+    },
+  },
+  kbGetUp: {
+    period: 9,
+    frame: (k: number) => {
+      // Lying with the bell punched up, then to the elbow, the hand, a kneel and standing. The bell arm stays straight up.
+      // Angles run on past 180 so the body sits up the short way round.
+      const poses: { hip: P; torso: number; foot: P; leg2: P; hand2: P }[] = [
+        { hip: [84, 91], torso: 182, foot: [98, FLOOR - 2], leg2: [118, FLOOR - 2], hand2: [48, FLOOR - 1] },
+        { hip: [84, 91], torso: 210, foot: [98, FLOOR - 2], leg2: [118, FLOOR - 2], hand2: [58, FLOOR - 1] },
+        { hip: [84, 90], torso: 242, foot: [98, FLOOR - 2], leg2: [118, FLOOR - 2], hand2: [66, FLOOR - 1] },
+        { hip: [86, 78], torso: 250, foot: [98, FLOOR - 2], leg2: [70, FLOOR - 2], hand2: [66, FLOOR - 1] },
+        { hip: [84, 75], torso: 270, foot: [98, FLOOR - 2], leg2: [66, FLOOR - 2], hand2: [86, 82] },
+        { hip: [96, 57], torso: 270, foot: [98, FLOOR - 2], leg2: [94, FLOOR - 2], hand2: [97, 82] },
+      ];
+      const n = poses.length - 1;
+      const at = Math.min(n - 1e-9, k * n);
+      const i = Math.floor(at), f = ease(at - i);
+      const a = poses[i], b = poses[i + 1];
+      const hip = mixP(a.hip, b.hip, f), torso = mix(a.torso, b.torso, f);
+      const kneel = mix(i >= 3 ? 1 : 0, i + 1 >= 3 ? 1 : 0, f);
+      return side({
+        hip,
+        torso,
+        leg: { to: mixP(a.foot, b.foot, f), s: -1 },
+        // The back knee comes down to the floor under the hip for the kneel.
+        leg2: { to: mixP(a.leg2, b.leg2, f), s: -1, foot: mix(0, 40, kneel * (1 - (i >= 4 ? f : 0))) },
+        arm: { ua: -90, fa: -90 },
+        arm2: { to: mixP(a.hand2, b.hand2, f), s: 1 },
+        props: ({ hand }) => [floorLine, kb(hand, 110, 4)],
+      });
+    },
+  },
+});
+
+// Kettlebell exercises by name, before the general ones (a kettlebell clean is not a barbell clean).
+const KB_BY_NAME: [RegExp, string][] = [
+  [/turkish get-?up|get-?up.*kettlebell|kettlebell.*get-?up/i, "kbGetUp"],
+  [/kettlebell.*halo|^halo\b/i, "kbHalo"],
+  [/kettlebell.*windmill|windmill.*kettlebell/i, "kbWindmill"],
+  [/kettlebell.*snatch|snatch.*kettlebell/i, "kbSnatch"],
+  [/kettlebell.*(upright row|high pull)/i, "kbHighPull"],
+  [/kettlebell.*clean.*(press|jerk)|kettlebell flow/i, "kbCleanPress"],
+  [/kettlebell.*clean|clean.*kettlebell/i, "kbClean"],
+  [/kettlebell.*thruster/i, "kbThruster"],
+  [/kettlebell.*(push press|jerk)/i, "kbPushPress"],
+  [/kettlebell.*front squat|front squats? with (two )?kettlebells/i, "kbFrontSquat"],
+  [/kettlebell.*floor press/i, "kbFloorPress"],
+  [/kettlebell.*(overhead|military|shoulder|strict|bottoms-up)? ?press$|kettlebell.*(overhead|military|shoulder|bottoms-up) press/i, "kbPress"],
+  [/kettlebell.*swing|swing.*kettlebell/i, "kbSwing"],
+  [/kettlebell.*goblet|goblet.*kettlebell/i, "kbGoblet"],
+  [/kettlebell.*(deadlift|rdl)/i, "kbDeadlift"],
+  [/kettlebell.*row/i, "kbRow"],
+  [/kettlebell.*(lunge|split squat)/i, "kbLunge"],
+  [/suitcase carry|kettlebell.*carry|single-arm farmer/i, "kbCarry"],
+];
+
 const BY_NAME: [RegExp, string][] = [[/russian twist|seated (russian )?twist|v-sit twist|seated oblique twist/i, "seatedTwist"]];
 
 /** The move for an exercise's icon key: its own, a close one, or walking/squatting if nothing fits. */
-export function moveFor(key: string, kind: "strength" | "cardio" = "strength", name = ""): string {
+export function moveFor(key: string, kind: "strength" | "cardio" = "strength", name = "", equipment = ""): string {
+  // A kettlebell exercise whose name doesn't say so ("Alternating hang clean") still gets the kettlebell move.
+  const kbName = equipment === "Kettlebell" && !/kettlebell/i.test(name) ? `Kettlebell ${name}` : name;
+  if (!/dumbbell|barbell/i.test(name)) for (const [re, move] of KB_BY_NAME) if (re.test(kbName)) return move;
   for (const [re, move] of BY_NAME) if (re.test(name)) return move;
   if (key in PATTERNS) return key;
   const alias = ALIAS[key];
@@ -1278,6 +1500,7 @@ export function fitBox(p: Pattern): [number, number, number, number] {
     for (const t of f.trunk) for (let j = 0; j < t.length; j += 2) add([t[j], t[j + 1]], 4);
     for (const pr of f.props) {
       if (pr.t === "plate" || pr.t === "bell" || pr.t === "ring") add(pr.c, pr.r + 1);
+      if (pr.t === "kb") add(kbBall(pr), pr.r + 1);
       else if (pr.t === "box") add(pr.c, Math.max(pr.w, pr.h) / 2);
       // Short lines are equipment; long ones (the floor, water) are scenery that may run off the edges.
       else if (pr.t === "line") {

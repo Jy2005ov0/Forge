@@ -238,7 +238,16 @@ export function Train() {
     // A bodyweight workout counts reps; "0 kg lifted" says nothing.
     const repsOnly = sessionVolume(active) === 0 && repsDone > 0;
     const complete = (e: SessionExercise) => e.kind === "strength" && (e.sets?.length ?? 0) > 0 && e.sets!.every((x) => x.done);
-    const nowId = active.exercises.find((e) => e.kind === "strength" && !complete(e))?.id;
+    // The exercise to do next. In a superset or circuit that's the next one in the round:
+    // the first in its group that has done the fewest sets.
+    const nowId = (() => {
+      const first = active.exercises.find((e) => e.kind === "strength" && !complete(e));
+      if (!first?.group) return first?.id;
+      const doneOf = (e: SessionExercise) => (e.sets ?? []).filter((x) => x.done).length;
+      const members = active.exercises.filter((e) => e.group === first.group && !complete(e));
+      const round = Math.min(...members.map(doneOf));
+      return members.find((e) => doneOf(e) === round)?.id;
+    })();
     const nowIndex = active.exercises.findIndex((e) => e.id === nowId);
     return (
       <div className={`screen workout-screen ${rest ? "resting" : ""}`}>
@@ -346,7 +355,7 @@ export function Train() {
                 </button>
                 <div className="row-main">
                   <div style={{ fontWeight: 600 }}>
-                    {ex.group && <span className="superset-tag">{t("Superset {g}", { g: ex.group })}</span>}
+                    {ex.group && <span className="superset-tag">{active.exercises.filter((e) => e.group === ex.group).length >= 3 ? t("Circuit") : t("Superset {g}", { g: ex.group })}</span>}
                     <button className="ex-howto-name" onClick={() => setHowTo(ex)} data-testid="ex-howto">
                       {exName(ex.name)}
                     </button>
@@ -369,6 +378,7 @@ export function Train() {
                       targetReps={ex.targetReps}
                       sessionId={active.id}
                       empty={(ex.sets ?? []).every((x) => !x.weightKg && !x.done)}
+                      planned={ex.sets?.[0]?.weightKg ?? 0}
                       onUse={(kg) => update((s) => ({ ...s, exercises: s.exercises.map((e) => (e.id === ex.id ? { ...e, sets: e.sets?.map((x) => (x.done ? x : { ...x, weightKg: kg })) } : e)) }))}
                     />
                   )}
@@ -419,12 +429,18 @@ export function Train() {
                             }
                             // In a superset, go straight to the next exercise; rest after the last one.
                             const idx = active.exercises.findIndex((e) => e.id === ex.id);
-                            const nextInGroup = !!ex.group && active.exercises[idx + 1]?.group === ex.group;
-                            if (nextInGroup) {
-                              showToast(t("Superset: on to {name}", { name: exName(active.exercises[idx + 1].name) }));
+                            // The next in the round: a later exercise in the group that hasn't done this set yet.
+                            const after = ex.group ? active.exercises.slice(idx + 1).find((e) => e.group === ex.group && e.sets?.[i] && !e.sets[i].done) : undefined;
+                            if (after) {
+                              showToast(t(active.exercises.filter((e) => e.group === ex.group).length >= 3 ? "Next: {name}" : "Superset: on to {name}", { name: exName(after.name) }));
                             } else if (!next.warmup && ex.sets?.[i + 1]?.kind !== "drop") {
                               const secs = ex.restSec ?? 90;
                               setRest({ endsAt: Date.now() + secs * 1000, total: secs });
+                              // The end of a round of a circuit: say which round, and where to start again.
+                              const circuit = ex.group ? active.exercises.filter((e) => e.group === ex.group) : [];
+                              const rounds = Math.max(...circuit.map((e) => e.sets?.length ?? 0));
+                              if (circuit.length >= 3 && i + 1 < rounds)
+                                showToast(t("Round {n} of {total} done. Rest, then back to {name}", { n: i + 1, total: rounds, name: exName(circuit[0].name) }));
                             }
                           }
                         }}
@@ -1032,6 +1048,7 @@ function LiftHistory({
   targetReps,
   sessionId,
   empty,
+  planned,
   onUse,
 }: {
   exerciseId: string;
@@ -1040,6 +1057,8 @@ function LiftHistory({
   sessionId: string;
   /** No weights typed in yet. */
   empty: boolean;
+  /** The weight the plan put in (a challenge's kettlebell): a different starting weight would only confuse. */
+  planned?: number;
   onUse: (kg: number) => void;
 }) {
   useLanguage();
@@ -1049,7 +1068,7 @@ function LiftHistory({
   if (!last) {
     // Never done before: a light first weight (filled in already when Forge built the workout).
     const kg = starterWeight(name, profile);
-    if (kg == null) return null;
+    if (kg == null || (planned && Math.abs(planned - kg) > 0.01)) return null;
     return (
       <div className="lift-history" data-testid="starter-weight">
         {t("First time? Start around {w} and stop with 2–3 reps to spare.", { w: fmtW(kg) })}{" "}

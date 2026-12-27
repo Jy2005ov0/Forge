@@ -1,4 +1,5 @@
 import { EXERCISE_BY_NAME } from "../data/exercises";
+import { kbDay, type KbState } from "./kettlebell";
 import { CALI_PATHS, advanceCali, caliReps, caliStep, type CaliPath, type CaliState } from "./calisthenics";
 import { addDays } from "./progress";
 import type { Profile, SessionExercise, WorkoutSession } from "./types";
@@ -7,7 +8,7 @@ import type { Profile, SessionExercise, WorkoutSession } from "./types";
 // each with its own day-by-day training plan. The plan counts workouts, not dates: a missed day
 // moves the rest of the plan later instead of breaking the challenge.
 
-export type GoalId = "abs" | "lose5" | "pullup" | "pushup50" | "plank5" | "run5k" | "glutes" | "cali28";
+export type GoalId = "abs" | "lose5" | "pullup" | "pushup50" | "plank5" | "run5k" | "glutes" | "cali28" | "kb28";
 
 /** Someone doing a goal challenge. */
 export interface GoalState {
@@ -22,6 +23,8 @@ export interface GoalState {
   best?: number;
   /** Calisthenics: equipment, the step of each skill path and the test numbers. */
   cali?: CaliState;
+  /** Kettlebell: the bell used. */
+  kb?: KbState;
   /** The day the last workout was finished (YYYY-MM-DD), once the plan is complete. */
   finished?: string;
 }
@@ -53,6 +56,7 @@ export const GOALS: GoalDef[] = [
   { id: "plank5", emoji: "⏱️", title: "Plank for 5 minutes", detail: "A plank every day that grows a little each time.", perWeek: 7, days: 30, ask: { label: "How long you can hold a plank now", unit: "s", start: 30, min: 5 }, kind: "Plank · every day" },
   { id: "run5k", emoji: "🏃", title: "First 5 km run", detail: "Run-walk sessions three times a week, from 1-minute runs to a full 5 km.", perWeek: 3, days: 56, steps: true, kind: "Run-walk · 3 a week" },
   { id: "cali28", emoji: "🤸", title: "Calisthenics · 28 days", detail: "Bodyweight only, at home or in the park. A quick test sets your level; push-ups, pull-ups, dips, legs, core and handstand each move up a step when you hit the target.", perWeek: 4, days: 28, kind: "Bodyweight · 4 a week" },
+  { id: "kb28", emoji: "🔔", title: "Kettlebell · 28 days", detail: "One kettlebell and a complex a day: moves done back to back with no rest, for a few rounds. Each week adds a move and a round, up to the full eight-move complex.", perWeek: 5, days: 28, kind: "One kettlebell · 5 a week" },
   { id: "glutes", emoji: "🍑", title: "Stronger glutes and legs", detail: "Lower-body sessions three times a week, heavier every two weeks.", perWeek: 3, days: 45, kind: "Lower body · 3 a week" },
 ];
 
@@ -170,7 +174,7 @@ const RUN_WEEKS: [number, number, number][] = [
 ];
 
 /** Workout number `i` (0-based) of the plan. */
-export function goalWorkout(def: GoalDef, st: Pick<GoalState, "days" | "best" | "cali">, i: number): GoalWorkout {
+export function goalWorkout(def: GoalDef, st: Pick<GoalState, "days" | "best" | "cali" | "kb">, i: number): GoalWorkout {
   const total = totalWorkouts(def, st.days);
   const week = Math.floor(i / def.perWeek) + 1;
   const slot = i % def.perWeek;
@@ -240,6 +244,8 @@ export function goalWorkout(def: GoalDef, st: Pick<GoalState, "days" | "best" | 
     }
     case "cali28":
       return caliWorkout(st.cali, i, total);
+    case "kb28":
+      return kbWorkout(st.kb?.kg ?? 12, i, total, def.perWeek);
     case "glutes": {
       const reps = week <= 2 ? 12 : week <= 4 ? 10 : 8;
       const n4 = week >= 3 ? 4 : 3;
@@ -260,6 +266,22 @@ function step(c: CaliState, p: CaliPath, count: number, done: number, rest = 75)
 }
 
 /** Workout `i` of Calisthenics · 28 days: push, pull, legs and skills, with a retest halfway and at the end. */
+/** A kettlebell complex: every move in one group, so each round goes straight through and rests at the end. */
+function kbWorkout(kg: number, i: number, total: number, perWeek: number): GoalWorkout {
+  const d = kbDay(i, total, perWeek);
+  const exercises = d.moves.map((m, j) => {
+    const last = j === d.moves.length - 1;
+    const ex = m.hold ? hold(m.name, d.rounds, m.reps, last ? d.rest : 0) : sets(m.name, d.rounds, m.reps, last ? d.rest : 0);
+    const bodyweight = EXERCISE_BY_NAME.get(m.name)?.equipment === "Bodyweight";
+    return { ...ex, group: "A", sets: ex.sets!.map((x) => ({ ...x, weightKg: bodyweight ? 0 : kg })) };
+  });
+  return {
+    title: d.final ? "Final: the full complex" : d.complex.title,
+    note: ["{rounds} rounds, moves back to back with no rest. Rest {min} min after each round. One-arm moves: the reps are for each side.", { rounds: d.rounds, min: Math.round(d.rest / 30) / 2 }],
+    exercises,
+  };
+}
+
 function caliWorkout(c: CaliState | undefined, i: number, total: number): GoalWorkout {
   const cali = c ?? { equip: "floor", lv: Object.fromEntries(CALI_PATHS.map((p) => [p, 0])), since: Object.fromEntries(CALI_PATHS.map((p) => [p, 0])), test: { push: 5, pull: 0, squat: 15, plank: 30 }, first: { push: 5, pull: 0, squat: 15, plank: 30 } } as CaliState;
   const bar = cali.equip !== "floor";
@@ -336,8 +358,8 @@ export function goalProgress(st: GoalState, sessions: WorkoutSession[], today: s
 }
 
 /** Starting a challenge. */
-export function startGoal(def: GoalDef, days: number, today: string, best?: number, cali?: CaliState): GoalState {
-  return { id: def.id, start: today, days, done: 0, ...(def.ask ? { best: best ?? def.ask.start } : {}), ...(cali ? { cali } : {}) };
+export function startGoal(def: GoalDef, days: number, today: string, best?: number, cali?: CaliState, kb?: KbState): GoalState {
+  return { id: def.id, start: today, days, done: 0, ...(def.ask ? { best: best ?? def.ask.start } : {}), ...(cali ? { cali } : {}), ...(kb ? { kb } : {}) };
 }
 
 /** After a workout of the plan: one more done, and the best so far from a test or a longer plank. */

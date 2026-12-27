@@ -19,12 +19,17 @@ export interface NextSet {
 
 /** The first set not done yet, in the order of the workout. */
 export function nextSet(s: WorkoutSession): NextSet | null {
-  for (const e of s.exercises) {
-    if (e.kind !== "strength" || !e.sets) continue;
-    const index = e.sets.findIndex((x) => !x.done);
-    if (index < 0) continue;
-    const set = e.sets[index];
-    return { exId: e.id, index, name: e.name, kg: set.weightKg, reps: set.reps, n: index + 1, of: e.sets.length };
+  const left = (e: WorkoutSession["exercises"][number]) => e.kind === "strength" && !!e.sets && e.sets.some((x) => !x.done);
+  for (const first of s.exercises) {
+    if (!left(first)) continue;
+    // A superset or circuit goes round by round: the first in the group with the fewest sets done.
+    const doneOf = (e: typeof first) => e.sets!.filter((x) => x.done).length;
+    const group = first.group ? s.exercises.filter((e) => e.group === first.group && left(e)) : [first];
+    const round = Math.min(...group.map(doneOf));
+    const e = group.find((g) => doneOf(g) === round)!;
+    const index = e.sets!.findIndex((x) => !x.done);
+    const set = e.sets![index];
+    return { exId: e.id, index, name: e.name, kg: set.weightKg, reps: set.reps, n: index + 1, of: e.sets!.length };
   }
   return null;
 }
@@ -40,7 +45,8 @@ export function markNextDone(s: WorkoutSession): { session: WorkoutSession; done
   const ex = s.exercises[pos];
   const sets = ex.sets!.map((x, i) => (i === done.index ? { ...x, done: true } : x));
   const set = sets[done.index];
-  const inSuperset = !!ex.group && s.exercises[pos + 1]?.group === ex.group;
+  // Inside a superset or circuit, rest only once the round is done.
+  const inSuperset = !!ex.group && s.exercises.slice(pos + 1).some((e) => e.group === ex.group && e.sets?.[done.index] && !e.sets[done.index].done);
   const restSec = inSuperset || set.warmup || sets[done.index + 1]?.kind === "drop" ? null : (ex.restSec ?? 90);
   return { session: { ...s, exercises: s.exercises.map((e, i) => (i === pos ? { ...e, sets } : e)) }, done, restSec };
 }

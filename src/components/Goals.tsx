@@ -11,6 +11,8 @@ import { DEFAULT_STEP_GOAL } from "../lib/steps";
 import { actions, uid, useStore, useTodayKey } from "../lib/store";
 import type { SessionExercise } from "../lib/types";
 import { CaliPaths, CaliSetup, CaliTestCompare } from "./Calisthenics";
+import { KbSetup, bellKg, bellLabel } from "./Kettlebell";
+import { suggestKg } from "../lib/kettlebell";
 import { startCali, type CaliEquip, type CaliTest } from "../lib/calisthenics";
 import { ExerciseThumb } from "./ExercisePicture";
 import { Bar, NumberInput, Sheet, Switch, haptic, showToast } from "./ui";
@@ -138,6 +140,7 @@ export function GoalSheet({ def, onClose, onStarted }: { def: GoalDef | null; on
   const [cut, setCut] = useState(true);
   const [equip, setEquip] = useState<CaliEquip>("bar");
   const [test, setTest] = useState<CaliTest>({ push: 10, pull: 0, squat: 20, plank: 30 });
+  const [kbKg, setKbKg] = useState<number | null>(null);
   if (!def || !fit) return (
       <Sheet open={false} onClose={onClose} title="">
         {null}
@@ -147,7 +150,9 @@ export function GoalSheet({ def, onClose, onStarted }: { def: GoalDef | null; on
   const length = mine?.days ?? days ?? fit.days;
   const bestNow = best ?? def.ask?.start ?? 0;
   const cali = def.id === "cali28" ? startCali(equip, equip === "floor" ? { ...test, pull: 0 } : test) : undefined;
-  const preview = goalWorkout(def, { days: length, best: bestNow, cali }, 0);
+  const kbSuggest = suggestKg(profile);
+  const kb = def.id === "kb28" ? { kg: kbKg ?? bellKg(kbSuggest) } : undefined;
+  const preview = goalWorkout(def, { days: length, best: bestNow, cali, kb }, 0);
   const total = totalWorkouts(def, length);
   const p = mine ? goalProgress(mine, sessions, today) : null;
   return (
@@ -208,6 +213,7 @@ export function GoalSheet({ def, onClose, onStarted }: { def: GoalDef | null; on
             <div style={{ marginTop: 6 }}>
               <Bar value={mine.done} max={p.total} color="var(--accent-fill)" />
             </div>
+            {mine.kb && <p className="row-sub" style={{ marginTop: 8 }}>{t("Your kettlebell: {weight}", { weight: bellLabel(mine.kb.kg) })}</p>}
             {mine.best !== undefined && def.ask && <p className="row-sub" style={{ marginTop: 8 }}>{t("Your best: {n}", { n: def.ask.unit === "s" ? t("{n} s", { n: mine.best }) : mine.best })}</p>}
           </div>
           {mine.cali && (
@@ -274,6 +280,7 @@ export function GoalSheet({ def, onClose, onStarted }: { def: GoalDef | null; on
               <CaliPaths cali={cali} />
             </>
           )}
+          {kb && <KbSetup kg={kb.kg} suggested={kbSuggest} onKg={setKbKg} />}
           {def.cut && fit.ok && profile.goal !== "lose" && (
             <div className="group" style={{ marginTop: 14 }}>
               <div className="field">
@@ -297,7 +304,7 @@ export function GoalSheet({ def, onClose, onStarted }: { def: GoalDef | null; on
                 const other = goalById(goal.id);
                 if (!(await confirmDialog(t("Switch to {name}?", { name: t(def.title) }), t("This ends {name}. Your workouts stay in your history.", { name: t(other?.title ?? "") }), t("Switch")))) return;
               }
-              actions.setGoal(startGoal(def, length, today, def.ask ? bestNow : undefined, cali));
+              actions.setGoal(startGoal(def, length, today, def.ask ? bestNow : undefined, cali, kb));
               if (def.cut && cut && profile.goal !== "lose") actions.updateProfile({ goal: "lose" });
               haptic("success");
               showToast(t("Challenge started: {name}", { name: t(def.title) }));

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useReducedMotion } from "motion/react";
 import { Pause, Play } from "lucide-react";
-import { PATTERNS, fitBox, tempo, type Frame, type Limb } from "../lib/moveFigure";
+import { PATTERNS, fitBox, kbBall, tempo, type Frame, type Limb } from "../lib/moveFigure";
 import { t } from "../i18n";
 
 const pts = (l: Limb) => [l.a, l.b, l.c, ...(l.d ? [l.d] : [])].map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
@@ -36,6 +36,11 @@ export function FigureSvg({ frame, box = [0, 0, 150, 100] }: { frame: Frame; box
       {frame.props.map((p, i) =>
         p.t === "box" ? (
           <rect key={i} x={p.c[0] - p.w / 2} y={p.c[1] - p.h / 2} width={p.w} height={p.h} rx={1.5} className="move-box" />
+        ) : p.t === "kb" ? (
+          <g key={i} className="move-kb">
+            <circle cx={p.h[0]} cy={p.h[1]} r={p.r * 0.62} className="move-kb-handle" />
+            <circle cx={kbBall(p)[0]} cy={kbBall(p)[1]} r={p.r} className="move-kb-ball" />
+          </g>
         ) : p.t === "bell" ? <circle key={i} cx={p.c[0]} cy={p.c[1]} r={p.r} className="move-bell" /> : p.t === "plate" && !p.back ? <circle key={i} cx={p.c[0]} cy={p.c[1]} r={p.r} className="move-plate" /> : null,
       )}
     </svg>
