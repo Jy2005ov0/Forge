@@ -5,6 +5,8 @@ import { formatPace, pace } from "../lib/run";
 import { useStore } from "../lib/store";
 import type { WorkoutSession } from "../lib/types";
 import { RouteSketch } from "./TrainExtras";
+import { TreadmillCharts } from "./Treadmill";
+import { TbTreadmill } from "react-icons/tb";
 import { Sheet } from "./ui";
 
 const clock = (s: number) => {
@@ -82,7 +84,13 @@ export function RunHistorySheet({ open, onClose }: { open: boolean; onClose: () 
               {runs.map((r) => (
                 <button className="row" key={r.id} onClick={() => setPicked(r)}>
                   <div className="run-thumb">
-                    <RouteSketch points={r.route ?? []} />
+                    {r.treadmill ? (
+                      <div className="route-sketch muted" aria-hidden>
+                        <TbTreadmill size={22} />
+                      </div>
+                    ) : (
+                      <RouteSketch points={r.route ?? []} />
+                    )}
                   </div>
                   <div className="row-main">
                     <div className="row-title">
@@ -102,7 +110,7 @@ export function RunHistorySheet({ open, onClose }: { open: boolean; onClose: () 
       <Sheet open={!!picked} onClose={() => setPicked(null)} title={picked ? `${((picked.distanceM ?? 0) / 1000).toFixed(2)} km · ${date(picked)}` : ""}>
         {picked && (
           <>
-            <RouteSketch points={picked.route ?? []} />
+            {!picked.treadmill && <RouteSketch points={picked.route ?? []} />}
             <div className="card run-stats" style={{ marginTop: 12 }}>
               <div className="stat">
                 <span className="stat-label">{t("Time")}</span>
@@ -123,6 +131,12 @@ export function RunHistorySheet({ open, onClose }: { open: boolean; onClose: () 
                 </span>
               </div>
             </div>
+            {picked.treadmill && (
+              <>
+                <p className="footnote">{t("Treadmill · climbed {m} m", { m: picked.treadmill.climbM })}</p>
+                <TreadmillCharts segments={picked.treadmill.segments} />
+              </>
+            )}
             {picked.splits && picked.splits.length > 0 && <Splits splits={picked.splits} />}
           </>
         )}

@@ -20,6 +20,7 @@ import { GoalTodayCard, useGoalDue } from "../components/Goals";
 import { fmtW, fromUnit, liftUnit, wNum } from "../lib/units";
 import { blockOver, blockWeek, isDeload } from "../lib/block";
 import { SmartWorkoutCard, WeeklySetsCard } from "../components/ForgeTrain";
+import { TreadmillTile } from "../components/Treadmill";
 import { IntervalTile } from "../components/IntervalTimer";
 import { ExerciseThumb } from "../components/ExercisePicture";
 import { workoutCard } from "../lib/export";
@@ -916,6 +917,7 @@ export function Train() {
             <div className="tile-sub">{t("GPS distance & pace")}</div>
           </div>
         </button>
+        <TreadmillTile />
         <button className="tile" onClick={() => setTool({ kind: "gym" })}>
           <div className="icon-tile" style={{ background: "var(--pink)" }}>
             <Calculator size={18} />

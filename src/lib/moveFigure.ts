@@ -476,6 +476,22 @@ function gait(ph: number, o: { stride: number; knee: number; swing: number; bend
 const walkF = (k: number) => gait(k, { stride: 22, knee: 30, swing: 22, bend: 18 });
 const runF = (k: number, lean = 10) => gait(k, { stride: 34, knee: 80, swing: 40, bend: 95, lean });
 
+/**
+ * Walking or running up a hill: the steeper it is, the more the body leans in, the higher the knees
+ * lift and the harder the arms pump. The legs follow the slope (`tan` of the drawn angle), so the
+ * front foot lands higher than the back one.
+ */
+export function climbFrame(k: number, incline: number, running: boolean, tan = 0): Frame {
+  const h = Math.min(1, Math.max(0, incline) / 15);
+  const f = running
+    ? gait(k, { stride: 34, knee: 80 + 15 * h, swing: 40 + 10 * h, bend: 95, lean: 10 + 12 * h })
+    : gait(k, { stride: 22 + 4 * h, knee: 30 + 40 * h, swing: 22 + 16 * h, bend: 18 + 50 * h, lean: 2 + 16 * h });
+  if (!tan) return f;
+  const up = (q: P): P => [q[0], q[1] - (q[0] - 72) * tan];
+  const leg = (l: Limb): Limb => ({ a: l.a, b: up(l.b), c: up(l.c), d: l.d && up(l.d) });
+  return { ...f, near: [leg(f.near[0]), ...f.near.slice(1)], far: [leg(f.far[0]), ...f.far.slice(1)] };
+}
+
 /** Two points on a pedal crank, half a turn apart. */
 const crank = (c: P, r: number, k: number): [P, P] => [go(c, k * 360, r), go(c, k * 360 + 180, r)];
 

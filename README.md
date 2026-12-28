@@ -64,6 +64,7 @@
 - Body check (BMI) with a suggested plan.
 - Sleep, mood and supplement check-ins, a weekly summary to share, streaks and badges.
 - Run and walk tracking on a map, with splits and a voice coach.
+- **Treadmill:** set the speed, incline and time, see the calories with the hill counted, or follow a guided walk (12-3-30, Hill pyramid, walk/run intervals) on a live hill with height posts every 10 m and a race against your last walk.
 - Cycle tracking: period calendar, symptoms, phase tips, pill reminders and a PIN lock.
 
 </td>
@@ -131,6 +132,7 @@ No account and no server. Everything stays on your phone and works offline. Only
 - **Pregnancy:** +340 kcal in the 2nd trimester, +452 kcal in the 3rd and +330 kcal while breastfeeding, with no deficit.
 - **Exercise:** MET × body weight (kg) × hours. Each strength set counts as 2 minutes including rest.
 - **Walking:** about 0.5 kcal per kg of body weight per 1,000 steps.
+- **Treadmill:** the ACSM walking and running equations, which add the incline, blended between 6.4 and 8 km/h.
 
 This is general guidance, not medical advice.
 </details>

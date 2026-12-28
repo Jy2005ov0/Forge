@@ -334,6 +334,8 @@ export interface WorkoutSession {
   splits?: number[];
   movingS?: number;
   route?: [number, number][];
+  /** A treadmill walk or run: the guided walk it followed, metres climbed, and each stretch at one speed and incline. */
+  treadmill?: { preset?: string; climbM: number; segments: { sec: number; kmh: number; incline: number }[] };
   /** Heart rate during the workout, from a band, watch or chest strap. */
   hr?: HeartSummary;
   /** Brought in from Apple Health / Health Connect (its id there), so it's only added once. */

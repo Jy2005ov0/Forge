@@ -10,9 +10,10 @@ import { FORGE } from "./forge";
 import { PLAN } from "./plan";
 import { PROFILE } from "./profile";
 import { TRAIN } from "./train";
+import { TREADMILL } from "./treadmill";
 
 // Each area of the app keeps its own translations; they are merged here.
-const AREAS: AreaDict[] = [CORE, FOOD, TRAIN, PLAN, PROFILE, CYCLE, EXTRAS, FORGE];
+const AREAS: AreaDict[] = [CORE, FOOD, TRAIN, PLAN, PROFILE, CYCLE, EXTRAS, FORGE, TREADMILL];
 
 export const DICTS: Record<Exclude<Lang, "en">, Dict> = {
   ms: Object.assign({}, ...AREAS.map((a) => a.ms)),
