@@ -1,8 +1,26 @@
 #!/bin/sh
-# Turns the recorded intro (test-results/…/video.webm) into docs/demo/forge-intro.mp4 (H.264,
-# plays everywhere, including phones and GitHub).
+# Turns the recorded intro (test-results/demo-frames, 2x phone frames with timestamps) into
+# docs/demo/forge-intro.mp4: a full-screen 780x1688 phone video (H.264, plays everywhere, including
+# phones and GitHub), the app filling the whole frame.
 set -e
-src=$(ls -t test-results/demo-*/video.webm | head -1)
+F=test-results/demo-frames
 mkdir -p docs/demo
-ffmpeg -y -loglevel error -i "$src" -vf "fps=30,scale=780:-2" -c:v libx264 -preset slow -crf 23 -pix_fmt yuv420p -movflags +faststart docs/demo/forge-intro.mp4
+
+# The list of frames, each shown until the next one arrived.
+node -e '
+const fs = require("fs");
+const [dir] = process.argv.slice(1);
+const t = JSON.parse(fs.readFileSync(dir + "/stamps.json", "utf8"));
+let out = "ffconcat version 1.0\n";
+t.forEach((s, i) => {
+  const d = i + 1 < t.length ? Math.max(0.001, t[i + 1] - s) : 1;
+  out += `file ${String(i).padStart(6, "0")}.jpg\nduration ${d.toFixed(4)}\n`;
+});
+out += `file ${String(t.length - 1).padStart(6, "0")}.jpg\n`;
+fs.writeFileSync(dir + "/list.txt", out);
+' "$F"
+
+# Full screen: every frame is the whole phone screen at 2x, nothing around it.
+ffmpeg -y -loglevel error -f concat -safe 0 -i "$F/list.txt" \
+  -vf "fps=30,scale=780:1688,format=yuv420p" -c:v libx264 -preset slow -crf 22 -movflags +faststart docs/demo/forge-intro.mp4
 echo "docs/demo/forge-intro.mp4"

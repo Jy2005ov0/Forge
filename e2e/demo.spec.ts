@@ -1,12 +1,16 @@
 import { expect, test, type Page } from "./support/test";
-import { dayKey, seedState } from "./support/audit";
+import { closeSettings, dayKey, openSettings, seedState } from "./support/audit";
 import { fakeMapTiles } from "./support/mapTiles";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 
 // The intro video: a tour of every part of Forge, recorded from the real app with a caption for
 // each feature. Run with DEMO=1 (npm run demo); the video lands in docs/demo/.
 
 test.skip(!process.env.DEMO, "run with DEMO=1 (npm run demo)");
-test.use({ video: { mode: "on", size: { width: 780, height: 1688 } }, viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+// The phone screen is recorded frame by frame at full sharpness (2x), not with Playwright's video, which
+// records at 1x and leaves a 2x frame mostly empty. scripts/demo-video.sh makes it a full-screen video.
+test.use({ video: "off", viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+const FRAMES = "test-results/demo-frames";
 
 const H = 3_600_000;
 
@@ -78,6 +82,16 @@ async function scrollBy(page: Page, y: number, steps = 6) {
     await page.waitForTimeout(60);
   }
 }
+/** Finish workout; with sets left undone the app asks for a second tap. */
+async function finishWorkout(page: Page) {
+  await page.getByRole("button", { name: "Finish", exact: true }).click();
+  await pause(page, 1800);
+  const sheet = page.getByRole("dialog", { name: "Workout summary" });
+  await sheet.getByRole("button", { name: "Finish workout" }).click();
+  await page.waitForTimeout(700);
+  if (await sheet.isVisible()) await sheet.getByRole("button", { name: "Finish workout" }).click();
+  await expect(sheet).toHaveCount(0);
+}
 async function scrollSheet(page: Page, y: number) {
   const box = await top(page).boundingBox();
   if (box) await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
@@ -99,6 +113,17 @@ test("Forge intro video", async ({ page, context }) => {
   }, JSON.stringify(demoState()));
   await page.goto("/");
   await expect(page.getByRole("navigation")).toBeVisible();
+
+  rmSync(FRAMES, { recursive: true, force: true });
+  mkdirSync(FRAMES, { recursive: true });
+  const cdp = await context.newCDPSession(page);
+  const stamps: number[] = [];
+  cdp.on("Page.screencastFrame", (f) => {
+    writeFileSync(`${FRAMES}/${String(stamps.length).padStart(6, "0")}.jpg`, Buffer.from(f.data, "base64"));
+    stamps.push(f.metadata.timestamp ?? Date.now() / 1000);
+    cdp.send("Page.screencastFrameAck", { sessionId: f.sessionId }).catch(() => {});
+  });
+  await cdp.send("Page.startScreencast", { format: "jpeg", quality: 92, maxWidth: 780, maxHeight: 1688, everyNthFrame: 1 });
 
   // ── Opening ──
   await card(page, "FORGE", "Training & calories in one app. Here's everything it does.");
@@ -175,10 +200,8 @@ test("Forge intro video", async ({ page, context }) => {
   const skip = page.getByRole("button", { name: "Skip", exact: true }).first();
   if (await skip.isVisible()) await skip.click();
   await page.waitForTimeout(600);
-  await page.getByRole("button", { name: "Finish", exact: true }).click();
   await caption(page, "Finish", "Saved with time, calories and volume, ready to share as an image");
-  await pause(page, 2000);
-  await top(page).getByRole("button", { name: "Finish workout" }).click();
+  await finishWorkout(page);
   await pause(page, 1500);
 
   // ── Sets this week ──
@@ -242,6 +265,65 @@ test("Forge intro video", async ({ page, context }) => {
   await caption(page, "Meal planner", "Plan the week's meals and get a grocery list");
   await pause(page, 2800);
 
+  // ── Challenges ──
+  await page.getByRole("tab", { name: "Training" }).click();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await caption(page, "Challenges", "28-day plans: visible abs, 50 push-ups, calisthenics, kettlebell, belly and more");
+  await page.getByTestId("goals-card").filter({ visible: true }).scrollIntoViewIfNeeded();
+  await page.getByTestId("goals-card").filter({ visible: true }).click();
+  await pause(page, 2200);
+  await scrollSheet(page, 700);
+  await pause(page, 2200);
+  await top(page).getByRole("button", { name: /^Belly · 6 steps/ }).click();
+  await caption(page, "Belly · 6 steps", "Plank, dead bug, glute bridge, climbers, side plank, then a stretch, in that order");
+  await pause(page, 3000);
+  await scrollSheet(page, 500);
+  await pause(page, 1800);
+  await top(page).getByTestId("start-goal").click();
+  await page.waitForTimeout(600);
+  while (await page.getByRole("dialog").count()) {
+    await closeTop(page);
+    await page.waitForTimeout(400);
+  }
+  await tab(page, "Train");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const goalToday = page.getByTestId("goal-today").filter({ visible: true });
+  await goalToday.scrollIntoViewIfNeeded();
+  await caption(page, "Today's challenge workout", "It waits on Train; one tap to start");
+  await pause(page, 2400);
+  await goalToday.getByTestId("start-goal-workout").click();
+  await caption(page, "One circuit", "Moves back to back, with Now on the one you're doing");
+  await pause(page, 2600);
+  await caption(page, "Tap a move to see how", "Every exercise has its own animation");
+  const howto = page.getByTestId("ex-howto").filter({ visible: true });
+  await howto.nth(1).click();
+  await pause(page, 3200);
+  await closeTop(page);
+  await page.waitForTimeout(500);
+  await howto.nth(4).click();
+  await pause(page, 3200);
+  await closeTop(page);
+  await page.waitForTimeout(500);
+  await caption(page, "Tick and go", "The next move is called out; rest comes after the round");
+  await page.locator(".check:not(.on)").filter({ visible: true }).first().click();
+  await pause(page, 2400);
+  await caption(page, "Swipe right to remove", "Changed your mind? Undo brings it back");
+  const ex = page.getByTestId("workout-exercise").filter({ visible: true }).nth(2);
+  await ex.scrollIntoViewIfNeeded();
+  const b = (await ex.boundingBox())!;
+  await page.mouse.move(b.x + 12, b.y + 30);
+  await page.mouse.down();
+  for (let i = 1; i <= 12; i++) {
+    await page.mouse.move(b.x + 12 + i * 20, b.y + 30);
+    await page.waitForTimeout(25);
+  }
+  await page.mouse.up();
+  await pause(page, 1600);
+  await page.getByRole("status").getByRole("button", { name: "Undo" }).click();
+  await pause(page, 1600);
+  await finishWorkout(page);
+  await pause(page, 1200);
+
   // ── Profile ──
   await tab(page, "Profile");
   await caption(page, "Your training", "Workouts, hours, kilograms lifted and your week streak");
@@ -257,24 +339,36 @@ test("Forge intro video", async ({ page, context }) => {
   await pause(page, 2600);
   await caption(page, "Three languages", "English, Bahasa Melayu and 中文, everywhere in the app");
   const nav = (i: number) => page.getByRole("navigation").getByRole("button").nth(i);
+  const language = async (lang: string) => {
+    await nav(4).click();
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await openSettings(page);
+    await page.getByRole("button", { name: lang }).click();
+    await page.waitForTimeout(500);
+    await closeSettings(page);
+  };
   for (const lang of ["Bahasa Melayu", "中文"]) {
-    await page.getByRole("button", { name: lang }).or(page.getByRole("radio", { name: lang })).or(page.getByRole("tab", { name: lang })).filter({ visible: true }).first().click();
+    await language(lang);
     await nav(0).click();
     await page.evaluate(() => window.scrollTo(0, 0));
     await pause(page, 2400);
-    await nav(4).click();
   }
-  await page.getByRole("button", { name: "English" }).or(page.getByRole("radio", { name: "English" })).or(page.getByRole("tab", { name: "English" })).filter({ visible: true }).first().click();
+  await language("English");
   await pause(page, 800);
   await page.evaluate(() => window.scrollTo(0, 0));
 
   // ── Help ──
   await caption(page, "Guides for everything", "Tap ? any time for a step-by-step guide to each part of the app");
   await page.getByRole("button", { name: "How to use the app" }).click();
-  await pause(page, 3000);
-  await closeTop(page);
+  await pause(page, 2600);
+  await page.getByRole("button", { name: "Show me" }).click();
+  await pause(page, 2600);
+  await page.getByRole("button", { name: "Skip", exact: true }).click();
+  await page.waitForTimeout(500);
 
   // ── Close ──
   await card(page, "FORGE", "Train smarter, eat right. Free, no sign-up, and your data stays on your phone.");
   await pause(page, 4000);
+  await cdp.send("Page.stopScreencast");
+  writeFileSync(`${FRAMES}/stamps.json`, JSON.stringify(stamps));
 });
