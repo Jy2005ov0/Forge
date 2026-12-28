@@ -6962,28 +6962,39 @@ html[data-platform="android"] .workout-bar {
 .tm-live { display: flex; flex-direction: column; gap: 10px; }
 .tm-portrait { display: flex; flex-direction: column; gap: 10px; }
 .tm-step { font: 800 11px/1 system-ui; letter-spacing: 0.12em; text-transform: uppercase; color: var(--blue); text-align: center; }
-.tm-scene { position: relative; border-radius: 22px; height: min(42vh, calc(min(100vw, 560px) * 0.77)); overflow: hidden; background: #0a1030; color: #c6ff3d; }
+.tm-scene { --tm-sky1: #8fd0ff; --tm-sky2: #e3f3ff; --tm-hill1: #9ccf4a; --tm-hill2: #4f8a1f; --tm-city: rgba(40, 90, 150, 0.18); --tm-star: transparent; --tm-me: #2c5200; --tm-ridge: #3b6400; --tm-text: #0b1020; --tm-post: rgba(11, 16, 32, 0.45); --tm-tag: rgba(255, 255, 255, 0.85); --tm-lime: #c6ff3d; --tm-up: #2c5200;
+  position: relative; border-radius: 22px; height: min(42vh, calc(min(100vw, 560px) * 0.77)); overflow: hidden; background: var(--tm-sky1); }
 .tm-scene-svg { display: block; width: 100%; height: 100%; }
-.tm-city { fill: #141c33; }
-.tm-ridge { fill: none; stroke: #c6ff3d; stroke-width: 3; opacity: 0.9; }
-.tm-ahead { fill: none; stroke: #c6ff3d; stroke-width: 2.5; stroke-dasharray: 7 7; stroke-linecap: round; opacity: 0.5; }
-.tm-post line { stroke: rgba(255, 255, 255, 0.5); stroke-width: 1.6; }
+.tm-sky-1 { stop-color: var(--tm-sky1); }
+.tm-sky-2 { stop-color: var(--tm-sky2); }
+.tm-hill-1 { stop-color: var(--tm-hill1); }
+.tm-hill-2 { stop-color: var(--tm-hill2); }
+.tm-star { fill: var(--tm-star); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .tm-scene { --tm-sky1: #0a1030; --tm-sky2: #1b2342; --tm-hill1: #2b3a1a; --tm-hill2: #0d120a; --tm-city: #141c33; --tm-star: #fff; --tm-me: #c6ff3d; --tm-ridge: #c6ff3d; --tm-text: #fff; --tm-post: rgba(255, 255, 255, 0.5); --tm-tag: rgba(255, 255, 255, 0.14); --tm-up: #c6ff3d; }
+}
+:root[data-theme="dark"] .tm-scene { --tm-sky1: #0a1030; --tm-sky2: #1b2342; --tm-hill1: #2b3a1a; --tm-hill2: #0d120a; --tm-city: #141c33; --tm-star: #fff; --tm-me: #c6ff3d; --tm-ridge: #c6ff3d; --tm-text: #fff; --tm-post: rgba(255, 255, 255, 0.5); --tm-tag: rgba(255, 255, 255, 0.14); --tm-up: #c6ff3d; }
+
+.tm-city { fill: var(--tm-city); }
+.tm-ridge { fill: none; stroke: var(--tm-ridge); stroke-width: 3; opacity: 0.9; }
+.tm-ahead { fill: none; stroke: var(--tm-ridge); stroke-width: 2.5; stroke-dasharray: 7 7; stroke-linecap: round; opacity: 0.5; }
+.tm-post line { stroke: var(--tm-post); stroke-width: 1.6; }
 .tm-post.big line { stroke-width: 2.5; }
-.tm-post rect { fill: rgba(255, 255, 255, 0.14); }
-.tm-post text { fill: #fff; font: 800 9px system-ui; text-anchor: middle; }
+.tm-post rect { fill: var(--tm-tag); }
+.tm-post text { fill: var(--tm-text); font: 800 9px system-ui; text-anchor: middle; }
 .tm-post.big text { font-size: 11px; }
-.tm-post.passed line { stroke: #c6ff3d; }
+.tm-post.passed line { stroke: var(--tm-ridge); }
 .tm-post.passed rect { fill: #c6ff3d; }
 .tm-post.passed text { fill: #0b0c10; }
-.tm-flag line { stroke: #fff; stroke-width: 2; }
+.tm-flag line { stroke: var(--tm-text); stroke-width: 2; }
 .tm-flag rect { fill: #c6ff3d; }
 .tm-flag text { fill: #0b0c10; font: 600 11px system-ui; }
 .tm-flag text.big { font: 800 14px system-ui; }
 .tm-slope { fill: rgba(255, 255, 255, 0.55); font: 700 12px system-ui; }
-.tm-walker { color: #c6ff3d; --bg-elev: #0c1222; }
-.tm-walker.ghost { color: #fff; opacity: 0.32; }
-.tm-ghost-label { fill: rgba(255, 255, 255, 0.8); font: 700 11px system-ui; text-anchor: middle; }
-.tm-up { position: absolute; left: 14px; top: 10px; color: #c6ff3d; display: flex; align-items: baseline; gap: 4px; pointer-events: none; }
+.tm-walker { color: var(--tm-me); --bg-elev: var(--tm-sky2); }
+.tm-walker.ghost { color: var(--tm-text); opacity: 0.3; }
+.tm-ghost-label { fill: var(--tm-text); opacity: 0.8; font: 700 11px system-ui; text-anchor: middle; }
+.tm-up { position: absolute; left: 14px; top: 10px; color: var(--tm-up); display: flex; align-items: baseline; gap: 4px; pointer-events: none; }
 .tm-up b { font: 700 2.6rem/1 "Barlow Condensed", system-ui, sans-serif; }
 .tm-up span { font: 700 1.1rem/1 "Barlow Condensed", system-ui, sans-serif; }
 .tm-paused { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(5, 7, 13, 0.55); color: #fff; font: 800 15px system-ui; letter-spacing: 0.14em; text-transform: uppercase; }

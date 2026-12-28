@@ -616,12 +616,12 @@ function HillScene({ walk, kmh, incline, climbed, next, nextIn, ghostAhead, paus
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice" className="tm-scene-svg" aria-hidden>
         <defs>
           <linearGradient id="tm-sky" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#0a1030" />
-            <stop offset="1" stopColor="#1b2342" />
+            <stop offset="0" className="tm-sky-1" />
+            <stop offset="1" className="tm-sky-2" />
           </linearGradient>
           <linearGradient id="tm-hill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#2b3a1a" />
-            <stop offset="1" stopColor="#0d120a" />
+            <stop offset="0" className="tm-hill-1" />
+            <stop offset="1" className="tm-hill-2" />
           </linearGradient>
           <filter id="tm-glow" x="-2" y="-1" width="5" height="3">
             <feGaussianBlur stdDeviation="3" />
@@ -629,13 +629,13 @@ function HillScene({ walk, kmh, incline, climbed, next, nextIn, ghostAhead, paus
         </defs>
         <rect width={W} height={H} fill="url(#tm-sky)" />
         {STARS.map(([x, y, r, o], i) => (
-          <circle key={i} cx={x} cy={y} r={r} fill="#fff" opacity={o} />
+          <circle key={i} cx={x} cy={y} r={r} className="tm-star" opacity={o} />
         ))}
         <g className="tm-city">
           {CITY.map(([x, h, w], i) => (
             <rect key={i} x={x} y={200 - h} width={w} height={h + 100} />
           ))}
-          <path d="M70,200 L70,98 L81,72 L92,98 L92,200 Z M104,200 L104,98 L115,72 L126,98 L126,200 Z M92,130 h12 v4 h-12 Z M186,200 v-112 h4 v112 Z M177,92 a11,7 0 1 0 22,0 a11,7 0 1 0 -22,0 Z" />
+          <path d="M70,300 L70,98 L81,72 L92,98 L92,300 Z M104,300 L104,98 L115,72 L126,98 L126,300 Z M92,130 h12 v4 h-12 Z M186,300 v-212 h4 v212 Z M177,92 a11,7 0 1 0 22,0 a11,7 0 1 0 -22,0 Z" />
         </g>
         <path d={`M0,${H} L${pts.join(" L")} L${W},${H} Z`} fill="url(#tm-hill)" />
         <path d={`M${pts.join(" L")}`} className="tm-ridge" />
