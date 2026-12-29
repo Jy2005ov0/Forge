@@ -692,7 +692,7 @@ function HillScene({ walk, kmh, incline, climbed, next, nextIn, ghostAhead, paus
           <g data-testid="tm-ghost">
             {walker(ghostX, (k + 0.5) % 1, "ghost")}
             <text x={ghostX} y={yAt(ghostX) - 104} className="tm-ghost-label">
-              {t("Last time")} · {ghostAhead! >= 0 ? "−" : "+"}
+              {t("Last time")} · {Math.round(ghostAhead!) > 0 ? "−" : Math.round(ghostAhead!) < 0 ? "+" : ""}
               {Math.abs(Math.round(ghostAhead!))} m
             </text>
           </g>

@@ -121,6 +121,8 @@ test("Guided: the three walks show their calories, and a pyramid in progress sho
   const live = top(page).getByTestId("tm-live");
   await expect(live).toBeVisible();
   await expect(live).toContainText("Step 1 of 9");
+  // Level with last time at the start: no minus sign on zero.
+  await expect(live.getByTestId("tm-ghost")).toContainText(/Last time · 0 m/);
   await expect.poll(async () => (await liveWalk(page))?.preset).toBe("pyramid");
   await page.keyboard.press("Escape");
   // The tile keeps the clock while the sheet is closed.
