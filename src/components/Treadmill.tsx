@@ -610,6 +610,8 @@ function HillScene({ walk, kmh, incline, climbed, next, nextIn, ghostAhead, paus
       </g>
     );
   };
+  // The next-change flag: right of its pole, or left of it near the edge.
+  const flag = next && changeX < W - 20 ? { x: changeX + 92 > W ? changeX - 92 : changeX, y: yAt(changeX) - 60 } : null;
   const ghostX = ghostAhead === null ? null : Math.max(14, Math.min(W - 40, WX - ghostAhead * 0.9));
   return (
     <div className="tm-scene" data-testid="tm-scene" data-incline={incline} data-climbed={Math.round(climbed)}>
@@ -646,24 +648,32 @@ function HillScene({ walk, kmh, incline, climbed, next, nextIn, ghostAhead, paus
           const big = m % 50 === 0;
           // A post the walker is passing holds its sign up above their head.
           const h = Math.abs(x - WX) < 28 ? 86 : big ? 34 : 22;
+          const sw = big ? 38 : 26;
+          const sh = big ? 16 : 12;
+          const sy = y - h - sh;
+          // A sign the next-change flag would cover is left off; the post still stands.
+          const covered = flag && x < flag.x + 92 + 4 && x + sw > flag.x - 4 && sy < flag.y + 36 + 4 && sy + sh > flag.y - 4;
           return (
             <g key={m} className={`tm-post${passed ? " passed" : ""}${big ? " big" : ""}`} data-testid="tm-post" data-m={m}>
               {passed && <line x1={x} x2={x} y1={y} y2={y - h} filter="url(#tm-glow)" />}
               <line x1={x} x2={x} y1={y} y2={y - h} />
-              <rect x={x} y={y - h - (big ? 16 : 12)} width={big ? 38 : 26} height={big ? 16 : 12} rx={3} />
-              <text x={x + (big ? 19 : 13)} y={y - h - (big ? 4 : 3)}>
-                {m}
-                {big ? " m" : ""}
-              </text>
+              {!covered && (
+                <>
+                  <rect x={x} y={sy} width={sw} height={sh} rx={3} />
+                  <text x={x + sw / 2} y={y - h - (big ? 4 : 3)}>
+                    {m}
+                    {big ? " m" : ""}
+                  </text>
+                </>
+              )}
             </g>
           );
         })}
-        {next && changeX < W - 20 && (
+        {flag && next && (
           <g className="tm-flag" data-testid="tm-next">
             <line x1={changeX} x2={changeX} y1={yAt(changeX)} y2={yAt(changeX) - 58} />
             {(() => {
-              const fx = changeX + 92 > W ? changeX - 92 : changeX;
-              const fy = yAt(changeX) - 60;
+              const { x: fx, y: fy } = flag;
               return (
                 <>
                   <rect x={fx} y={fy} width={92} height={36} rx={8} />

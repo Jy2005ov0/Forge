@@ -186,6 +186,25 @@ test("Live pyramid 13:40 in: step 4, next change flag, posts passed, ghost behin
   expect(errors).toEqual([]);
 });
 
+test("As the walker climbs, no post sign is ever hidden under the next-change flag", async ({ page }) => {
+  await page.clock.install({ time: Date.now() });
+  const errors = await open(page, { sessions: [LAST_PYRAMID] }, pyramidWalk(780));
+  const live = (await openTreadmill(page)).getByTestId("tm-live");
+  await expect(live).toContainText("Step 4 of 9");
+  // 13:00 to 14:20 into the pyramid, two seconds at a time: the posts slide back as the flag comes closer.
+  for (let s = 0; s <= 80; s += 2) {
+    const flag = live.getByTestId("tm-next").locator("rect");
+    if (await flag.count()) {
+      const f = (await flag.boundingBox())!;
+      const signs = await live.locator('[data-testid="tm-post"] rect').evaluateAll((els) => els.map((e) => [e.parentElement!.getAttribute("data-m"), e.getBoundingClientRect().toJSON()] as const));
+      for (const [m, b] of signs)
+        expect(b.x < f.x + f.width && b.x + b.width > f.x && b.y < f.y + f.height && b.y + b.height > f.y, `${780 + s} s in: the ${m} m sign is under the flag`).toBe(false);
+    }
+    await page.clock.runFor(2000);
+  }
+  expect(errors).toEqual([]);
+});
+
 test("A guided walk saves itself when the plan ends, and a walk under a minute is not saved", async ({ page }) => {
   const errors = await open(page, {}, pyramidWalk(1805));
   await openTreadmill(page);
