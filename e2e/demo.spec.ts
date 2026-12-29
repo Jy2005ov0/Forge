@@ -100,28 +100,19 @@ function demoState() {
   return { ...s, sessions, days: [...(s.days as object[]), { id: dayKey(0), waterMl: 1750, steps: 7400, flow: "heavy", symptoms: ["cramps"] }] };
 }
 
-/** A caption pill at the top of the screen, or a full-screen title card. */
-async function caption(page: Page, title: string, sub = "") {
-  await page.evaluate(
-    ([t, s]) => {
-      let el = document.getElementById("demo-cap");
-      if (!el) {
-        el = document.createElement("div");
-        el.id = "demo-cap";
-        el.style.cssText =
-          "position:fixed;left:12px;right:12px;top:10px;z-index:2147483647;pointer-events:none;padding:10px 14px;border-radius:16px;background:rgba(14,14,16,.88);color:#fff;font:600 15px/1.25 system-ui;box-shadow:0 6px 24px rgba(0,0,0,.35);transition:opacity .3s;border:1px solid rgba(198,255,61,.45)";
-        document.body.appendChild(el);
-      }
-      el.innerHTML = `<div style="font:800 12px/1 system-ui;letter-spacing:.12em;color:#c6ff3d;text-transform:uppercase;margin-bottom:4px">${t}</div><div>${s}</div>`;
-      el.style.opacity = "1";
-    },
-    [title, sub],
-  );
+/**
+ * The caption for what's on screen. It is not drawn on the app, where it would cover the screen; it is
+ * written down with the time, and scripts/demo-video.sh shows it in a band under the phone screen.
+ */
+const captions: { at: number; title: string; sub: string }[] = [];
+async function caption(_page: Page, title: string, sub = "") {
+  captions.push({ at: performance.now() / 1000, title, sub });
 }
+/** A full-screen title card (no caption under it). */
 async function card(page: Page, big: string, small: string) {
+  captions.push({ at: performance.now() / 1000, title: "", sub: "" });
   await page.evaluate(
     ([b, s]) => {
-      document.getElementById("demo-cap")?.remove();
       const el = document.createElement("div");
       el.id = "demo-card";
       el.style.cssText =
@@ -498,4 +489,5 @@ test("Forge intro video", async ({ page, context }) => {
   recording = false;
   await recorder;
   writeFileSync(`${FRAMES}/stamps.json`, JSON.stringify(stamps));
+  writeFileSync(`${FRAMES}/captions.json`, JSON.stringify(captions));
 });

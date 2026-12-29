@@ -1,6 +1,6 @@
 #!/bin/sh
 # Turns the recorded intro (test-results/demo-frames, 3x phone frames recorded in slow motion with timestamps) into
-# docs/demo/forge-intro.mp4: a full-screen 1170x2532 60 fps phone video (H.264, plays everywhere, including
+# docs/demo/forge-intro.mp4: a 1170x2982 60 fps phone video (the screen with a caption band under it) (H.264, plays everywhere, including
 # phones and GitHub), the app filling the whole frame.
 set -e
 F=test-results/demo-frames
@@ -22,7 +22,11 @@ out += `file ${String(t.length - 1).padStart(6, "0")}.jpg\n`;
 fs.writeFileSync(dir + "/list.txt", out);
 ' "$F"
 
-# Full screen: every frame is the whole phone screen at 3x, nothing around it.
-ffmpeg -y -loglevel error -f concat -safe 0 -i "$F/list.txt" \
-  -vf "fps=60,scale=1170:2532:flags=lanczos,format=yuv420p" -c:v libx264 -preset slow -crf 20 -tune animation -movflags +faststart docs/demo/forge-intro.mp4
+# The captions, as a band under the phone screen, so they never cover the app.
+node scripts/demo-captions.cjs "$F" 0.15
+
+# The phone screen (3x, the app filling it) with the caption band under it.
+ffmpeg -y -loglevel error -f concat -safe 0 -i "$F/list.txt" -f concat -safe 0 -i "$F/captions/list.txt" \
+  -filter_complex "[0:v]fps=60,scale=1170:2532:flags=lanczos[app];[1:v]fps=60,scale=1170:450[cap];[app][cap]vstack=inputs=2,format=yuv420p[v]" \
+  -map "[v]" -c:v libx264 -preset slow -crf 20 -tune animation -movflags +faststart docs/demo/forge-intro.mp4
 echo "docs/demo/forge-intro.mp4"
