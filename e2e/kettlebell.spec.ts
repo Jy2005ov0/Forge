@@ -94,8 +94,15 @@ test("Kettlebell lifter: picks a 16 kg bell, does a circuit round by round, watc
   // Not sure about the clean: tap it and watch it, with a real kettlebell in the hand.
   await card(page, moves[2]).getByTestId("ex-howto").click();
   const how = top(page);
+  // In 3D: a bell (a ball) with its handle (a ring), and no barbell plates.
+  const kit = how.getByTestId("move-figure-3d").locator("canvas");
+  await expect(kit).toHaveAttribute("data-kit", /\bball\b.*\bring\b/);
+  await expect(kit).not.toHaveAttribute("data-kit", /disc/);
+  // And in the drawing.
+  await how.getByRole("tab", { name: "Animation" }).click();
   await expect(how.locator(".move-kb-ball").first()).toBeVisible();
   await expect(how.locator(".move-plate")).toHaveCount(0);
+  await how.getByRole("tab", { name: "3D" }).click();
   await snap(page, "4-clean");
   await page.keyboard.press("Escape");
   await expect(page.locator(".scrim")).toHaveCount(0);
@@ -185,7 +192,7 @@ for (const language of ["en", "ms", "zh"] as const) {
     // Every move's animation draws a kettlebell.
     for (let i = 0; i < n; i++) {
       await page.getByTestId("workout-exercise").nth(i).getByTestId("ex-howto").click();
-      await expect(top(page).locator(".move-kb-ball").first()).toBeVisible();
+      await expect(top(page).getByTestId("move-figure-3d").locator("canvas")).toHaveAttribute("data-kit", /\bball\b.*\bring\b/);
       if (i === 0) await audit(page, `${language} · kb how-to`, issues);
       await page.keyboard.press("Escape");
       await expect(page.locator(".scrim")).toHaveCount(0);

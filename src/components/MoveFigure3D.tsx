@@ -89,7 +89,8 @@ export function Scene3D({ pattern, paused, onDrag, fixed }: { pattern: string; p
     const p = PATTERNS[pattern];
     if (!el || !p) return;
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 3));
+    // 2× is as sharp as the eye can tell at this size, at under half the work of 3×.
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     el.appendChild(renderer.domElement);
@@ -264,10 +265,14 @@ export function Scene3D({ pattern, paused, onDrag, fixed }: { pattern: string; p
         yaw = baseYaw + Math.sin(secs * 0.35) * sway;
       } else if (pausedRef.current) idleSince = now;
       place();
-      draw(lift(p.frame(k), pattern, samplePath));
+      const pose = lift(p.frame(k), pattern, samplePath);
+      draw(pose);
       renderer.render(scene, camera);
       canvas.dataset.k = k.toFixed(3);
       canvas.dataset.yaw = yaw.toFixed(3);
+      // What is in the scene, for checking: the kit's kinds, and whether it is in water.
+      const kit = [...new Set(pose.kit.map((q) => q.t))].sort().join(" ") + (pose.water !== undefined ? " water" : "");
+      if (canvas.dataset.kit !== kit) canvas.dataset.kit = kit;
     };
     raf = requestAnimationFrame(loop);
     return () => {
