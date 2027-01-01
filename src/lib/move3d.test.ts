@@ -39,7 +39,7 @@ describe("3D figure", () => {
 
   it("a front view is lifted facing the camera, a side view side-on", () => {
     const front = Object.keys(PATTERNS).filter((k) => isFront(PATTERNS[k].frame(0)));
-    expect(front.sort()).toEqual(["dance", "fly", "hipAbduct", "jump", "kbHalo", "kbWindmill", "lateralRaise", "skate", "stretch", "taiChi", "treadWater", "woodchop"]);
+    expect(front.sort()).toEqual(["dance", "fly", "hipAbduct", "jump", "kbHalo", "kbWindmill", "lateralRaise", "sideBend", "skate", "stretch", "taiChi", "treadWater", "woodchop"]);
     // Side view: the shoulders are across the body (z), the arms at each side.
     const curl = lift(PATTERNS.curl.frame(0.5), "curl");
     const sh = curl.bones[1];

@@ -3,7 +3,7 @@ import { useReducedMotion } from "motion/react";
 import { Pause, Play, Rotate3d } from "lucide-react";
 import * as THREE from "three";
 import { PATTERNS, fitBox, tempo } from "../lib/moveFigure";
-import { isFront, lift, WALL, type Kit, type Pose3, type Side, type V } from "../lib/move3d";
+import { isFront, lift, FACING_WALL, type Kit, type Pose3, type Side, type V } from "../lib/move3d";
 import type { P } from "../lib/moveFigure";
 import { t } from "../i18n";
 
@@ -202,7 +202,7 @@ export function Scene3D({ pattern, paused, onDrag, fixed }: { pattern: string; p
     // A side view is seen from the side and a little in front; a front view from the front.
     const faceOn = isFront(p.frame(0));
     // At a wall, from behind the figure so the wall does not hide it.
-    let yaw = faceOn ? Math.PI / 2 - 0.35 : WALL.has(pattern) ? -0.62 : 0.62, pitch = 0.2;
+    let yaw = faceOn ? Math.PI / 2 - 0.35 : FACING_WALL.has(pattern) ? -0.62 : 0.62, pitch = 0.2;
     const sway = faceOn ? 0.42 : 0.55;
     let dragging = false, lastX = 0, lastY = 0, idleSince = performance.now();
     const place = () => {

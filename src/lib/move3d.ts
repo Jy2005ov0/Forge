@@ -25,13 +25,15 @@ const LIMB = { arm: 2.2, leg: 2.9 };
 const GRIP = 1.8; // half the gap between two hands on one handle
 
 /** A weight in each hand. */
-const PAIR = new Set(["curl", "frontRaise", "shrug", "calf", "lunge", "wrist", "kbCarry", "kbFrontSquat", "kbThruster", "kbFloorPress", "battleRopes", "skiErg", "ski"]);
+const PAIR = new Set(["curl", "frontRaise", "shrug", "calf", "lunge", "wrist", "kbCarry", "kbFrontSquat", "kbThruster", "kbFloorPress", "battleRopes", "skiErg", "ski", "singleLegRdl"]);
 /** One arm works; the other is free. */
-const ONE_ARM = new Set(["kbPress", "kbPushPress", "kbClean", "kbCleanPress", "kbSnatch", "kbRow", "kbGetUp"]);
+const ONE_ARM = new Set(["kbPress", "kbPushPress", "kbClean", "kbCleanPress", "kbSnatch", "kbRow", "kbGetUp", "kickback"]);
 /** A bar overhead that runs across the body. */
 const CROSS_BAR = new Set(["pullup", "hang", "pulldown"]);
 /** A wall rather than a post. */
-export const WALL = new Set(["climb", "handstand"]);
+export const WALL = new Set(["climb", "handstand", "wallSit"]);
+/** Moves done facing a wall: seen from behind, so the wall does not hide the figure. */
+export const FACING_WALL = new Set(["climb", "handstand"]);
 /** Long tables and counters, wider than a bench. */
 const TABLE = new Set(["sitTable", "counter"]);
 
@@ -210,6 +212,9 @@ export function lift(f: Frame, key = "", sample?: (d: string) => P[][]): Pose3 {
         { t: "ring", c: pos(pr.h, z), r: pr.r * 0.55 },
         { t: "ball", c: pos(kbBall(pr), z), r: pr.r },
       ]);
+    } else if (pr.t === "ring" && key === "foamRoll") {
+      // A foam roller: a fat roll across under the back.
+      out.kit.push({ t: "rod", a: side3(pr.c, -12), b: side3(pr.c, 12), r: pr.r });
     } else if (pr.t === "ring") held(pr.c, (z) => [{ t: "ring", c: pos(pr.c, z), r: pr.r }], pr.r + 3);
     else if (pr.t === "box") out.kit.push({ t: "block", c: pos(pr.c), size: front ? [8, pr.h, pr.w] : [pr.w, pr.h, 9] });
     else if (pr.t === "path" && sample) {

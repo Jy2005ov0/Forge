@@ -1537,7 +1537,400 @@ Object.assign(PATTERNS, {
   },
 });
 
+// ── More gym moves, so each kind of exercise has its own animation rather than a near one ──
+
+/** A frame partway between key poses, for moves with more than two positions (a burpee, a box jump). */
+type Key = { at: number; hip: P; torso: number; foot: P; hand: P; footAngle?: number };
+function through(keys: Key[], k: number, props: Prop[] = [floorLine]): Frame {
+  let i = 0;
+  while (i < keys.length - 2 && k > keys[i + 1].at) i++;
+  const a = keys[i], b = keys[i + 1];
+  const e = ease(Math.max(0, Math.min(1, (k - a.at) / (b.at - a.at))));
+  return side({
+    hip: mixP(a.hip, b.hip, e),
+    torso: mix(a.torso, b.torso, e),
+    leg: { to: mixP(a.foot, b.foot, e), s: -1, foot: mix(a.footAngle ?? 0, b.footAngle ?? 0, e) },
+    arm: { to: mixP(a.hand, b.hand, e), s: 1 },
+    props: () => props,
+  });
+}
+const benchProps: Prop[] = [{ t: "line", pts: [38, 66, 88, 66], w: 4 }, { t: "line", pts: [44, 66, 44, FLOOR] }, { t: "line", pts: [82, 66, 82, FLOOR] }];
+
+Object.assign(PATTERNS, {
+  skullCrusher: {
+    period: 3.2,
+    frame: (k: number) => {
+      // On the bench, upper arms still and pointing up; only the elbows bend, the bar coming down to the forehead.
+      const e = ease(k);
+      return side({
+        hip: [76, 62],
+        torso: 180,
+        leg: { to: [96, FLOOR - 2], s: -1 },
+        arm: { ua: -104, fa: mix(-100, 168, e) },
+        props: ({ hand }) => [floorLine, ...benchProps, bar(hand, 6)],
+      });
+    },
+  },
+  kickback: {
+    period: 2.8,
+    frame: (k: number) => {
+      // Bent over, the upper arm held back along the body; the forearm swings from hanging down to straight back.
+      const e = ease(k);
+      return side({
+        hip: [62, 60],
+        torso: -20,
+        leg: { to: [70, FLOOR - 2], s: -1 },
+        arm: { ua: 168, fa: mix(92, 172, e) },
+        props: ({ hand }) => [floorLine, bell(hand)],
+      });
+    },
+  },
+  uprightRow: {
+    period: 3,
+    frame: (k: number) => {
+      // Standing, the bar pulled straight up the front of the body to the chin, elbows leading up and out.
+      const s = stand();
+      const sh = go(s.hip, -90, T);
+      const e = ease(k);
+      return side({ ...s, torso: -90, arm: { to: mixP([sh[0] + 3, sh[1] + 24], [sh[0] + 6, sh[1] - 1], e), s: -1 }, props: ({ hand }) => [floorLine, bar(hand, 6)] });
+    },
+  },
+  pullover: {
+    period: 3.4,
+    frame: (k: number) => {
+      // Lying on the bench, arms straight: the weight goes from over the chest back past the head, then returns.
+      const e = ease(k);
+      const a = mix(-84, -168, e);
+      return side({ hip: [76, 62], torso: 180, leg: { to: [96, FLOOR - 2], s: -1 }, arm: { ua: a, fa: a + 4 }, props: ({ hand }) => [floorLine, ...benchProps, bell(hand, 4.2)] });
+    },
+  },
+  straightArm: {
+    period: 3,
+    frame: (k: number) => {
+      // Leaning a little into the cable, arms straight: from out in front down to the thighs.
+      const e = ease(k);
+      const a = mix(-36, 80, e);
+      return side({
+        ...stand(66),
+        torso: -78,
+        arm: { ua: a, fa: a },
+        props: ({ hand }) => [floorLine, { t: "line", pts: [hand[0], hand[1], 104, 8] }, { t: "line", pts: [108, 4, 108, FLOOR], w: 3 }],
+      });
+    },
+  },
+  hangingLegRaise: {
+    period: 3.2,
+    frame: (k: number) => {
+      // Hanging still from the bar, legs straight, lifted to level and lowered with control.
+      const e = ease(k);
+      const handP: P = [76, 9];
+      const sh = go(handP, 90, UA + FA - 0.2);
+      const hip = go(sh, 90, T);
+      const th = mix(94, 4, e);
+      return side({ hip, torso: -90, leg: { th, sh: th - 4, foot: th - 26 }, arm: { to: handP, s: -1 }, props: () => [{ t: "line", pts: [40, 9, 112, 9], w: 2.5 }] });
+    },
+  },
+  lyingLegCurl: {
+    period: 3,
+    frame: (k: number) => {
+      // Face down on the bench, the heels curled up towards the seat.
+      const e = ease(k);
+      const sh = mix(2, -108, e);
+      return side({
+        hip: [80, 62],
+        torso: 180,
+        leg: { th: 2, sh, foot: sh + 90 },
+        arm: { ua: 100, fa: 90 },
+        props: ({ hip }) => [floorLine, { t: "line", pts: [46, hip[1] + 4.5, 116, hip[1] + 4.5], w: 4 }, { t: "line", pts: [56, hip[1] + 4.5, 56, FLOOR] }, { t: "line", pts: [108, hip[1] + 4.5, 108, FLOOR] }],
+      });
+    },
+  },
+  nordicCurl: {
+    period: 3.6,
+    frame: (k: number) => {
+      // Kneeling tall with the heels held, the body leans forward in one straight line from the knees.
+      const e = ease(k);
+      const knee: P = [74, FLOOR - 3];
+      const lean = mix(-90, -34, e);
+      const hip = go(knee, lean, TH);
+      const sh = go(hip, lean, T);
+      return side({
+        hip,
+        torso: lean,
+        leg: { th: lean + 180, sh: 180, foot: 100 },
+        arm: { to: go(sh, lean + 150, 9), s: 1 },
+        props: () => [floorLine, { t: "line", pts: [50, FLOOR - 7, 58, FLOOR - 7], w: 3 }],
+      });
+    },
+  },
+  burpee: {
+    period: 3,
+    cyclic: true,
+    frame: (k: number) => {
+      // Down to a squat, hands on the floor, feet back to a plank, feet in again, and a jump with the arms up.
+      const plankHip = go([36, FLOOR - 4], -13, TH + SH);
+      const plankSh = go(plankHip, -13, T);
+      return through(
+        [
+          { at: 0, hip: [75, 57], torso: -90, foot: [76, FLOOR - 2], hand: [77, 57] },
+          { at: 0.18, hip: [66, 74], torso: -40, foot: [76, FLOOR - 2], hand: [88, FLOOR - 1] },
+          { at: 0.32, hip: plankHip, torso: -13, foot: [36, FLOOR - 4], hand: [plankSh[0] + 2, FLOOR - 1], footAngle: 70 },
+          { at: 0.46, hip: plankHip, torso: -13, foot: [36, FLOOR - 4], hand: [plankSh[0] + 2, FLOOR - 1], footAngle: 70 },
+          { at: 0.6, hip: [66, 74], torso: -40, foot: [76, FLOOR - 2], hand: [88, FLOOR - 1] },
+          { at: 0.78, hip: [75, 51], torso: -90, foot: [75, FLOOR - 8], hand: [78, -4], footAngle: 55 },
+          { at: 1, hip: [75, 57], torso: -90, foot: [76, FLOOR - 2], hand: [77, 57] },
+        ],
+        k,
+      );
+    },
+  },
+  boxJump: {
+    period: 3.2,
+    cyclic: true,
+    frame: (k: number) => {
+      // Dip and swing the arms, jump up onto the box, land soft, stand tall, and step back down.
+      const top = FLOOR - 22;
+      return through(
+        [
+          { at: 0, hip: [56, 57], torso: -90, foot: [56, FLOOR - 2], hand: [57, 57] },
+          { at: 0.18, hip: [50, 70], torso: -48, foot: [58, FLOOR - 2], hand: [40, 68] },
+          { at: 0.36, hip: [78, 42], torso: -80, foot: [84, 70], hand: [108, 0], footAngle: 40 },
+          { at: 0.5, hip: [90, top - 22], torso: -50, foot: [98, top - 2], hand: [110, top - 26] },
+          { at: 0.66, hip: [98, top - 38], torso: -90, foot: [98, top - 2], hand: [99, top - 38] },
+          { at: 0.84, hip: [74, 50], torso: -88, foot: [72, 84], hand: [75, 50], footAngle: 20 },
+          { at: 1, hip: [56, 57], torso: -90, foot: [56, FLOOR - 2], hand: [57, 57] },
+        ],
+        k,
+        [floorLine, { t: "box", c: [99, FLOOR - 11], w: 30, h: 22 }],
+      );
+    },
+  },
+  jumpSquat: {
+    period: 1.8,
+    frame: (k: number) => {
+      // From a deep squat, arms forward, straight up into the air, arms swinging down.
+      const e = ease(k);
+      return side({
+        hip: mixP([64, 72], [75, 47], e),
+        torso: mix(-42, -88, e),
+        leg: { to: mixP([76, FLOOR - 2], [75, FLOOR - 12], e), s: -1, foot: mix(0, 55, e) },
+        arm: { to: mixP([96, 52], [74, 49], e), s: 1 },
+        props: () => [floorLine],
+      });
+    },
+  },
+  goodMorning: {
+    period: 3.4,
+    frame: (k: number) => {
+      // The bar on the back, legs nearly straight: bow forward from the hips until the back is level.
+      const e = ease(k);
+      return barOnBack(mixP([74, 57], [64, 59], e), mix(-90, -6, e), 76);
+    },
+  },
+  singleLegRdl: {
+    period: 3.6,
+    frame: (k: number) => {
+      // On one leg: the body tips forward as the other leg lifts behind in one line, the weight hanging down.
+      const e = ease(k);
+      const torso = mix(-88, -6, e);
+      const back = mix(94, 178, e);
+      return side({
+        hip: [72, 57],
+        torso,
+        leg: { to: [73, FLOOR - 2], s: -1 },
+        leg2: { th: back, sh: back, foot: back - 90 },
+        arm: { ua: 90, fa: 90 },
+        props: ({ hand }) => [floorLine, bell(hand)],
+      });
+    },
+  },
+  stepUp: {
+    period: 3.2,
+    frame: (k: number) => {
+      // One foot on the box: push through it to stand on top, the other knee driving up, then step back down.
+      const e = ease(k);
+      const top = FLOOR - 20;
+      return side({
+        hip: mixP([70, 58], [88, top - 37], e),
+        torso: mix(-80, -90, e),
+        leg: { to: [92, top - 2], s: -1 },
+        leg2: { to: mixP([60, FLOOR - 2], [96, top - 20], e), s: -1, foot: mix(0, 60, e) },
+        arm: { ua: 92, fa: 88 },
+        props: () => [floorLine, { t: "box", c: [94, FLOOR - 10], w: 28, h: 20 }],
+      });
+    },
+  },
+  wallSit: {
+    period: 4,
+    frame: (k: number) => {
+      // Back flat on the wall, thighs level: held still, breathing.
+      const y = mix(75, 74, ease(k));
+      return side({
+        hip: [62, y],
+        torso: -90,
+        leg: { to: [82, FLOOR - 2], s: -1 },
+        arm: { ua: 80, fa: 84 },
+        props: () => [floorLine, { t: "line", pts: [55, 14, 55, FLOOR], w: 3 }],
+      });
+    },
+  },
+  gluteKickback: {
+    period: 2.6,
+    frame: (k: number) => {
+      // On hands and knees, back flat: one leg kicks back and up, the knee bent, then comes back under.
+      const e = ease(k);
+      const hip: P = [60, 74];
+      const th = mix(90, 196, e);
+      return side({
+        hip,
+        torso: 0,
+        tilt: 0,
+        leg: { th, sh: mix(180, 250, e), foot: mix(90, 160, e) },
+        leg2: { th: 90, sh: 180, foot: 90 },
+        arm: { to: [84, FLOOR - 1], s: 1 },
+        props: () => [floorLine],
+      });
+    },
+  },
+  pallof: {
+    period: 3,
+    frame: (k: number) => {
+      // Standing side-on to the cable, hands at the chest press straight out and hold, the body not turning.
+      const s = stand(72);
+      const sh = go(s.hip, -90, T);
+      const e = ease(k);
+      return side({
+        ...s,
+        torso: -90,
+        arm: { to: mixP([sh[0] + 8, sh[1] + 8], [sh[0] + 24, sh[1] + 6], e), s: 1 },
+        props: ({ hand }) => [floorLine, { t: "line", pts: [hand[0], hand[1], 24, 41] }, { t: "line", pts: [20, 30, 20, FLOOR], w: 3 }],
+      });
+    },
+  },
+  foamRoll: {
+    period: 3.6,
+    frame: (k: number) => {
+      // The upper back on a roller, feet on the floor and hips up: the body rolls up and down over it.
+      const e = ease(k);
+      const roll: P = [mix(50, 60, e), FLOOR - 6];
+      const sh: P = [roll[0] - mix(4, -4, e), FLOOR - 12];
+      const hip = go(sh, -6, T);
+      const torso = ang(hip, sh);
+      return side({ hip, torso, tilt: 20, leg: { to: [100, FLOOR - 2], s: -1 }, arm: { to: go(sh, torso + 64, 10), s: 1 }, props: () => [floorLine, { t: "ring", c: roll, r: 6 }] });
+    },
+  },
+});
+
+/** Turns the upper body of a front view about the middle of the hips, by deg (positive leans to the figure's left). */
+function leanFront(f: Frame, deg: number): Frame {
+  const [, , hips] = f.trunk;
+  const c: P = [(hips[0] + hips[2]) / 2, (hips[1] + hips[3]) / 2];
+  const r = rad(-deg), cos = Math.cos(r), sin = Math.sin(r);
+  const turn = (p: P): P => [c[0] + (p[0] - c[0]) * cos - (p[1] - c[1]) * sin, c[1] + (p[0] - c[0]) * sin + (p[1] - c[1]) * cos];
+  const seg = (s: number[]) => [...turn([s[0], s[1]]), ...turn([s[2], s[3]])];
+  const limb = (l: Limb): Limb => ({ a: turn(l.a), b: turn(l.b), c: turn(l.c) });
+  const [legR, legL, armR, armL] = f.near;
+  return { ...f, head: turn(f.head), trunk: [seg(f.trunk[0]), seg(f.trunk[1]), hips], near: [legR, legL, limb(armR), limb(armL)] };
+}
+
+Object.assign(PATTERNS, {
+  sideBend: {
+    period: 3.2,
+    frame: (k: number) => {
+      // Seen from the front, a weight in one hand: bend sideways towards it and come back up, hips still.
+      const e = ease(k);
+      const f = front({ feet: 10, props: () => [] });
+      const bent = leanFront(f, mix(4, -24, e));
+      return { ...bent, props: [floorLine, bell(bent.near[2].c, 4)] };
+    },
+  },
+  standingLegCurl: {
+    period: 2.8,
+    frame: (k: number) => {
+      // Standing tall, hands on a support: one heel curls up behind towards the seat.
+      const e = ease(k);
+      const s = stand(72);
+      const sh = mix(90, 198, e);
+      return side({
+        ...s,
+        torso: -88,
+        leg2: { th: mix(90, 104, e), sh, foot: sh - 90 },
+        arm: { to: [96, 52], s: 1 },
+        props: () => [floorLine, { t: "line", pts: [94, 52, 104, 52], w: 3 }, { t: "line", pts: [104, 52, 104, FLOOR], w: 2 }],
+      });
+    },
+  },
+  abRollout: {
+    period: 3.4,
+    frame: (k: number) => {
+      // On the knees, arms straight down to the wheel: roll it out until the body is long and low, then pull it back in.
+      const e = ease(k);
+      const knee: P = [52, FLOOR - 3];
+      const wheel: P = [mix(78, 110, e), FLOOR - 5];
+      const lean = mix(-60, -12, e);
+      const hip = go(knee, lean, TH);
+      const sh = reach(hip, wheel, T, UA + FA - 0.5, -1);
+      const a = ang(sh, wheel);
+      return side({
+        hip,
+        torso: ang(hip, sh),
+        tilt: mix(20, -4, e),
+        leg: { th: lean + 180, sh: 180, foot: 100 },
+        arm: { ua: a, fa: a },
+        props: () => [floorLine, { t: "ring", c: wheel, r: 5 }],
+      });
+    },
+  },
+});
+
 const BY_NAME: [RegExp, string][] = [
+  // Moves that share a muscle group or a pictogram with others but move their own way.
+  [/burpee|man.?maker|sprawl/i, "burpee"],
+  [/box jump|jump(ing)? onto|depth jump/i, "boxJump"],
+  [/jump squat|squat jump|tuck jump|broad jump|frog jump|pop squat/i, "jumpSquat"],
+  [/skull ?crusher|lying (triceps|tricep) extension|french press|jm press|lying.*triceps/i, "skullCrusher"],
+  [/glute kickback|donkey kick|quadruped (hip extension|kickback)|bird.?dog|fire hydrant/i, "gluteKickback"],
+  [/kickback/i, "kickback"],
+  [/upright .*row|(barbell|dumbbell|cable|band).*high pull|row to neck/i, "uprightRow"],
+  [/pullover/i, "pullover"],
+  [/straight.arm (pulldown|pushdown|pull.?down)|stiff.arm pull/i, "straightArm"],
+  [/hanging (leg|knee) raise|captain'?s chair|toes.to.bar|knees.to.(elbow|chest).*hang|hanging.*tuck/i, "hangingLegRaise"],
+  [/lying (leg|hamstring) curl|prone (leg|hamstring) curl/i, "lyingLegCurl"],
+  [/^(?!.*reverse).*nordic (hamstring )?curl|glute.ham raise/i, "nordicCurl"],
+  [/^(?!.*staggered).*(single|one).leg(ged)?\b.*(deadlift|rdl)/i, "singleLegRdl"],
+  [/good ?morning/i, "goodMorning"],
+  [/^(?!.*jump).*(step.?up|step.?down|box step)/i, "stepUp"],
+  [/wall sit|wall squat/i, "wallSit"],
+  [/pallof/i, "pallof"],
+  [/foam roll|\bsmr\b|self.myofascial/i, "foamRoll"],
+  [/(lying|floor|flat bench) leg raise|leg raise \(lying\)|flutter kick|scissor kick|reverse crunch/i, "legRaise"],
+  [/behind.the.neck press|press.*behind.the.neck/i, "ohp"],
+  [/devil press/i, "burpee"],
+  [/rope climb/i, "climb"],
+  [/side bend|side bends/i, "sideBend"],
+  [/standing .*leg curl|standing leg curl/i, "standingLegCurl"],
+  [/lying .*leg curl|ball leg curl|slid(er|ing).*leg curl|towel.*leg curl|trx hamstring curl/i, "lyingLegCurl"],
+  [/ab (wheel )?roll ?out|ab roller|barbell (ab )?rollout|stability ball rollout|wheel rollout|body saw|fallout/i, "abRollout"],
+  [/reverse (pec deck|machine fly|fly)|back fly|rear delt/i, "facePull"],
+  [/(lying|decline|incline|flat).*tricep/i, "skullCrusher"],
+  [/bent.over.*tricep/i, "kickback"],
+  [/(bar|barbell|ez|dumbbell|biceps?|concentration|hammer|preacher|spider|drag) curl/i, "curl"],
+  [/side leg raise|side.lying (leg|hip) (raise|abduction)|clamshell|lying (band )?hip abduction/i, "hipAbduct"],
+  [/rear leg raise/i, "gluteKickback"],
+  [/soleus raise|calf raise|calf press/i, "calf"],
+  [/oblique crunch|cross.body crunch|kneeling cable crunch|rope crunch|cable crunch/i, "crunch"],
+  [/jumping lunge|split jump|crossover reverse lunge/i, "lunge"],
+  [/plyo(metric)? push.?up|clap push/i, "pushup"],
+  [/plank jack/i, "plank"],
+  [/bench jump|rocket jump|frog hop|scissors? jump|pogo|bound|hurdle hop/i, "jumpSquat"],
+  [/skater jump/i, "skate"],
+  [/squeeze press|decline smith press/i, "bench"],
+  [/lying machine squat/i, "legPress"],
+  [/straight.arm front delt raise|car drivers/i, "frontRaise"],
+  [/half.kneeling cable face pull/i, "facePull"],
+  [/prone cobra/i, "cobra"],
+  [/incline.*curl/i, "curl"],
+  [/front leg raise/i, "kick"],
   [/russian twist|seated (russian )?twist|v-sit twist|seated oblique twist/i, "seatedTwist"],
   [/dead ?bug/i, "deadBug"],
   [/side plank|side bridge/i, "sidePlank"],
