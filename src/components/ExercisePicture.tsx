@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { useExerciseMedia } from "../lib/exerciseMedia";
 import { ChefHat, Compass, Play, Dices, Disc3, Flashlight, Gamepad2, Goal, Hammer, Music, Package, Shirt, Shovel, Store, Swords, Trophy, Wind } from "lucide-react";
 import type { ComponentType } from "react";
@@ -88,6 +88,21 @@ import { PICTOGRAMS, type Shape } from "./pictograms";
 import { EXERCISE_BY_NAME } from "../data/exercises";
 import { moveFor } from "../lib/moveFigure";
 import { MoveFigure } from "./MoveFigure";
+// The 3D figure (and three.js) loads only when it's shown.
+const MoveFigure3D = lazy(() => import("./MoveFigure3D"));
+
+let webgl: boolean | undefined;
+/** Whether this phone can draw 3D. */
+function canDraw3D() {
+  if (webgl === undefined) {
+    try {
+      webgl = !!document.createElement("canvas").getContext("webgl2");
+    } catch {
+      webgl = false;
+    }
+  }
+  return webgl;
+}
 import { Segmented } from "./ui";
 
 // Lists show an icon for each exercise's category. An exercise's own page shows its photos from
@@ -312,11 +327,13 @@ export function ExerciseThumb({ name, size = 44 }: { name: string; category?: st
 }
 
 const VIEW_KEY = "forge:exercise-view";
-const savedView = (): "photos" | "move" => {
+type View = "photos" | "move" | "3d";
+const savedView = (): View => {
   try {
-    return localStorage.getItem(VIEW_KEY) === "photos" ? "photos" : "move";
+    const v = localStorage.getItem(VIEW_KEY);
+    return v === "photos" || v === "move" ? v : "3d";
   } catch {
-    return "move";
+    return "3d";
   }
 };
 
@@ -330,7 +347,8 @@ export function ExerciseHero({ name }: { name: string; category?: string }) {
   const key = e ? moveFor(exerciseIconKey(e), e.kind, e.name, e.equipment) : "";
   const move = !!key;
   const photos = !!id && !broken;
-  const choose = (v: "photos" | "move") => {
+  const three = move && canDraw3D();
+  const choose = (v: View) => {
     setView(v);
     try {
       localStorage.setItem(VIEW_KEY, v);
@@ -339,7 +357,14 @@ export function ExerciseHero({ name }: { name: string; category?: string }) {
     }
   };
   let hero;
-  if (move && (!photos || view === "move")) hero = <MoveFigure pattern={key} label={exName(name)} />;
+  const flat = <MoveFigure pattern={key} label={exName(name)} />;
+  if (three && (view === "3d" || (view === "photos" && !photos)))
+    hero = (
+      <Suspense fallback={flat}>
+        <MoveFigure3D pattern={key} label={exName(name)} />
+      </Suspense>
+    );
+  else if (move && (!photos || view !== "photos")) hero = flat;
   else if (photos)
     hero = (
       <div className="ex-hero" role="img" aria-label={t("{name}: start and end position", { name: exName(name) })} data-testid="exercise-picture">
@@ -356,15 +381,16 @@ export function ExerciseHero({ name }: { name: string; category?: string }) {
   return (
     <>
       {hero}
-      {move && photos && (
+      {move && (photos || three) && (
         <Segmented
           className="ex-hero-switch"
-          value={view}
+          value={view === "3d" && !three ? "move" : view === "photos" && !photos ? (three ? "3d" : "move") : view}
           onChange={choose}
           ariaLabel={t("Show")}
           options={[
-            { value: "photos", label: t("Photos") },
-            { value: "move", label: t("Animation") },
+            ...(photos ? [{ value: "photos" as const, label: t("Photos") }] : []),
+            { value: "move" as const, label: t("Animation") },
+            ...(three ? [{ value: "3d" as const, label: t("3D") }] : []),
           ]}
         />
       )}

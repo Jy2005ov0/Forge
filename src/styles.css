@@ -7067,3 +7067,47 @@ html[data-platform="android"] .workout-bar {
   .tm-now-time .tm-sub { margin-left: auto; }
   .tm-now-btns button { height: 40px; }
 }
+
+/* The exercise figure in 3D: lime in the dark, a deeper green in the light. */
+.move-3d {
+  --fig: #c6ff3d;
+  --fig-far: #7fae25;
+  position: relative;
+  aspect-ratio: 3 / 2;
+  width: 100%;
+  touch-action: pan-y;
+  cursor: grab;
+}
+.move-3d-canvas,
+.move-3d-canvas canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+:root[data-theme="light"] .move-3d {
+  --fig: #76b80a;
+  --fig-far: #4d7f06;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) .move-3d {
+    --fig: #76b80a;
+    --fig-far: #4d7f06;
+  }
+}
+.move-3d-hint {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
+  color: var(--label-2);
+  font-size: 12px;
+  font-weight: 600;
+  pointer-events: none;
+}
