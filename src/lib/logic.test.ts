@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EXERCISES, EXERCISE_BY_NAME } from "../data/exercises";
+import { ALL_EXERCISES, EXERCISES, EXERCISE_BY_NAME } from "../data/exercises";
 import { FOODS, FOOD_BY_NAME, recipeTotals } from "../data/foods";
 import { RECIPES } from "../data/dishes";
 import { recommendedFoods, sampleDay } from "./diet";
@@ -49,7 +49,8 @@ describe("databases", () => {
 
   it("has a large exercise database with unique names", () => {
     expect(EXERCISES.length).toBeGreaterThan(230);
-    expect(EXERCISE_BY_NAME.size).toBe(EXERCISES.length);
+    expect(EXERCISE_BY_NAME.size).toBe(ALL_EXERCISES.length);
+    expect(new Set(EXERCISES.map((e) => e.name)).size).toBe(EXERCISES.length);
   });
 
   it("every planned exercise exists in the library", () => {

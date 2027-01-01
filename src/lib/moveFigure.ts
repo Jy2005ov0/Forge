@@ -1885,6 +1885,22 @@ Object.assign(PATTERNS, {
 
 const BY_NAME: [RegExp, string][] = [
   // Moves that share a muscle group or a pictogram with others but move their own way.
+  [/^walking,/i, "walk"],
+  [/overhead press|press behind (the )?neck/i, "ohp"],
+  [/front raise/i, "frontRaise"],
+  [/pulldown behind/i, "pulldown"],
+  [/(decline|incline).*crunch/i, "crunch"],
+  [/close.grip ez.bar press/i, "bench"],
+  [/glute drive/i, "bridge"],
+  [/pull.through/i, "deadlift"],
+  [/monster walk/i, "hipAbduct"],
+  [/hip extension with band/i, "gluteKickback"],
+  [/^leg lift$/i, "legRaise"],
+  [/^overhead squat/i, "squat"],
+  [/^wall ball/i, "throwBall"],
+  [/landmine (rotation|180)/i, "woodchop"],
+  [/plyo.*push.?up/i, "pushup"],
+  [/around the worlds|cross over - with bands/i, "fly"],
   [/burpee|man.?maker|sprawl/i, "burpee"],
   [/box jump|jump(ing)? onto|depth jump/i, "boxJump"],
   [/jump squat|squat jump|tuck jump|broad jump|frog jump|pop squat/i, "jumpSquat"],

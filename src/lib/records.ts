@@ -1,4 +1,4 @@
-import { EXERCISES, EXERCISE_BY_NAME } from "../data/exercises";
+import { ALL_EXERCISES, EXERCISE_BY_NAME } from "../data/exercises";
 import { t } from "../i18n";
 import { fmtW, roundLoad } from "./units";
 import type { SessionExercise, SetEntry, WorkoutSession } from "./types";
@@ -53,7 +53,7 @@ export function lastPerformance(sessions: WorkoutSession[], exerciseId: string, 
   return null;
 }
 
-const LOWER = new Set(EXERCISES.filter((e) => /leg|glute|quad|hamstring/i.test(`${e.category} ${(e.muscles ?? []).join(" ")}`)).map((e) => e.id));
+const LOWER = new Set(ALL_EXERCISES.filter((e) => /leg|glute|quad|hamstring/i.test(`${e.category} ${(e.muscles ?? []).join(" ")}`)).map((e) => e.id));
 
 export interface Suggestion {
   weightKg: number;

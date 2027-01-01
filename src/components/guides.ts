@@ -79,7 +79,7 @@ export const QUICK_STEPS: Step[] = [
     targets: ["log-activity"],
     optional: true,
     title: "Log other activities",
-    body: "Played futsal or went for a run? Log it here with its duration and the calories are added to your day. There are 6,000+ exercises and sports, and you can create your own.",
+    body: "Played futsal or went for a run? Log it here with its duration and the calories are added to your day. There are 2,900+ exercises and sports, and you can create your own.",
   },
   {
     tab: "plan",

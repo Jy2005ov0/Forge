@@ -641,6 +641,12 @@ export function variantExercises(existing: Set<string>): Exercise[] {
   return out;
 }
 
+/** The paused, slow-tempo and 1½-rep copies: the same lift, so they're not listed on their own. */
+export const isRepStyle = (name: string) => {
+  byName ??= new Map(all().map((b) => [b.ex.name, b]));
+  return (byName.get(name)?.mi ?? 0) > 0;
+};
+
 let byName: Map<string, Built> | null = null;
 let byTip: Map<string, Built> | null = null;
 

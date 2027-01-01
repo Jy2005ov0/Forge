@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EXERCISES, EXERCISE_BY_NAME } from "../data/exercises";
+import { ALL_EXERCISES, EXERCISES, EXERCISE_BY_NAME, listedName } from "../data/exercises";
 import { moveFor, PATTERNS } from "./moveFigure";
 import { exerciseIconKey } from "./exerciseIcon";
 
@@ -38,6 +38,13 @@ describe("each kind of exercise has its own animation", () => {
       "Behind-the-neck press": "ohp",
       "Reverse pec deck": "facePull",
       "Rope Climb": "climb",
+      "Standing neutral-grip dumbbell overhead press": "ohp",
+      "Standing Barbell Press Behind Neck": "ohp",
+      "Decline dumbbell crunch": "crunch",
+      "Glute drive (plate-loaded)": "bridge",
+      "Overhead squat": "squat",
+      "Wall ball": "throwBall",
+      "Walking, 3.2 km/h on level surface": "walk",
     };
     for (const [name, m] of Object.entries(want)) expect(move(name), name).toBe(m);
   });
@@ -60,5 +67,31 @@ describe("each kind of exercise has its own animation", () => {
     }
     for (const k of Object.keys(PATTERNS)) expect(by.get(k), k).toBeGreaterThan(0);
     expect(Math.max(...by.values())).toBeLessThan(EXERCISES.length * 0.1);
+  });
+});
+
+describe("no exercise is listed twice", () => {
+  const shown = new Set(EXERCISES.map((e) => e.name));
+
+  it("paused, slow-tempo and 1½-rep copies are not listed, but old workouts still find them", () => {
+    expect(EXERCISES.some((e) => /, (paused|slow tempo|1½ reps)$/.test(e.name))).toBe(false);
+    expect(shown.has("Barbell bench press")).toBe(true);
+    expect(EXERCISE_BY_NAME.get("Glute bridge, paused")?.muscles?.length).toBeGreaterThan(0);
+    expect(ALL_EXERCISES.length).toBeGreaterThan(EXERCISES.length);
+  });
+
+  it("the same exercise under two names is listed once", () => {
+    expect(shown.has("Push-up")).toBe(true);
+    expect(shown.has("Pushups")).toBe(false);
+    expect(shown.has("Mountain climber")).toBe(true);
+    expect(shown.has("Mountain Climbers")).toBe(false);
+    expect(listedName("Pushups")).toBe("Push-up");
+    expect(EXERCISE_BY_NAME.get("Pushups")).toBeTruthy();
+    // Different moves that only share words stay.
+    expect(shown.has("High-to-low cable fly") && shown.has("Low-to-high cable fly")).toBe(true);
+  });
+
+  it("every duplicate points at an exercise that is listed", () => {
+    for (const e of ALL_EXERCISES) if (listedName(e.name) !== e.name) expect(shown.has(listedName(e.name)), e.name).toBe(true);
   });
 });

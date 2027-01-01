@@ -1,6 +1,7 @@
 import { getState, subscribe } from "../lib/store";
 import type { Exercise } from "../lib/types";
-import { variantExercises } from "./exerciseVariants";
+import { isRepStyle, variantExercises } from "./exerciseVariants";
+import { DUPLICATE_OF } from "./duplicateExercises";
 import { MORE_CARDIO, MORE_STRENGTH } from "./moreExercises";
 import { MORE_CARDIO_2, MORE_STRENGTH_2 } from "./moreExercises2";
 import { OPEN_CARDIO, OPEN_STRENGTH } from "./openExercises";
@@ -336,11 +337,24 @@ const LIBRARY: Exercise[] = [
   ...strengthOf(DUMBBELL_STRENGTH, "s4"),
 ];
 
-/** The library plus thousands of variations of its lifts (equipment, angle, grip, position, tempo). */
-export const EXERCISES: Exercise[] = [...LIBRARY, ...variantExercises(new Set(LIBRARY.map((e) => e.name)))];
+/**
+ * Every exercise ever listed, including the ones no longer shown: old workouts may have been logged
+ * under any of these names, so they all stay findable by name and id.
+ */
+export const ALL_EXERCISES: Exercise[] = [...LIBRARY, ...variantExercises(new Set(LIBRARY.map((e) => e.name)))];
+
+/** The name an exercise is listed under now (a duplicate's name points at the one that stays). */
+export const listedName = (name: string) => DUPLICATE_OF[name] ?? name;
+
+/**
+ * The exercises people browse and pick from: the library plus variations of its lifts (equipment,
+ * angle, grip, position), without the same exercise twice and without paused, slow-tempo and
+ * 1½-rep copies of a lift (those are ways to do a set, not other exercises).
+ */
+export const EXERCISES: Exercise[] = ALL_EXERCISES.filter((e) => !DUPLICATE_OF[e.name] && !isRepStyle(e.name));
 
 /** Every exercise by name, including the ones the person created (kept in step with the store). */
-export const EXERCISE_BY_NAME = new Map(EXERCISES.map((e) => [e.name, e]));
+export const EXERCISE_BY_NAME = new Map(ALL_EXERCISES.map((e) => [e.name, e]));
 
 let mine: Exercise[] = [];
 

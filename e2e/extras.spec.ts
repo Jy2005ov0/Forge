@@ -777,9 +777,11 @@ test("Steps sit beside water under Your day, and the library has thousands of ex
   const lib = page.getByRole("dialog").last();
   const search = lib.getByRole("textbox").first();
   const placeholder = (await search.getAttribute("placeholder"))!;
-  expect(Number(placeholder.replace(/\D/g, ""))).toBeGreaterThan(6000);
-  await search.fill("incline close-grip barbell bench press, paused");
-  await expect(lib.locator(".row:visible", { hasText: "Incline close-grip barbell bench press, paused" }).first()).toBeVisible();
+  expect(Number(placeholder.replace(/\D/g, ""))).toBeGreaterThan(2500);
+  await search.fill("incline close-grip barbell bench press");
+  await expect(lib.locator(".row:visible", { hasText: "Incline close-grip barbell bench press" }).first()).toBeVisible();
+  // The same lift paused or slow is a way to do a set, not another exercise: it isn't listed again.
+  await expect(lib.locator(".row:visible", { hasText: /, (paused|slow tempo)/ })).toHaveCount(0);
   await close(page);
 
   // The same variation in Chinese.
@@ -791,7 +793,8 @@ test("Steps sit beside water under Your day, and the library has thousands of ex
   await page.getByRole("button", { name: /动作库|Exercise library|运动库/ }).first().click();
   const zh = page.getByRole("dialog").last();
   await zh.getByRole("textbox").first().fill("上斜窄握杠铃卧推");
-  await expect(zh.locator(".row:visible", { hasText: "上斜窄握杠铃卧推（停顿）" }).first()).toBeVisible();
+  await expect(zh.locator(".row:visible", { hasText: "上斜窄握杠铃卧推" }).first()).toBeVisible();
+  await expect(zh.locator(".row:visible", { hasText: "（停顿）" })).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EXERCISES } from "../data/exercises";
+import { ALL_EXERCISES as EXERCISES } from "../data/exercises";
 import { PICTOGRAMS } from "../components/pictograms";
 import { exerciseIconKey } from "./exerciseIcon";
 

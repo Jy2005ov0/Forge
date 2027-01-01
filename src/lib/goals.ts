@@ -254,7 +254,7 @@ export function goalWorkout(def: GoalDef, st: Pick<GoalState, "days" | "best" | 
       const n4 = week >= 3 ? 4 : 3;
       if (slot === 0) return { title: "Glutes A", exercises: [sets("Hip thrust", n4, reps, 90), sets("Bulgarian split squat", 3, reps, 90), sets("Dumbbell Romanian deadlift", 3, reps, 90), sets("Banded clamshell", 2, 15, 45)] };
       if (slot === 1) return { title: "Glutes B", exercises: [sets("Goblet squat", n4, reps, 90), sets("Step-up", 3, reps, 75), sets("Single-leg glute bridge", 3, 12, 60), sets("Banded monster walk", 2, 12, 45)] };
-      return { title: "Glutes C", exercises: [sets("Hip thrust", n4, Math.max(6, reps - 2), 120), sets("Walking lunge", 3, 12, 90), sets("Single-leg Romanian deadlift", 3, 8, 75), sets("Glute bridge, paused", 2, 12, 60)] };
+      return { title: "Glutes C", exercises: [sets("Hip thrust", n4, Math.max(6, reps - 2), 120), sets("Walking lunge", 3, 12, 90), sets("Single-leg Romanian deadlift", 3, 8, 75), sets("Glute bridge", 2, 12, 60)] };
     }
   }
 }
