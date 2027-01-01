@@ -70,7 +70,7 @@ test("Belly: follows the six steps in order, watches the dead bug and side plank
   // Every step shows its own move, not a stand-in.
   for (const [name, move] of Object.entries(MOVES)) {
     await card(page, name).getByTestId("ex-howto").click();
-    await expect(top(page).getByTestId("move-figure")).toHaveAttribute("data-move", move);
+    await expect(top(page).locator('[data-testid="move-figure"], [data-testid="move-figure-3d"]')).toHaveAttribute("data-move", move);
     if (name === "Side plank") await snap(page, "4-side-plank");
     await page.keyboard.press("Escape");
     await expect(page.locator(".scrim")).toHaveCount(0);
@@ -148,7 +148,7 @@ for (const language of ["en", "ms", "zh"] as const) {
     const ex = page.getByTestId("workout-exercise");
     for (let i = 0; i < 6; i++) {
       await ex.nth(i).getByTestId("ex-howto").click();
-      await expect(top(page).getByTestId("move-figure")).toBeVisible();
+      await expect(top(page).locator('[data-testid="move-figure"], [data-testid="move-figure-3d"]')).toBeVisible();
       if (i === 1 || i === 4 || i === 5) await audit(page, `${language} · belly how-to ${i}`, issues);
       if (i === 5) await snap(page, `${language}-4-cobra`);
       await page.keyboard.press("Escape");

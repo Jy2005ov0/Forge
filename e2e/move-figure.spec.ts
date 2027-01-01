@@ -1,8 +1,8 @@
 import { expect, test, type Page } from "./support/test";
 import { audit, seedState, type Issue } from "./support/audit";
 
-// The drawn figure on an exercise's page: shown first for every exercise, sport and activity; it moves,
-// a tap pauses it, and choosing the photos instead is remembered for the next exercise. Runs on iPhone 14, iPhone SE and Pixel 7.
+// The figure on an exercise's page: in 3D first for every exercise, sport and activity; it moves and
+// turns, a tap pauses it, a drag turns it, and choosing the drawing or the photos is remembered. Runs on iPhone 14, iPhone SE and Pixel 7.
 
 async function openLibrary(page: Page) {
   await page.addInitScript((s) => {
@@ -31,8 +31,30 @@ async function openLibrary(page: Page) {
 
 // The whole figure's outline: changes whenever any part of it moves.
 const pose = (page: Page) => page.getByTestId("move-figure").locator("svg.move-svg").innerHTML();
+// The 3D figure's place in the move and the camera's angle.
+const canvas3d = (page: Page) => page.getByTestId("move-figure-3d").locator("canvas");
+const k3 = (page: Page) => canvas3d(page).getAttribute("data-k");
+const yaw3 = (page: Page) => canvas3d(page).getAttribute("data-yaw");
+/** How many of the figure's pixels on screen are its green, not the background. */
+const figurePixels = async (page: Page) => {
+  const png = (await canvas3d(page).screenshot({ animations: "allow" })).toString("base64");
+  return page.evaluate(async (b64) => {
+    const img = new Image();
+    img.src = "data:image/png;base64," + b64;
+    await img.decode();
+    const g = document.createElement("canvas");
+    g.width = 120;
+    g.height = 80;
+    const x = g.getContext("2d")!;
+    x.drawImage(img, 0, 0, 120, 80);
+    const d = x.getImageData(0, 0, 120, 80).data;
+    let n = 0;
+    for (let i = 0; i < d.length; i += 4) if (d[i + 1] > 90 && d[i + 1] > d[i + 2] * 1.4 && d[i + 1] > d[i] * 1.05) n++;
+    return n;
+  }, png);
+};
 
-test("Exercise animation: shown first, it moves, tap to pause, photos remembered", async ({ page }) => {
+test("Exercise animation: 3D first, it moves and turns, tap to pause, drag to turn, choice remembered", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   const issues: Issue[] = [];
@@ -40,23 +62,51 @@ test("Exercise animation: shown first, it moves, tap to pause, photos remembered
   await lib.getByPlaceholder(/Search .* exercises/).fill("Barbell bench press");
   await lib.getByRole("button", { name: /^Barbell bench press/ }).first().click();
   const detail = page.getByRole("dialog").last();
-  // The moving figure first, with a switch to the photos.
-  const figure = detail.getByTestId("move-figure");
+  // The 3D figure first, with a switch to the drawing and the photos.
+  const figure = detail.getByTestId("move-figure-3d");
   await expect(figure).toBeVisible();
+  await expect(figure).toHaveAttribute("data-move", "bench");
   await expect(detail.getByTestId("exercise-picture")).toHaveCount(0);
-  // It moves.
-  const a = await pose(page);
-  await expect.poll(() => pose(page)).not.toBe(a);
-  await audit(page, "exercise page · animation", issues);
-  // A tap pauses it and another starts it again.
+  await expect(detail.getByRole("tab")).toHaveText(["Photos", "Animation", "3D"]);
+  // It is drawn (the figure is on the canvas), it moves and it turns.
+  await expect.poll(() => figurePixels(page)).toBeGreaterThan(60);
+  await expect(canvas3d(page)).toHaveAttribute("data-k", /\d/);
+  const k0 = await k3(page), y0 = await yaw3(page);
+  await expect.poll(() => k3(page)).not.toBe(k0);
+  await expect.poll(() => yaw3(page)).not.toBe(y0);
+  await expect(figure.getByText("Drag to turn")).toBeVisible();
+  await audit(page, "exercise page · 3D", issues);
+  // A tap pauses it where it is and another starts it again.
   await figure.click();
   await expect(figure).toHaveAttribute("data-paused", "true");
-  const still = await pose(page);
+  const still = await k3(page);
   await page.waitForTimeout(400);
-  expect(await pose(page)).toBe(still);
+  expect(await k3(page)).toBe(still);
   await figure.click();
   await expect(figure).toHaveAttribute("data-paused", "false");
-  await expect.poll(() => pose(page)).not.toBe(still);
+  await expect.poll(() => k3(page)).not.toBe(still);
+  // Dragging turns it, without pausing it, and the hint goes.
+  const box = (await figure.boundingBox())!;
+  const before = Number(await yaw3(page));
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 120, box.y + box.height / 2, { steps: 8 });
+  await page.mouse.up();
+  expect(Math.abs(Number(await yaw3(page)) - before)).toBeGreaterThan(0.5);
+  await expect(figure).toHaveAttribute("data-paused", "false");
+  await expect(figure.getByText("Drag to turn")).toHaveCount(0);
+  // The drawing moves too, and tapping pauses it.
+  await detail.getByRole("tab", { name: "Animation" }).click();
+  const flat = detail.getByTestId("move-figure");
+  await expect(flat).toBeVisible();
+  await expect(detail.getByTestId("move-figure-3d")).toHaveCount(0);
+  const a = await pose(page);
+  await expect.poll(() => pose(page)).not.toBe(a);
+  await flat.click();
+  await expect(flat).toHaveAttribute("data-paused", "true");
+  const flatStill = await pose(page);
+  await page.waitForTimeout(400);
+  expect(await pose(page)).toBe(flatStill);
   // Photos instead, remembered for the next exercise.
   await detail.getByRole("tab", { name: "Photos" }).click();
   await expect(detail.getByTestId("exercise-picture")).toBeVisible();
@@ -65,18 +115,21 @@ test("Exercise animation: shown first, it moves, tap to pause, photos remembered
   await lib.getByRole("button", { name: /^Push-up/ }).first().click();
   const next = page.getByRole("dialog").last();
   await expect(next.getByTestId("exercise-picture")).toBeVisible();
-  await next.getByRole("tab", { name: "Animation" }).click();
-  await expect(next.getByTestId("move-figure")).toBeVisible();
+  await next.getByRole("tab", { name: "3D" }).click();
+  await expect(next.getByTestId("move-figure-3d")).toBeVisible();
   await next.getByRole("button", { name: "Close", exact: true }).click();
 
-  // Exercises without photos, sports and everyday activities all move too, with no switch.
+  // Other exercises, sports and everyday activities all move in 3D too.
   for (const name of ["Back squat", "Russian twist", "Futsal", "Swimming, breaststroke", "Cycling, leisure", "Gardening"]) {
     await lib.getByPlaceholder(/Search .* exercises/).fill(name);
     await lib.getByRole("button", { name: new RegExp("^" + name.replace(/[(),]/g, ".")) }).first().click();
     const d = page.getByRole("dialog").last();
-    await expect(d.getByTestId("move-figure"), name).toBeVisible();
-    const p0 = await pose(page);
-    await expect.poll(() => pose(page), { message: name }).not.toBe(p0);
+    await expect(d.getByTestId("move-figure-3d"), name).toBeVisible();
+    await expect(d.getByRole("tab", { name: "3D" }), name).toHaveAttribute("aria-selected", "true");
+    await expect.poll(() => figurePixels(page), { message: name }).toBeGreaterThan(40);
+    const p0 = await k3(page);
+    await expect.poll(() => k3(page), { message: name }).not.toBe(p0);
+    await audit(page, `exercise page · 3D · ${name}`, issues);
     await d.getByRole("button", { name: "Close", exact: true }).click();
   }
   expect(issues).toEqual([]);
@@ -89,6 +142,14 @@ test("Exercise animation: still for reduced motion", async ({ page }) => {
   await lib.getByPlaceholder(/Search .* exercises/).fill("Push-up");
   await lib.getByRole("button", { name: /^Push-up/ }).first().click();
   const detail = page.getByRole("dialog").last();
+  // The 3D figure holds still, at the end of the move.
+  await expect(detail.getByTestId("move-figure-3d")).toHaveAttribute("data-paused", "true");
+  await expect(canvas3d(page)).toHaveAttribute("data-k", "1.000");
+  const y = await yaw3(page);
+  await page.waitForTimeout(500);
+  expect(await yaw3(page)).toBe(y);
+  // And so does the drawing.
+  await detail.getByRole("tab", { name: "Animation" }).click();
   await expect(detail.getByTestId("move-figure")).toHaveAttribute("data-paused", "true");
   const a = await pose(page);
   await page.waitForTimeout(500);

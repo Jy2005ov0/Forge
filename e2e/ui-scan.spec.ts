@@ -187,6 +187,9 @@ async function scan(browser: Browser, device: (typeof DEVICES)[number], scheme: 
   // A gym exercise's page, with its photos.
   await dialog().getByRole("tab", { name: "Strength" }).click();
   await dialog().locator(".row:visible").first().click();
+  await expect(page.getByTestId("move-figure-3d")).toBeVisible();
+  await audit(page, "Exercise detail · 3D", issues);
+  await dialog().getByRole("tab", { name: "Animation" }).click();
   await expect(page.getByTestId("move-figure")).toBeVisible();
   await audit(page, "Exercise detail · animation", issues);
   await dialog().getByRole("tab", { name: "Photos" }).click();

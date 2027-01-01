@@ -68,7 +68,7 @@ test("How to do it, from inside a workout, for every kind of exercise", async ({
     // The name opens it…
     await page.getByTestId("ex-howto").filter({ hasText: name }).filter({ visible: true }).first().click();
     await expect(top(page).getByRole("heading", { name, level: 2 })).toBeVisible();
-    if (animated) await expect(top(page).getByTestId("move-figure")).toBeVisible();
+    if (animated) await expect(top(page).locator('[data-testid="move-figure"], [data-testid="move-figure-3d"]')).toBeVisible();
     await top(page).getByRole("button", { name: /^Close$/ }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     // …and so does the picture.

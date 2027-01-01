@@ -505,21 +505,23 @@ test("Exercise library: a category icon on every row, the real photos on the exe
   await expect(rows.filter({ hasText: "Dumbbell fly" }).first().locator(".ex-pic-icon")).toHaveAttribute("data-icon", "fly");
   await expect(library.locator(".row img")).toHaveCount(0);
   await rows.filter({ hasText: "Barbell bench press" }).first().click();
-  // The page opens on the moving figure; the photos are one tap away.
-  await expect(page.getByTestId("move-figure")).toBeVisible();
+  // The page opens on the 3D figure; the drawing and the photos are one tap away.
+  await expect(page.getByTestId("move-figure-3d")).toBeVisible();
   await page.getByRole("dialog", { name: "Chest" }).getByRole("tab", { name: "Photos" }).click();
   const picture = page.getByTestId("exercise-picture");
   await expect(picture).toBeVisible();
   // Start and end positions, both loaded.
   await expect(picture.locator("img")).toHaveCount(2);
   await expect.poll(() => picture.locator("img").first().evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBe(240);
-  // A sport without a photo shows its moving figure, with no switch.
+  // A sport without a photo shows its moving figure, with no photos to switch to.
   await page.getByRole("dialog", { name: "Chest" }).getByRole("button", { name: "Close", exact: true }).click();
   await library.getByRole("searchbox").or(library.locator("input")).first().fill("futsal");
   await expect(rows.first().locator(".ex-pic-icon")).toHaveAttribute("data-icon", "soccer");
   await rows.first().click();
-  await expect(page.getByTestId("move-figure")).toBeVisible();
+  await expect(page.getByTestId("move-figure-3d")).toBeVisible();
   await expect(page.getByRole("dialog").last().getByRole("tab", { name: "Photos" })).toHaveCount(0);
+  await page.getByRole("dialog").last().getByRole("tab", { name: "Animation" }).click();
+  await expect(page.getByTestId("move-figure")).toBeVisible();
 });
 
 test("Scrolling still works after closing stacked sheets (regression: the page stayed locked)", async ({ page }) => {

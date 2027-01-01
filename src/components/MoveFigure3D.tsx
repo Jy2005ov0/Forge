@@ -3,7 +3,8 @@ import { useReducedMotion } from "motion/react";
 import { Pause, Play, Rotate3d } from "lucide-react";
 import * as THREE from "three";
 import { PATTERNS, fitBox, tempo } from "../lib/moveFigure";
-import { lift, type Kit, type Pose3, type Side, type V } from "../lib/move3d";
+import { isFront, lift, WALL, type Kit, type Pose3, type Side, type V } from "../lib/move3d";
+import type { P } from "../lib/moveFigure";
 import { t } from "../i18n";
 
 // The exercise figure in 3D: a lit figure on a floor with its shadow, turning slowly from side to
@@ -49,6 +50,28 @@ class Pool {
   }
 }
 
+/** Points along an SVG path (each part of it separately), for ropes, lines and the water. */
+const paths = new Map<string, P[][]>();
+let probe: SVGPathElement | undefined;
+function samplePath(d: string): P[][] {
+  const hit = paths.get(d);
+  if (hit) return hit;
+  probe ??= document.createElementNS("http://www.w3.org/2000/svg", "path");
+  const parts = d.split(/(?=M)/).filter((x) => x.trim());
+  const out = parts.map((part) => {
+    probe!.setAttribute("d", part);
+    const len = probe!.getTotalLength();
+    const n = Math.max(2, Math.min(28, Math.round(len / 4)));
+    return Array.from({ length: n + 1 }, (_, i) => {
+      const q = probe!.getPointAtLength((len * i) / n);
+      return [q.x, q.y] as P;
+    });
+  });
+  if (paths.size > 400) paths.clear();
+  paths.set(d, out);
+  return out;
+}
+
 function placeRod(m: THREE.Mesh, a: THREE.Vector3, b: THREE.Vector3, r: number) {
   const d = b.clone().sub(a);
   m.position.copy(a).addScaledVector(d, 0.5);
@@ -56,9 +79,11 @@ function placeRod(m: THREE.Mesh, a: THREE.Vector3, b: THREE.Vector3, r: number) 
   m.quaternion.setFromUnitVectors(UP, d.normalize());
 }
 
-export function Scene3D({ pattern, paused, onDrag }: { pattern: string; paused: boolean; onDrag?: () => void }) {
+export function Scene3D({ pattern, paused, onDrag, fixed }: { pattern: string; paused: boolean; onDrag?: () => void; fixed?: { k: number; yaw: number } }) {
   const host = useRef<HTMLDivElement>(null);
   const reduce = useReducedMotion();
+  const pausedRef = useRef(paused);
+  pausedRef.current = paused;
   useEffect(() => {
     const el = host.current;
     const p = PATTERNS[pattern];
@@ -92,6 +117,10 @@ export function Scene3D({ pattern, paused, onDrag }: { pattern: string; paused: 
     rings.position.y = 0.002;
     scene.add(rings);
 
+    const water = new THREE.Mesh(new THREE.CircleGeometry(3.4, 64), new THREE.MeshStandardMaterial({ color: 0x3aa0ff, transparent: true, opacity: 0.38, roughness: 0.2, side: THREE.DoubleSide }));
+    water.rotation.x = -Math.PI / 2;
+    water.visible = false;
+    scene.add(water);
     const figure = new THREE.Group();
     scene.add(figure);
     const cyl = new THREE.CylinderGeometry(1, 1, 1, 20);
@@ -131,6 +160,10 @@ export function Scene3D({ pattern, paused, onDrag }: { pattern: string; paused: 
       head.position.copy(v3(pose.head));
       head.scale.setScalar(5.6 * S);
       for (const k of pose.kit) drawKit(k);
+      // In the water: a surface to swim in, and no floor.
+      water.visible = pose.water !== undefined;
+      floor.visible = rings.visible = !water.visible;
+      if (pose.water !== undefined) water.position.y = pose.water * S;
       for (const s of ["near", "far", "mid"] as const) pools[s].forEach((q) => q.end());
       for (const q of [pools.rod, pools.disc, pools.ball, pools.ring, pools.block]) q.end();
     };
@@ -156,6 +189,7 @@ export function Scene3D({ pattern, paused, onDrag }: { pattern: string; paused: 
         const m = pools.block.next();
         m.position.copy(v3(k.c));
         m.scale.set(k.size[0] * S, k.size[1] * S, k.size[2] * S);
+        m.rotation.set(0, 0, k.rot ?? 0);
       }
     };
 
@@ -164,7 +198,11 @@ export function Scene3D({ pattern, paused, onDrag }: { pattern: string; paused: 
     const mid = new THREE.Vector3((bx + bw / 2 - 75) * S, (95 - (by + bh / 2)) * S, 0);
     const half = Math.tan((28 / 2) * (Math.PI / 180));
     const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 50);
-    let yaw = 0.62, pitch = 0.2;
+    // A side view is seen from the side and a little in front; a front view from the front.
+    const faceOn = isFront(p.frame(0));
+    // At a wall, from behind the figure so the wall does not hide it.
+    let yaw = faceOn ? Math.PI / 2 - 0.35 : WALL.has(pattern) ? -0.62 : 0.62, pitch = 0.2;
+    const sway = faceOn ? 0.42 : 0.55;
     let dragging = false, lastX = 0, lastY = 0, idleSince = performance.now();
     const place = () => {
       // Near enough that the move fills the picture, whichever way it is turned.
@@ -204,20 +242,32 @@ export function Scene3D({ pattern, paused, onDrag }: { pattern: string; paused: 
 
     let raf = 0;
     const t0 = performance.now();
+    let last = t0;
+    // The move's own clock: it stops while paused and carries on from there.
+    let clock = 0;
     let k = reduce ? 1 : 0;
     let baseYaw = yaw;
+    const canvas = renderer.domElement;
     const loop = (now: number) => {
-      const secs = (now - t0) / 1000;
-      if (!paused && !reduce) k = p.cyclic ? (secs / p.period) % 1 : tempo(secs, p.period);
-      // Left alone, it turns slowly from one side to the other.
-      if (!dragging && !reduce) {
-        if (now - idleSince < 60) baseYaw = yaw - Math.sin(secs * 0.35) * 0.55;
-        yaw = baseYaw + Math.sin(secs * 0.35) * 0.55;
-      }
-      place();
-      draw(lift(p.frame(k)));
-      renderer.render(scene, camera);
       raf = requestAnimationFrame(loop);
+      const dt = Math.min(0.1, (now - last) / 1000);
+      last = now;
+      if (document.hidden) return;
+      const secs = (now - t0) / 1000;
+      if (!pausedRef.current && !reduce) clock += dt;
+      if (fixed) k = fixed.k;
+      else if (!reduce) k = p.cyclic ? (clock / p.period) % 1 : tempo(clock, p.period);
+      // Left alone, it turns slowly from one side to the other.
+      if (fixed) yaw = fixed.yaw;
+      else if (!dragging && !reduce && !pausedRef.current) {
+        if (now - idleSince < 60) baseYaw = yaw - Math.sin(secs * 0.35) * sway;
+        yaw = baseYaw + Math.sin(secs * 0.35) * sway;
+      } else if (pausedRef.current) idleSince = now;
+      place();
+      draw(lift(p.frame(k), pattern, samplePath));
+      renderer.render(scene, camera);
+      canvas.dataset.k = k.toFixed(3);
+      canvas.dataset.yaw = yaw.toFixed(3);
     };
     raf = requestAnimationFrame(loop);
     return () => {
@@ -232,13 +282,15 @@ export function Scene3D({ pattern, paused, onDrag }: { pattern: string; paused: 
       renderer.dispose();
       renderer.domElement.remove();
     };
-  }, [pattern, paused, reduce, onDrag]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pattern, reduce, onDrag, fixed?.k, fixed?.yaw]);
   return <div ref={host} className="move-3d-canvas" />;
 }
 
 /** The 3D figure as the exercise picture. Tap to pause; drag to turn it. */
 export default function MoveFigure3D({ pattern, label }: { pattern: string; label: string }) {
   const [paused, setPaused] = useState(false);
+  const reduce = useReducedMotion();
   const [turned, setTurned] = useState(false);
   const dragged = useRef(false);
   // The same function every render, so dragging doesn't restart the scene.
@@ -251,7 +303,7 @@ export default function MoveFigure3D({ pattern, label }: { pattern: string; labe
       className="ex-hero move-figure move-3d"
       data-testid="move-figure-3d"
       data-move={pattern}
-      data-paused={paused ? "true" : "false"}
+      data-paused={paused || reduce ? "true" : "false"}
       role="button"
       tabIndex={0}
       aria-label={t("{name}: how it moves", { name: label })}
