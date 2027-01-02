@@ -171,26 +171,30 @@ test.describe("Every sheet, closed every way", () => {
     });
   }
 
-  test("Stacked sheets: an exercise's page over the library, closed in every order", async ({ page }) => {
-    const errors = await open(page);
-    const openBoth = async () => {
-      await tab(page, 2);
-      await page.locator('[data-tour="log-activity"]').click();
-      await page.getByRole("dialog").last().locator(".row:visible").first().click();
-      await expect(page.getByRole("dialog")).toHaveCount(2);
-    };
-    for (const first of CLOSE_WAYS) {
+  // One test per way of closing the top sheet, so each stays well inside its time.
+  const openBoth = async (page: Page) => {
+    await tab(page, 2);
+    await page.locator('[data-tour="log-activity"]').click();
+    await page.getByRole("dialog").last().locator(".row:visible").first().click();
+    await expect(page.getByRole("dialog")).toHaveCount(2);
+  };
+  for (const first of CLOSE_WAYS)
+    test(`Stacked sheets: an exercise's page over the library, closed by ${first}, then the library every way`, async ({ page }) => {
+      const errors = await open(page);
       for (const second of CLOSE_WAYS) {
-        await openBoth();
+        await openBoth(page);
         await closeTop(page, first);
         // Only the top sheet closes; the library stays.
         await expect(page.getByRole("dialog")).toHaveCount(1);
         await closeTop(page, second);
         await expectFree(page, `exercise page closed by ${first}, then library by ${second}`);
       }
-    }
-    // The action that closes both at once.
-    await openBoth();
+      expect(errors).toEqual([]);
+    });
+
+  test("Stacked sheets: the action on an exercise's page closes both", async ({ page }) => {
+    const errors = await open(page);
+    await openBoth(page);
     await page.getByRole("dialog").last().locator(".btn").last().click();
     await expectFree(page, "Log activity from an exercise's page");
     expect(errors).toEqual([]);

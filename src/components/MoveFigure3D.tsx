@@ -235,6 +235,8 @@ export function Scene3D({ pattern, paused, onDrag, fixed }: { pattern: string; p
       lastX = e.clientX;
       lastY = e.clientY;
       idleSince = performance.now();
+      turnedByHand = true;
+      canvas.dataset.yaw = yaw.toFixed(3);
     };
     const up = () => (dragging = false);
     el.addEventListener("pointerdown", down);
@@ -242,18 +244,48 @@ export function Scene3D({ pattern, paused, onDrag, fixed }: { pattern: string; p
     window.addEventListener("pointerup", up);
 
     let raf = 0;
+    const canvas = renderer.domElement;
+    // Turned by hand since the last frame: the slow sway carries on from where it was left.
+    let turnedByHand = false;
+    // Drawn only while on screen.
+    let onScreen = true;
+    // Several changes can come at once when frames are slow: the last one is the current state.
+    const io = new IntersectionObserver((es) => (onScreen = es[es.length - 1].isIntersecting));
+    io.observe(el);
+    // On a slow phone (or a computer with no graphics chip) frames take long: then it draws less
+    // sharply, without soft shadows and less often, so taps and scrolling always get their turn.
+    let gap = 0, frames = 0, lite = false, drawnAt = 0;
+    let shown = "";
     const t0 = performance.now();
     let last = t0;
     // The move's own clock: it stops while paused and carries on from there.
     let clock = 0;
     let k = reduce ? 1 : 0;
     let baseYaw = yaw;
-    const canvas = renderer.domElement;
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
-      const dt = Math.min(0.1, (now - last) / 1000);
+      if (document.hidden || !onScreen) {
+        last = now;
+        return;
+      }
+      // Measured between frames that were drawn: time the page had no say in.
+      if (drawnAt) {
+        gap = gap ? gap * 0.9 + (now - drawnAt) * 0.1 : now - drawnAt;
+        if (++frames > 12 && gap > 40 && !lite) {
+          lite = true;
+          renderer.setPixelRatio(1);
+          renderer.shadowMap.enabled = false;
+          sun.castShadow = false;
+          resize();
+          shown = "";
+          canvas.dataset.lite = "true";
+        }
+      }
+      if (lite && now - drawnAt < Math.max(50, gap * 1.5)) return;
+      drawnAt = now;
+      // Real time since the last drawn frame, so the move keeps its speed when frames are few.
+      const dt = Math.min(0.25, (now - last) / 1000);
       last = now;
-      if (document.hidden) return;
       const secs = (now - t0) / 1000;
       if (!pausedRef.current && !reduce) clock += dt;
       if (fixed) k = fixed.k;
@@ -261,9 +293,14 @@ export function Scene3D({ pattern, paused, onDrag, fixed }: { pattern: string; p
       // Left alone, it turns slowly from one side to the other.
       if (fixed) yaw = fixed.yaw;
       else if (!dragging && !reduce && !pausedRef.current) {
-        if (now - idleSince < 60) baseYaw = yaw - Math.sin(secs * 0.35) * sway;
+        if (turnedByHand || now - idleSince < 60) baseYaw = yaw - Math.sin(secs * 0.35) * sway;
+        turnedByHand = false;
         yaw = baseYaw + Math.sin(secs * 0.35) * sway;
       } else if (pausedRef.current) idleSince = now;
+      // Paused and left alone: the picture is the same as last time.
+      const still = `${k}|${yaw}|${pitch}|${el.clientWidth}x${el.clientHeight}`;
+      if (still === shown) return;
+      shown = still;
       place();
       const pose = lift(p.frame(k), pattern, samplePath);
       draw(pose);
@@ -278,6 +315,7 @@ export function Scene3D({ pattern, paused, onDrag, fixed }: { pattern: string; p
     return () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
+      io.disconnect();
       el.removeEventListener("pointerdown", down);
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);

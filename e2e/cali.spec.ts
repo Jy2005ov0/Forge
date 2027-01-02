@@ -27,8 +27,11 @@ const stored = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getIt
 const shot = (page: Page, name: string, info: { project: { name: string } }) => process.env.CALI_SHOTS && page.screenshot({ path: `${process.env.CALI_SHOTS}/${info.project.name.replace(/\W+/g, "-")}-${name}.png` });
 
 async function finish(page: Page) {
+  // Every set ticked first; the rest timer after the last one can take a moment to come up.
+  await expect(page.locator(".check:not(.on)").filter({ visible: true })).toHaveCount(0);
   const skip = page.getByRole("button", { name: "Skip", exact: true }).first();
-  if (await skip.isVisible()) await skip.click({ timeout: 2000 }).catch(() => {});
+  await skip.waitFor({ state: "visible", timeout: 1500 }).then(() => skip.click({ timeout: 2000 })).catch(() => {});
+  await expect(skip).toBeHidden();
   await page.getByRole("button", { name: "Finish", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Workout summary" })).toBeVisible();
   await top(page).getByRole("button", { name: "Finish workout" }).click();

@@ -32,4 +32,16 @@ export const test = base.extend<{ pinDate: boolean; pinContexts: void }>({
     if (pinDate && !process.env.E2E_REAL_DATE) await context.addInitScript(pinPageDate, Date.now());
     await use(context);
   },
+  // E2E_SLOW_CPU=6 runs every page on a CPU that many times slower, like a cheap phone or a CI runner
+  // with no graphics chip.
+  page: async ({ page }, use) => {
+    const rate = Number(process.env.E2E_SLOW_CPU);
+    if (rate > 1) await (await page.context().newCDPSession(page)).send("Emulation.setCPUThrottlingRate", { rate });
+    if (process.env.E2E_SLOW_FRAMES)
+      await page.addInitScript((ms) => {
+        const raf = window.requestAnimationFrame.bind(window);
+        window.requestAnimationFrame = (cb) => raf((t) => { const end = performance.now() + ms; while (performance.now() < end); cb(t); });
+      }, Number(process.env.E2E_SLOW_FRAMES));
+    await use(page);
+  },
 });
