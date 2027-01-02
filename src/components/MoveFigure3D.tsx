@@ -254,7 +254,7 @@ export function Scene3D({ pattern, paused, onDrag, fixed }: { pattern: string; p
     io.observe(el);
     // On a slow phone (or a computer with no graphics chip) frames take long: then it draws less
     // sharply, without soft shadows and less often, so taps and scrolling always get their turn.
-    let gap = 0, frames = 0, lite = false, drawnAt = 0;
+    let gap = 0, prev = 0, frames = 0, lite = false, drawnAt = 0;
     let shown = "";
     const t0 = performance.now();
     let last = t0;
@@ -264,13 +264,15 @@ export function Scene3D({ pattern, paused, onDrag, fixed }: { pattern: string; p
     let baseYaw = yaw;
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
+      // How long the browser's frames take (all of them, drawn or skipped), not the wait below:
+      // measuring that would make the wait longer and longer.
+      if (prev) gap = gap ? gap * 0.9 + (now - prev) * 0.1 : now - prev;
+      prev = now;
       if (document.hidden || !onScreen) {
         last = now;
         return;
       }
-      // Measured between frames that were drawn: time the page had no say in.
       if (drawnAt) {
-        gap = gap ? gap * 0.9 + (now - drawnAt) * 0.1 : now - drawnAt;
         if (++frames > 12 && gap > 40 && !lite) {
           lite = true;
           renderer.setPixelRatio(1);
@@ -281,10 +283,10 @@ export function Scene3D({ pattern, paused, onDrag, fixed }: { pattern: string; p
           canvas.dataset.lite = "true";
         }
       }
-      if (lite && now - drawnAt < Math.max(50, gap * 1.5)) return;
+      if (lite && now - drawnAt < Math.max(50, gap * 2)) return;
       drawnAt = now;
       // Real time since the last drawn frame, so the move keeps its speed when frames are few.
-      const dt = Math.min(0.25, (now - last) / 1000);
+      const dt = Math.max(0, Math.min(1, (now - last) / 1000));
       last = now;
       const secs = (now - t0) / 1000;
       if (!pausedRef.current && !reduce) clock += dt;
